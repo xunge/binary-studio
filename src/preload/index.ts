@@ -17,9 +17,12 @@ const methods = [
   'getImports',
   'getExports',
   'getSections',
+  'getSegments',
+  'getBinaryOverview',
   'getXrefsTo',
   'getXrefsFrom',
   'getHexBytes',
+  'getHexData',
   'decompileFunction'
 ] as const
 const api: AnalysisApi = Object.fromEntries(

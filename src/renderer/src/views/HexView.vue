@@ -2,19 +2,47 @@
 import { computed, ref, watch } from 'vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { formatHexRows } from '../lib/hex'
-import type { AnalysisApi } from '../../../shared/types'
-const props = defineProps<{ sessionId: string; api: AnalysisApi; address?: string }>()
+import { inspectData, type InspectorFormat } from '../lib/data-inspector'
+import type { AnalysisApi, HexByte } from '../../../shared/types'
+const props = defineProps<{
+  sessionId: string
+  api: AnalysisApi
+  address?: string
+  endian?: string
+}>()
 const emit = defineEmits<{ navigate: [address: string] }>()
 const mode = ref<'virtual' | 'offset'>('virtual')
 const addressInput = ref('0x0')
 const pageAddress = ref(0n)
 const page = ref<number[]>([])
+const pageData = ref<HexByte[]>([])
 const selected = ref<number[]>([])
+const inspectFormat = ref<InspectorFormat>('uint32')
+const littleEndian = ref(true)
 const loading = ref(false)
 const error = ref('')
 const viewport = ref<HTMLElement | null>(null)
 const pageSize = 4096
+watch(
+  () => props.endian,
+  (endian) => {
+    if (endian)
+      littleEndian.value = endian.toUpperCase() === 'LE' || endian.toLowerCase() === 'little'
+  },
+  { immediate: true }
+)
 const rows = computed(() => formatHexRows(page.value, pageAddress.value))
+const inspectBytes = computed(() => {
+  const indices = selected.value.length
+    ? selected.value
+    : page.value.slice(0, 8).map((_, index) => index)
+  return indices
+    .map((index) => page.value[index])
+    .filter((value): value is number => value !== undefined)
+})
+const inspectedValue = computed(() =>
+  inspectData(inspectBytes.value, inspectFormat.value, littleEndian.value)
+)
 const virtualizer = useVirtualizer(
   computed(() => ({
     count: rows.value.length,
@@ -36,6 +64,7 @@ watch(
 watch(mode, () => {
   selected.value = []
   page.value = []
+  pageData.value = []
   error.value = ''
 })
 async function load(value = addressInput.value): Promise<void> {
@@ -48,9 +77,11 @@ async function load(value = addressInput.value): Promise<void> {
   addressInput.value = value
   try {
     pageAddress.value = BigInt(value)
-    page.value = await props.api.getHexBytes(props.sessionId, value, pageSize, mode.value)
+    pageData.value = await props.api.getHexData(props.sessionId, value, pageSize, mode.value)
+    page.value = pageData.value.map((byte) => byte.value ?? 0)
   } catch (cause) {
     page.value = []
+    pageData.value = []
     error.value = String(cause)
   } finally {
     loading.value = false
@@ -124,7 +155,11 @@ function selectCurrent(row: { address: string }): void {
             ><button
               v-for="(byte, i) in rows[item.index]!.hex"
               :key="i"
-              :class="{ selected: selected.includes(rows[item.index]!.offset + i) }"
+              :class="{
+                selected: selected.includes(rows[item.index]!.offset + i),
+                unmapped: pageData[rows[item.index]!.offset + i]?.kind === 'unmapped',
+                zeroFill: pageData[rows[item.index]!.offset + i]?.kind === 'zero-fill'
+              }"
               @click.stop="selectByte(rows[item.index]!.offset + i, $event)"
             >
               {{ byte }}
@@ -133,7 +168,11 @@ function selectCurrent(row: { address: string }): void {
             ><button
               v-for="(char, i) in rows[item.index]!.ascii"
               :key="i"
-              :class="{ selected: selected.includes(rows[item.index]!.offset + i) }"
+              :class="{
+                selected: selected.includes(rows[item.index]!.offset + i),
+                unmapped: pageData[rows[item.index]!.offset + i]?.kind === 'unmapped',
+                zeroFill: pageData[rows[item.index]!.offset + i]?.kind === 'zero-fill'
+              }"
               @click.stop="selectByte(rows[item.index]!.offset + i, $event)"
             >
               {{ char }}
@@ -143,6 +182,45 @@ function selectCurrent(row: { address: string }): void {
       </div>
       <div v-if="!rows.length" class="hex-message">Enter an address to read a page</div>
     </div>
+    <section class="inspector">
+      <div class="inspector-heading">
+        DATA INSPECTOR
+        <span
+          >{{ selected.length || Math.min(page.length, 8) }} byte{{
+            (selected.length || Math.min(page.length, 8)) === 1 ? '' : 's'
+          }}</span
+        >
+      </div>
+      <div class="inspector-controls">
+        <select v-model="inspectFormat">
+          <option
+            v-for="format in [
+              'int8',
+              'uint8',
+              'int16',
+              'uint16',
+              'int32',
+              'uint32',
+              'int64',
+              'uint64',
+              'float32',
+              'float64',
+              'ascii',
+              'utf8'
+            ]"
+            :key="format"
+            :value="format"
+          >
+            {{ format }}
+          </option></select
+        ><button :aria-pressed="littleEndian" @click="littleEndian = !littleEndian">
+          {{ littleEndian ? 'Little endian' : 'Big endian' }}</button
+        ><code>{{ inspectedValue }}</code>
+      </div>
+      <small
+        >64-bit values are shown as exact decimal integers. Select bytes to inspect a range.</small
+      >
+    </section>
   </div>
 </template>
 <style scoped>
@@ -151,8 +229,8 @@ function selectCurrent(row: { address: string }): void {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: #14161c;
-  color: #d6dbe4;
+  background: var(--bs-canvas);
+  color: var(--bs-text);
   font:
     11px ui-monospace,
     Menlo,
@@ -163,7 +241,7 @@ function selectCurrent(row: { address: string }): void {
   gap: 5px;
   align-items: center;
   padding: 6px;
-  border-bottom: 1px solid #2b303a;
+  border-bottom: 1px solid var(--bs-border);
 }
 .hex-view select,
 .hex-view input,
@@ -183,6 +261,56 @@ function selectCurrent(row: { address: string }): void {
 .hex-grid {
   overflow: auto;
   flex: 1;
+}
+.inspector {
+  flex: none;
+  padding: 7px 10px;
+  background: #191c23;
+  border-top: 1px solid #303641;
+  color: #7f8998;
+}
+.inspector-heading {
+  font:
+    9px Inter,
+    sans-serif;
+  letter-spacing: 0.08em;
+}
+.inspector-heading span {
+  margin-left: 8px;
+  color: #667181;
+}
+.inspector-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 5px 0;
+}
+.inspector-controls select,
+.inspector-controls button {
+  background: #222731;
+  border: 1px solid #39414d;
+  color: #c3ccd8;
+  padding: 4px 7px;
+  font:
+    10px ui-monospace,
+    monospace;
+}
+.inspector-controls code {
+  margin-left: 8px;
+  color: #d8c292;
+  font:
+    11px ui-monospace,
+    monospace;
+}
+.inspector small {
+  font-size: 9px;
+}
+.hex-byte-list button.unmapped {
+  color: #545b66;
+  text-decoration: line-through;
+}
+.hex-byte-list button.zeroFill {
+  color: #718b78;
 }
 .hex-space {
   position: relative;

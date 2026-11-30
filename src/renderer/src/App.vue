@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import type {
   BinaryFunction,
   BinaryInfo,
+  BinaryOverview,
   ControlFlowGraph,
   FunctionCallGraph,
   Instruction
@@ -14,6 +15,9 @@ import { findContainingFunction } from './lib/function-address'
 const navigation = useNavigationStore()
 const analysis = window.analysis
 const info = shallowRef<BinaryInfo | null>(null),
+  overview = shallowRef<BinaryOverview | null>(null),
+  overviewLoading = ref(false),
+  overviewError = ref(''),
   sessionId = ref(''),
   functions = shallowRef<BinaryFunction[]>([]),
   selected = shallowRef<BinaryFunction | null>(null),
@@ -73,8 +77,17 @@ async function open(path?: string): Promise<void> {
     ].slice(0, 8)
     localStorage.setItem('binary-studio-recent', JSON.stringify(recentFiles.value))
     status.value = 'Analyzing'
-    await window.analysis.analyzeBinary(sessionId.value)
+    await window.analysis.analyzeBinary(sessionId.value, analysisMode.value)
     functions.value = await window.analysis.getFunctions(sessionId.value)
+    overviewLoading.value = true
+    try {
+      overview.value = await window.analysis.getBinaryOverview(sessionId.value)
+    } catch (cause) {
+      overviewError.value = String(cause)
+      appendLog(`Overview unavailable: ${String(cause)}`)
+    } finally {
+      overviewLoading.value = false
+    }
     status.value = 'Ready'
     if (functions.value[0]) await selectFunction(functions.value[0])
   } catch (cause) {
@@ -162,6 +175,10 @@ async function loadCallGraph(): Promise<void> {
 async function navigate(address: string, record = true): Promise<void> {
   if (!sessionId.value || !/^0x[\da-f]+$/i.test(address)) return
   const fn = findContainingFunction(functions.value, address)
+  if (!fn) {
+    if (record) navigation.navigateToAddress(address, 'manual')
+    return
+  }
   if (fn && selected.value?.address !== fn.address) {
     await selectFunction(fn, false)
     navigation.focusFunction(fn.address)
@@ -190,6 +207,9 @@ async function closeFile(): Promise<void> {
   if (sessionId.value) await window.analysis.closeBinary(sessionId.value).catch(() => {})
   sessionId.value = ''
   info.value = null
+  overview.value = null
+  overviewLoading.value = false
+  overviewError.value = ''
   selected.value = null
   functions.value = []
   instructions.value = []
@@ -217,6 +237,15 @@ async function analyze(mode: 'fast' | 'full' = analysisMode.value): Promise<void
   try {
     await window.analysis.analyzeBinary(sessionId.value, mode)
     functions.value = await window.analysis.getFunctions(sessionId.value)
+    overviewLoading.value = true
+    overviewError.value = ''
+    try {
+      overview.value = await window.analysis.getBinaryOverview(sessionId.value)
+    } catch (cause) {
+      overviewError.value = String(cause)
+    } finally {
+      overviewLoading.value = false
+    }
     if (selected.value) await selectFunction(selected.value)
     status.value = 'Ready'
   } catch (cause) {
@@ -380,6 +409,9 @@ onUnmounted(() => {
     :api="analysis"
     :session-id="sessionId"
     :info="info"
+    :overview="overview"
+    :overview-loading="overviewLoading"
+    :overview-error="overviewError"
     :functions="functions"
     :instructions="instructions"
     :graph="graph"

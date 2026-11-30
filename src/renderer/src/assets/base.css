@@ -1,4 +1,13 @@
 :root {
+  --bs-canvas: #14161c;
+  --bs-toolbar: #181a20;
+  --bs-panel: #191c23;
+  --bs-panel-raised: #20242c;
+  --bs-border: #2b303a;
+  --bs-text: #d6dbe4;
+  --bs-muted: #7f8998;
+  --bs-accent: #bd704c;
+  --bs-error: #dd9587;
   --ev-c-white: #ffffff;
   --ev-c-white-soft: #f8f8f8;
   --ev-c-white-mute: #f2f2f2;

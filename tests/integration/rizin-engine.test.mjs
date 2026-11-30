@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { RizinEngine } from '../../src/main/engines/RizinEngine.ts'
 
 const candidates = [
@@ -39,11 +41,15 @@ test(
         graph.edges.every(
           (edge) =>
             graph.blocks.some((block) => block.address === edge.source) &&
-            graph.blocks.some((block) => block.address === edge.target)
+            (!edge.target || graph.blocks.some((block) => block.address === edge.target))
         ),
         'CFG edges must connect returned blocks'
       )
       const callGraph = await engine.getFunctionCallGraph(opened.sessionId, target.address)
+      assert.deepEqual(
+        await engine.getFunctionCallGraph(opened.sessionId, target.address),
+        callGraph
+      )
       assert.ok(callGraph.nodes.some((node) => node.address === target.address))
       assert.ok(callGraph.nodes.length > 1, 'call graph should contain related functions')
       assert.ok(callGraph.edges.length > 0, 'call graph should contain real call relationships')
@@ -59,12 +65,39 @@ test(
       assert.ok(virtualBytes.length > 0 && virtualBytes.every((byte) => byte >= 0 && byte <= 255))
       const fileBytes = await engine.getHexBytes(opened.sessionId, '0x0', 4, 'offset')
       assert.deepEqual(fileBytes, [0xcf, 0xfa, 0xed, 0xfe])
+      const lastOffset = BigInt(opened.info.size) - 2n
+      const boundary = await engine.getHexData(
+        opened.sessionId,
+        `0x${lastOffset.toString(16)}`,
+        16,
+        'offset'
+      )
+      assert.equal(boundary.length, 2, 'file boundary reads must report actual bytesRead')
+      assert.ok(boundary.every((byte) => byte.kind === 'file' && byte.value !== undefined))
       const strings = await engine.getStrings(opened.sessionId)
       assert.ok(strings.some((item) => item.string.includes('Binary Studio')))
       if (opened.info.decompilerAvailable) {
         const result = await engine.decompileFunction(opened.sessionId, target.address)
         assert.ok(result.code.trim().length > 0)
+        assert.ok(
+          result.annotations.length > 0,
+          'pdgj annotations should be parsed from real output'
+        )
+        assert.ok(
+          Object.keys(result.addressMap).length > 0,
+          'offset annotations should map pseudocode lines to assembly addresses'
+        )
       }
+      const overview = await engine.getBinaryOverview(opened.sessionId)
+      const bytes = readFileSync(sample)
+      assert.equal(overview.hashes.sha256, createHash('sha256').update(bytes).digest('hex'))
+      assert.equal(overview.hashes.md5, createHash('md5').update(bytes).digest('hex'))
+      assert.equal(overview.counts.functions, functions.length)
+      assert.ok(overview.sections.length > 0 && overview.segments.length > 0)
+      assert.ok(
+        overview.entropy.file !== null && overview.entropy.file >= 0 && overview.entropy.file <= 8
+      )
+      assert.ok(['enabled', 'disabled', 'unknown'].includes(overview.protections.nx))
       await engine.analyzeBinary(opened.sessionId, 'fast')
       assert.ok((await engine.getFunctions(opened.sessionId)).length > 0)
     } finally {

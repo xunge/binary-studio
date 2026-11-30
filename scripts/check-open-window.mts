@@ -33,6 +33,22 @@ app.once('web-contents-created', (_, contents) => {
         "document.querySelector('.dock-host')?.clientHeight > 100 && document.querySelectorAll('.fn-name').length > 1"
       )
       await until("document.querySelector('.instruction-row')?.clientHeight > 0")
+      await evaluate(
+        "const initialOpenView = document.querySelector('select[aria-label=\"Open view\"]'); initialOpenView.value='overview'; initialOpenView.dispatchEvent(new Event('change', {bubbles:true}))"
+      )
+      await until("document.querySelector('.overview h1')?.textContent.includes('demo_arm64_O0')")
+      await until("document.querySelector('.overview dd')?.textContent.length > 20")
+      await evaluate(
+        "const overviewView = document.querySelector('select[aria-label=\"Open view\"]'); overviewView.value='memorymap'; overviewView.dispatchEvent(new Event('change', {bubbles:true}))"
+      )
+      await until("document.querySelectorAll('.memory-map .row').length > 0")
+      await evaluate("document.querySelector('.memory-map .row button:nth-of-type(2)')?.click()")
+      await until("document.querySelector('.inspector')?.textContent.includes('DATA INSPECTOR')")
+      console.log('binary overview, memory map, and hex inspector rendered')
+      await evaluate(
+        "const disassemblyView = document.querySelector('select[aria-label=\"Open view\"]'); disassemblyView.value='disassembly'; disassemblyView.dispatchEvent(new Event('change', {bubbles:true}))"
+      )
+      await until("document.querySelector('.instruction-row')?.clientHeight > 0")
       console.log('workspace rendered')
       await evaluate(
         "Array.from(document.querySelectorAll('.function-list button')).find(b=>b.textContent.includes('print_result')).click()"
@@ -100,6 +116,7 @@ app.once('web-contents-created', (_, contents) => {
       await until("Boolean(document.querySelector('.primary'))")
       // Chromium supplies a disk-backed File, as it does for a Finder drop.
       contents.debugger.attach()
+      let debuggerAttached = true
       try {
         await evaluate(
           "const input = document.createElement('input'); input.type='file'; input.id='drop-test-file'; document.body.append(input); void 0"
@@ -120,10 +137,19 @@ app.once('web-contents-created', (_, contents) => {
         BrowserWindow.getFocusedWindow()?.webContents.send('app:command', 'view:disassembly')
         await until("document.querySelector('.instruction-row')?.clientHeight > 0")
         console.log('Dropped x86-64 sample displayed disassembly')
-        BrowserWindow.getFocusedWindow()?.webContents.send('app:command', 'close')
-        await until("Boolean(document.querySelector('.primary'))")
-      } finally {
         contents.debugger.detach()
+        debuggerAttached = false
+        const activeWindow = BrowserWindow.getAllWindows()[0]
+        assert.ok(activeWindow, 'analysis window should still be open')
+        const closed = new Promise<void>((resolve) => activeWindow.once('closed', resolve))
+        activeWindow.close()
+        await closed
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        console.log(
+          'BrowserWindow closed with an active analysis session without a main-process exception'
+        )
+      } finally {
+        if (debuggerAttached) contents.debugger.detach()
       }
       clearTimeout(deadline)
       app.quit()

@@ -29,7 +29,15 @@ const { fitView, zoomIn, zoomOut } = useVueFlow()
 let generation = 0
 const nonempty = computed(() => Boolean(props.graph?.blocks.length))
 function color(kind: string): string {
-  return kind === 'true' ? '#70bd85' : kind === 'false' ? '#d46b69' : '#8294ad'
+  return kind === 'true'
+    ? '#70bd85'
+    : kind === 'false'
+      ? '#d46b69'
+      : kind === 'switch'
+        ? '#c69a55'
+        : kind === 'indirect' || kind === 'unknown'
+          ? '#b17cbf'
+          : '#8294ad'
 }
 function schedule(blocks: BasicBlock[], relationships: ControlFlowGraph['edges']): void {
   const id = ++generation
@@ -44,6 +52,7 @@ function schedule(blocks: BasicBlock[], relationships: ControlFlowGraph['edges']
       .filter(
         (edge) =>
           blocks.some((b) => b.address === edge.source) &&
+          Boolean(edge.target) &&
           blocks.some((b) => b.address === edge.target)
       )
       .map((edge, index) => ({ id: `e${index}`, sources: [edge.source], targets: [edge.target] }))
@@ -72,17 +81,17 @@ worker.onmessage = (
     })
   )
   const byAddress = new Map(props.graph.blocks.map((block) => [block.address, block]))
-  edges.value = props.graph.edges
-    .filter((edge) => byAddress.has(edge.source) && byAddress.has(edge.target))
-    .map((edge, index) => {
-      const kind = byAddress.get(edge.source)?.fail
-        ? edge.kind === 'jump'
-          ? 'true'
-          : edge.kind === 'fail'
-            ? 'false'
-            : 'flow'
-        : edge.kind
-      return {
+  edges.value = props.graph.edges.flatMap((edge, index) => {
+    if (!edge.target || !byAddress.has(edge.source) || !byAddress.has(edge.target)) return []
+    const kind = byAddress.get(edge.source)?.fail
+      ? edge.kind === 'jump'
+        ? 'true'
+        : edge.kind === 'fail'
+          ? 'false'
+          : 'flow'
+      : edge.kind
+    return [
+      {
         id: `${edge.source}-${edge.target}-${index}`,
         source: edge.source,
         target: edge.target,
@@ -93,7 +102,8 @@ worker.onmessage = (
         style: { stroke: color(kind), strokeWidth: 1.5 },
         labelStyle: { fill: color(kind), fontSize: 10 }
       }
-    })
+    ]
+  })
 }
 watch(
   () => props.graph,

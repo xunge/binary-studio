@@ -1,9 +1,10 @@
-import { app, shell, BrowserWindow, ipcMain, Menu, dialog } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, Menu, dialog, type IpcMainInvokeEvent } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { rizinEngine } from './engines/RizinEngine'
 import { validateAnalysisRequest, type AnalysisChannel } from './ipc/validation'
+import { releaseSessionsWhenWindowCloses } from './window-session-cleanup'
 const channels = [
   'checkEngine',
   'openBinary',
@@ -21,11 +22,46 @@ const channels = [
   'getImports',
   'getExports',
   'getSections',
+  'getSegments',
+  'getBinaryOverview',
   'getXrefsTo',
   'getXrefsFrom',
   'getHexBytes',
+  'getHexData',
   'decompileFunction'
 ] as const
+const ownedSessions = new Map<number, Set<string>>()
+function isTrustedRenderer(event: IpcMainInvokeEvent): boolean {
+  const window = BrowserWindow.getAllWindows().find(
+    (candidate) => candidate.webContents === event.sender
+  )
+  const frameUrl = event.senderFrame?.url
+  if (!window || !frameUrl) return false
+  try {
+    const actual = new URL(frameUrl)
+    if (is.dev && process.env.ELECTRON_RENDERER_URL)
+      return actual.origin === new URL(process.env.ELECTRON_RENDERER_URL).origin
+    return actual.protocol === 'file:' && actual.pathname.endsWith('/renderer/index.html')
+  } catch {
+    return false
+  }
+}
+function ownSession(contentsId: number, sessionId: string): void {
+  const sessions = ownedSessions.get(contentsId) || new Set<string>()
+  sessions.add(sessionId)
+  ownedSessions.set(contentsId, sessions)
+}
+function forgetSession(contentsId: number, sessionId: string): void {
+  const sessions = ownedSessions.get(contentsId)
+  sessions?.delete(sessionId)
+  if (!sessions?.size) ownedSessions.delete(contentsId)
+}
+function releaseWindowSessions(contentsId: number): void {
+  const sessions = ownedSessions.get(contentsId)
+  ownedSessions.delete(contentsId)
+  if (sessions)
+    void Promise.allSettled([...sessions].map((sessionId) => rizinEngine.closeBinary(sessionId)))
+}
 function createWindow(): void {
   const win = new BrowserWindow({
     width: 1600,
@@ -43,15 +79,20 @@ function createWindow(): void {
     }
   })
   win.once('ready-to-show', () => win.show())
+  releaseSessionsWhenWindowCloses(win, releaseWindowSessions)
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url)
+    try {
+      if (new URL(url).protocol === 'https:') void shell.openExternal(url)
+    } catch {
+      /* Reject malformed external URLs. */
+    }
     return { action: 'deny' }
   })
   if (is.dev && process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else win.loadFile(join(__dirname, '../renderer/index.html'))
 }
 app.whenReady().then(() => {
-  electronApp.setAppUserModelId('com.binary.studio')
+  electronApp.setAppUserModelId('com.binarystudio.app')
   app.on('browser-window-created', (_, w) => optimizer.watchWindowShortcuts(w))
   const sendCommand =
     (command: string): (() => void) =>
@@ -131,15 +172,38 @@ app.whenReady().then(() => {
     )
   )
   for (const c of channels)
-    ipcMain.handle(`analysis:${c}`, async (_, ...args) => {
+    ipcMain.handle(`analysis:${c}`, async (event, ...args) => {
+      if (!isTrustedRenderer(event)) throw new Error('Untrusted IPC sender')
       validateAnalysisRequest(c as AnalysisChannel, args)
+      if (c !== 'checkEngine' && c !== 'openBinary') {
+        const sessions = ownedSessions.get(event.sender.id)
+        if (typeof args[0] !== 'string' || !sessions?.has(args[0]))
+          throw new Error('Analysis session does not belong to this window')
+      }
       const handler = rizinEngine[c]
       if (c === 'openBinary' && args[0] === undefined) {
         const result = await dialog.showOpenDialog({ properties: ['openFile'] })
         if (result.canceled || !result.filePaths[0]) throw new Error('File selection cancelled')
-        return rizinEngine.openBinary(result.filePaths[0])
+        const opened = await rizinEngine.openBinary(result.filePaths[0])
+        ownSession(event.sender.id, opened.sessionId)
+        return opened
       }
-      return Reflect.apply(handler, rizinEngine, args) as Promise<unknown>
+      let result: unknown
+      try {
+        result = await Reflect.apply(handler, rizinEngine, args)
+      } finally {
+        if ((c === 'closeBinary' || c === 'cancelAnalysis') && typeof args[0] === 'string')
+          forgetSession(event.sender.id, args[0])
+      }
+      if (
+        c === 'openBinary' &&
+        typeof result === 'object' &&
+        result !== null &&
+        'sessionId' in result &&
+        typeof result.sessionId === 'string'
+      )
+        ownSession(event.sender.id, result.sessionId)
+      return result
     })
   createWindow()
   app.on('activate', () => {

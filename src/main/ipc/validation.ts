@@ -15,9 +15,12 @@ export type AnalysisChannel =
   | 'getImports'
   | 'getExports'
   | 'getSections'
+  | 'getSegments'
+  | 'getBinaryOverview'
   | 'getXrefsTo'
   | 'getXrefsFrom'
   | 'getHexBytes'
+  | 'getHexData'
   | 'decompileFunction'
 const addressChannels = new Set<AnalysisChannel>([
   'getDisassembly',
@@ -27,6 +30,7 @@ const addressChannels = new Set<AnalysisChannel>([
   'getXrefsTo',
   'getXrefsFrom',
   'getHexBytes',
+  'getHexData',
   'decompileFunction'
 ])
 export function validateAnalysisRequest(channel: AnalysisChannel, args: unknown[]): void {

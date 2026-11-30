@@ -8,6 +8,8 @@ export interface BinaryInfo {
   arch: string
   bits: number
   entry: Address
+  base?: Address
+  endian?: string
   size: string
   engineVersion: string
   decompilerAvailable: boolean
@@ -35,10 +37,11 @@ export interface BasicBlock {
   instructions: Instruction[]
   jump?: Address
   fail?: Address
+  edges?: { target?: Address; kind: string }[]
 }
 export interface ControlFlowGraph {
   blocks: BasicBlock[]
-  edges: { source: Address; target: Address; kind: 'jump' | 'fail' | 'flow' }[]
+  edges: { source: Address; target?: Address; kind: string }[]
 }
 export interface FunctionCallGraph {
   nodes: { address: Address; name: string }[]
@@ -83,6 +86,37 @@ export interface BinarySection {
   permissions?: string
   type?: string
 }
+export interface BinarySegment extends BinarySection {
+  fileSize: string
+  virtualSize: string
+  mapping: 'file-backed' | 'zero-fill' | 'unmapped'
+}
+export interface HexByte {
+  address: Address
+  value?: number
+  kind: 'file' | 'zero-fill' | 'unmapped'
+  fileOffset?: Address
+}
+export interface BinaryOverview {
+  info: BinaryInfo
+  hashes: { md5: string; sha1: string; sha256: string }
+  counts: { functions: number; strings: number; symbols: number; imports: number; exports: number }
+  sections: BinarySection[]
+  segments: BinarySegment[]
+  entropy: { file: number | null; sections: { name: string; value: number | null }[] }
+  protections: {
+    nx: 'enabled' | 'disabled' | 'unknown'
+    pie: 'enabled' | 'disabled' | 'unknown'
+    canary: 'enabled' | 'disabled' | 'unknown'
+    relro: 'enabled' | 'disabled' | 'unknown'
+  }
+}
+export interface DecompileAnnotation {
+  start: number
+  end: number
+  type: string
+  offset?: Address
+}
 export interface CrossReference {
   from: Address
   to: Address
@@ -91,8 +125,8 @@ export interface CrossReference {
 }
 export interface DecompileResult {
   code: string
-  annotations: unknown[]
-  addressMap?: Record<string, number>
+  annotations: DecompileAnnotation[]
+  addressMap: Record<string, Address>
 }
 export interface EngineCapabilities {
   available: boolean
@@ -124,6 +158,8 @@ export interface AnalysisApi {
   getImports(sessionId: string): Promise<BinaryImport[]>
   getExports(sessionId: string): Promise<BinaryExport[]>
   getSections(sessionId: string): Promise<BinarySection[]>
+  getSegments(sessionId: string): Promise<BinarySegment[]>
+  getBinaryOverview(sessionId: string): Promise<BinaryOverview>
   getXrefsTo(sessionId: string, address: string): Promise<CrossReference[]>
   getXrefsFrom(sessionId: string, address: string): Promise<CrossReference[]>
   getHexBytes(
@@ -132,6 +168,12 @@ export interface AnalysisApi {
     length: number,
     mode?: 'virtual' | 'offset'
   ): Promise<number[]>
+  getHexData(
+    sessionId: string,
+    address: string,
+    length: number,
+    mode?: 'virtual' | 'offset'
+  ): Promise<HexByte[]>
   decompileFunction(sessionId: string, address: string): Promise<DecompileResult>
   onLog(callback: (event: { sessionId: string; message: string }) => void): () => void
   onAppCommand(callback: (command: string) => void): () => void

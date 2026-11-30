@@ -1,5 +1,5 @@
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { open, type FileHandle } from 'node:fs/promises'
 import { promisify } from 'node:util'
@@ -23,6 +23,15 @@ import type {
   FunctionCallGraph,
   CrossReference
 } from '../../shared/types'
+import type { BinaryOverview, BinarySegment, HexByte } from '../../shared/types'
+import {
+  assignInstructionsToBlocks,
+  createCallGraphIndex,
+  extractControlFlowEdges,
+  extractDecompileAddressMap,
+  loadCallGraphIndex,
+  mapVirtualAddress
+} from '../../shared/analysis-data.ts'
 
 type Session = {
   id: string
@@ -35,6 +44,8 @@ type Session = {
   info: BinaryInfo
   cancelled: boolean
   closed: boolean
+  callGraphIndex?: Promise<ReturnType<typeof createCallGraphIndex>>
+  rawInfo?: JsonObject
 }
 const hex = (v: unknown): string => {
   if (typeof v === 'string')
@@ -173,8 +184,11 @@ export class RizinEngine {
         arch: String(bin.arch || bin.machine || 'Unknown'),
         bits: Number(bin.bits) || 0,
         entry: hex(bin.entry ?? bin.baddr),
+        base: bin.baddr !== undefined ? hex(bin.baddr) : undefined,
+        endian: fieldString(bin, 'endian') || undefined,
         size: String((infoObject.core as JsonObject | undefined)?.size ?? bin.binsz ?? 0)
       }
+      s.rawInfo = bin
       return { sessionId: s.id, info: s.info }
     } catch (cause) {
       await this.closeBinary(s.id).catch(() => {})
@@ -232,6 +246,7 @@ export class RizinEngine {
   async analyzeBinary(id: string, mode: 'fast' | 'full' = 'full'): Promise<void> {
     const s = this.get(id)
     s.cancelled = false
+    s.callGraphIndex = undefined
     const command = mode === 'fast' ? 'aa' : 'aaa'
     this.log?.(id, `Starting ${mode} static analysis (${command})…`)
     await this.command(s, command, mode === 'fast' ? 120000 : 300000)
@@ -313,57 +328,84 @@ export class RizinEngine {
       size: String(b.size || 0),
       instructions: [] as Instruction[],
       jump: b.jump != null ? hex(b.jump) : undefined,
-      fail: b.fail != null ? hex(b.fail) : undefined
+      fail: b.fail != null ? hex(b.fail) : undefined,
+      edges: this.blockEdges(b)
     }))
     const instructions = await this.getDisassembly(id, address)
-    for (const block of blocks) {
-      const start = BigInt(block.address),
-        end = start + BigInt(block.size)
-      block.instructions = instructions.filter(
-        (instruction) => BigInt(instruction.address) >= start && BigInt(instruction.address) < end
-      )
-    }
-    return blocks
+    return assignInstructionsToBlocks(blocks, instructions)
+  }
+  private blockEdges(block: JsonObject): { target?: string; kind: string }[] {
+    return extractControlFlowEdges(block)
   }
   async getControlFlowGraph(id: string, address: string): Promise<ControlFlowGraph> {
     const blocks = await this.getBasicBlocks(id, address),
       edges: ControlFlowGraph['edges'] = []
     for (const b of blocks) {
-      if (b.jump) edges.push({ source: b.address, target: b.jump, kind: 'jump' })
-      if (b.fail) edges.push({ source: b.address, target: b.fail, kind: 'fail' })
+      for (const edge of b.edges || [])
+        edges.push({
+          source: b.address,
+          ...(edge.target ? { target: edge.target } : {}),
+          kind: edge.kind
+        })
+      if (!b.edges?.length && b.jump)
+        edges.push({ source: b.address, target: b.jump, kind: 'jump' })
+      if (!b.edges?.length && b.fail)
+        edges.push({ source: b.address, target: b.fail, kind: 'fail' })
     }
     return { blocks, edges }
   }
   async getFunctionCallGraph(id: string, address: string): Promise<FunctionCallGraph> {
     const selectedAddress = hex(address)
-    const response = await this.json(this.get(id), 'agc json')
-    if (!response || Array.isArray(response) || typeof response !== 'object')
-      throw new Error('Rizin returned an invalid function call graph')
-    const rows = arr((response as JsonObject).nodes)
-    const nodes = rows.flatMap((row) => {
-      const nodeId = fieldNumber(row, 'id')
-      const nodeAddress = hex(row.offset)
-      if (!Number.isInteger(nodeId) || typeof row.offset === 'undefined') return []
-      return [{ id: nodeId, address: nodeAddress, name: fieldString(row, 'title', nodeAddress) }]
-    })
-    const selected = nodes.find((node) => node.address === selectedAddress)
-    if (!selected) return { nodes: [], edges: [] }
-    const allEdges = rows.flatMap((row) => {
-      const source = nodes.find((node) => node.id === fieldNumber(row, 'id'))
-      if (!source || !Array.isArray(row.out_nodes)) return []
-      return row.out_nodes.flatMap((targetId) => {
-        if (typeof targetId !== 'number') return []
-        const target = nodes.find((node) => node.id === targetId)
-        return target ? [{ source: source.address, target: target.address }] : []
-      })
-    })
-    const relatedAddresses = new Set([selected.address])
-    for (const edge of allEdges) {
-      if (edge.source === selected.address) relatedAddresses.add(edge.target)
-      if (edge.target === selected.address) relatedAddresses.add(edge.source)
+    const session = this.get(id)
+    const cache = {
+      get value() {
+        return session.callGraphIndex
+      },
+      set value(value: Session['callGraphIndex']) {
+        session.callGraphIndex = value
+      }
     }
+    const index = await loadCallGraphIndex(cache, () =>
+      this.json(session, 'agc json').then((response) => {
+        if (!response || Array.isArray(response) || typeof response !== 'object')
+          throw new Error('Rizin returned an invalid function call graph')
+        const rows = arr((response as JsonObject).nodes).flatMap((row) => {
+          const nodeId = fieldNumber(row, 'id')
+          if (!Number.isInteger(nodeId) || row.offset === undefined) return []
+          return [
+            {
+              id: nodeId,
+              offset:
+                typeof row.offset === 'number' || typeof row.offset === 'string' ? row.offset : '0',
+              title: fieldString(row, 'title') || undefined,
+              out_nodes: Array.isArray(row.out_nodes) ? row.out_nodes : []
+            }
+          ]
+        })
+        return createCallGraphIndex(rows)
+      })
+    )
+    const selected = [...index.nodes].find(([, node]) => node.address === selectedAddress)
+    if (!selected) return { nodes: [], edges: [] }
+    const [selectedId] = selected
+    const relatedIds = new Set([
+      selectedId,
+      ...(index.outgoing.get(selectedId) || []),
+      ...(index.incoming.get(selectedId) || [])
+    ])
+    const relatedAddresses = new Set(
+      [...relatedIds].map((nodeId) => index.nodes.get(nodeId)!.address)
+    )
+    const allEdges = [...relatedIds].flatMap((sourceId) =>
+      [...(index.outgoing.get(sourceId) || [])]
+        .filter((targetId) => relatedIds.has(targetId))
+        .map((targetId) => ({
+          source: index.nodes.get(sourceId)!.address,
+          target: index.nodes.get(targetId)!.address
+        }))
+    )
     return {
-      nodes: nodes
+      nodes: [...index.nodes.values()]
         .filter((node) => relatedAddresses.has(node.address))
         .map(({ address: nodeAddress, name }) => ({ address: nodeAddress, name })),
       edges: allEdges.filter(
@@ -428,6 +470,141 @@ export class RizinEngine {
       type: fieldString(x, 'type') || undefined
     }))
   }
+  async getSegments(id: string): Promise<BinarySegment[]> {
+    const rows = arr(await this.json(this.get(id), 'iSSj'))
+    return rows.map((row) => {
+      const size = fieldString(row, 'size', '0')
+      const virtualSize = fieldString(row, 'vsize', size)
+      return {
+        name: fieldString(row, 'name', 'Unknown'),
+        address: hex(row.vaddr),
+        offset: hex(row.paddr),
+        size,
+        fileSize: size,
+        virtualSize,
+        vsize: virtualSize,
+        permissions: fieldString(row, 'perm') || undefined,
+        type: 'segment',
+        mapping: BigInt(virtualSize) > BigInt(size) ? 'zero-fill' : 'file-backed'
+      }
+    })
+  }
+  private async readExact(offset: bigint, length: number, fileHandle: FileHandle): Promise<Buffer> {
+    if (!Number.isSafeInteger(Number(offset)) || offset < 0n)
+      throw new Error('File offset is outside the safe read range')
+    const buffer = Buffer.alloc(length)
+    const { bytesRead } = await fileHandle.read(buffer, 0, length, Number(offset))
+    return buffer.subarray(0, bytesRead)
+  }
+  private async fileEntropy(
+    fileHandle: FileHandle,
+    offset: bigint,
+    length: number
+  ): Promise<number | null> {
+    const counts = new Uint32Array(256)
+    let remaining = length,
+      position = offset,
+      total = 0
+    while (remaining > 0) {
+      const bytes = await this.readExact(position, Math.min(65536, remaining), fileHandle)
+      if (!bytes.length) break
+      for (const byte of bytes) counts[byte]++
+      total += bytes.length
+      position += BigInt(bytes.length)
+      remaining -= bytes.length
+    }
+    if (!total) return null
+    let value = 0
+    for (const count of counts)
+      if (count) {
+        const probability = count / total
+        value -= probability * Math.log2(probability)
+      }
+    return value
+  }
+  async getBinaryOverview(id: string): Promise<BinaryOverview> {
+    const session = this.get(id)
+    const [sections, segments, functions, strings, symbols, imports, exports] = await Promise.all([
+      this.getSections(id),
+      this.getSegments(id),
+      this.getFunctions(id),
+      this.getStrings(id),
+      this.getSymbols(id),
+      this.getImports(id),
+      this.getExports(id)
+    ])
+    const digest = {
+      md5: createHash('md5'),
+      sha1: createHash('sha1'),
+      sha256: createHash('sha256')
+    }
+    const fileSize = BigInt(session.info.size)
+    const counts = new Uint32Array(256)
+    let offset = 0n,
+      total = 0
+    while (offset < fileSize) {
+      const chunk = await this.readExact(
+        offset,
+        Number(fileSize - offset > 65536n ? 65536n : fileSize - offset),
+        session.fileHandle
+      )
+      if (!chunk.length) break
+      for (const hash of Object.values(digest)) hash.update(chunk)
+      for (const byte of chunk) counts[byte]++
+      total += chunk.length
+      offset += BigInt(chunk.length)
+    }
+    let entropy: number | null = null
+    if (total) {
+      let value = 0
+      for (const count of counts)
+        if (count) {
+          const probability = count / total
+          value -= probability * Math.log2(probability)
+        }
+      entropy = value
+    }
+    const sectionEntropy = await Promise.all(
+      sections.map(async (section) => {
+        const size = BigInt(section.size)
+        const offset = BigInt(section.offset)
+        const fileLength = size > fileSize - offset ? fileSize - offset : size
+        const value =
+          fileLength > 0n && fileLength <= BigInt(Number.MAX_SAFE_INTEGER)
+            ? await this.fileEntropy(session.fileHandle, offset, Number(fileLength))
+            : null
+        return { name: section.name, value }
+      })
+    )
+    const protection = (key: string): 'enabled' | 'disabled' | 'unknown' =>
+      typeof session.rawInfo?.[key] === 'boolean'
+        ? session.rawInfo[key]
+          ? 'enabled'
+          : 'disabled'
+        : 'unknown'
+    return {
+      info: session.info,
+      hashes: Object.fromEntries(
+        Object.entries(digest).map(([key, hash]) => [key, hash.digest('hex')])
+      ) as BinaryOverview['hashes'],
+      counts: {
+        functions: functions.length,
+        strings: strings.length,
+        symbols: symbols.length,
+        imports: imports.length,
+        exports: exports.length
+      },
+      sections,
+      segments,
+      entropy: { file: entropy, sections: sectionEntropy },
+      protections: {
+        nx: protection('nx'),
+        pie: protection('pie'),
+        canary: protection('canary'),
+        relro: protection('relrocs')
+      }
+    }
+  }
   async refs(id: string, address: string, cmd: string): Promise<CrossReference[]> {
     return arr(await this.json(this.get(id), `${cmd} @ ${hex(address)}`)).map((x) => ({
       from: hex(x.from),
@@ -459,20 +636,78 @@ export class RizinEngine {
         throw new Error('File offset exceeds the safe filesystem read range')
       if (offset < 0n || offset > fileSize) throw new Error('File offset is outside the binary')
       const available = Number(fileSize - offset)
-      const buffer = Buffer.alloc(Math.min(length, available))
-      if (buffer.length) await session.fileHandle.read(buffer, 0, buffer.length, Number(offset))
-      return [...buffer]
+      return [...(await this.readExact(offset, Math.min(length, available), session.fileHandle))]
     }
-    const raw = await this.json(session, `pxj ${length} @ ${address}`)
-    if (
-      !Array.isArray(raw) ||
-      !raw.every(
-        (value) =>
-          typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 255
-      )
+    const rows = await this.getHexData(id, address, length, mode)
+    if (rows.some((row) => row.kind === 'unmapped'))
+      throw new Error('Virtual range includes unmapped bytes')
+    return rows.map((row) => row.value ?? 0)
+  }
+  async getHexData(
+    id: string,
+    address: string,
+    length: number,
+    mode: 'virtual' | 'offset' = 'virtual'
+  ): Promise<HexByte[]> {
+    const session = this.get(id)
+    if (!Number.isInteger(length) || length < 1 || length > 4096)
+      throw new Error('Hex read length must be 1–4096')
+    if (!/^0x[0-9a-f]+$/i.test(address)) throw new Error('Invalid hex address')
+    const start = BigInt(address)
+    if (mode === 'offset') {
+      const bytes = await this.readExact(start, length, session.fileHandle)
+      return Array.from({ length: bytes.length }, (_, index) => ({
+        address: hex(start + BigInt(index)),
+        value: bytes[index],
+        kind: 'file' as const,
+        fileOffset: hex(start + BigInt(index))
+      }))
+    }
+    const segments = arr(await this.json(session, 'iSSj')).map((row) => ({
+      vaddr: hex(row.vaddr),
+      vsize: fieldString(row, 'vsize', fieldString(row, 'size', '0')),
+      paddr: hex(row.paddr),
+      size: fieldString(row, 'size', '0')
+    }))
+    const mappings = Array.from({ length }, (_, index) =>
+      mapVirtualAddress(start + BigInt(index), segments)
     )
-      throw new Error('Rizin returned no mapped bytes for this virtual address')
-    return raw.map(Number)
+    const output: HexByte[] = mappings.map((mapping, index) => ({
+      address: hex(start + BigInt(index)),
+      ...(mapping.kind === 'zero-fill' ? { value: 0 } : {}),
+      kind: mapping.kind,
+      ...(mapping.kind === 'file' ? { fileOffset: hex(mapping.offset) } : {})
+    }))
+    for (let index = 0; index < mappings.length;) {
+      const mapping = mappings[index]!
+      if (mapping.kind !== 'file') {
+        index++
+        continue
+      }
+      let end = index + 1
+      while (
+        end < mappings.length &&
+        mappings[end]!.kind === 'file' &&
+        (mappings[end] as { kind: 'file'; offset: bigint }).offset ===
+          mapping.offset + BigInt(end - index)
+      )
+        end++
+      const bytes = await this.readExact(mapping.offset, end - index, session.fileHandle)
+      for (let cursor = index; cursor < end; cursor++) {
+        const byte = bytes[cursor - index]
+        output[cursor] =
+          byte === undefined
+            ? { address: hex(start + BigInt(cursor)), kind: 'unmapped' }
+            : {
+                address: hex(start + BigInt(cursor)),
+                value: byte,
+                kind: 'file',
+                fileOffset: hex(mapping.offset + BigInt(cursor - index))
+              }
+      }
+      index = end
+    }
+    return output
   }
 
   async decompileFunction(
@@ -484,10 +719,13 @@ export class RizinEngine {
     if (!value || Array.isArray(value) || typeof value !== 'object')
       throw new Error('pdgj returned invalid JSON')
     const raw = value as JsonObject
-    const addressMap =
-      raw.addressMap && typeof raw.addressMap === 'object' && !Array.isArray(raw.addressMap)
-        ? (raw.addressMap as Record<string, number>)
-        : {}
+    const annotations = Array.isArray(raw.annotations) ? raw.annotations : []
+    const addressMap: Record<string, string> = {}
+    if (raw.addressMap && typeof raw.addressMap === 'object' && !Array.isArray(raw.addressMap)) {
+      for (const [line, offset] of Object.entries(raw.addressMap))
+        if (typeof offset === 'number' || typeof offset === 'string') addressMap[line] = hex(offset)
+    }
+    Object.assign(addressMap, extractDecompileAddressMap(annotations))
     const code =
       typeof raw.code === 'string'
         ? raw.code
@@ -497,7 +735,21 @@ export class RizinEngine {
     if (!code.trim()) throw new Error('pdgj did not return decompiled code for this function')
     return {
       code,
-      annotations: Array.isArray(raw.annotations) ? raw.annotations : [],
+      annotations: annotations.flatMap((item) => {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) return []
+        const annotation = item as JsonObject
+        const start = fieldNumber(annotation, 'start'),
+          end = fieldNumber(annotation, 'end')
+        if (end < start || !fieldString(annotation, 'type')) return []
+        return [
+          {
+            start,
+            end,
+            type: fieldString(annotation, 'type'),
+            offset: annotation.offset !== undefined ? hex(annotation.offset) : undefined
+          }
+        ]
+      }),
       addressMap
     }
   }

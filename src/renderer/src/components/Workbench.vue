@@ -7,6 +7,7 @@ import type {
   AnalysisApi,
   BinaryFunction,
   BinaryInfo,
+  BinaryOverview,
   Instruction,
   ControlFlowGraph,
   FunctionCallGraph,
@@ -18,6 +19,8 @@ import GraphView from '../views/GraphView.vue'
 import FunctionCallGraphView from '../views/FunctionCallGraphView.vue'
 import HexView from '../views/HexView.vue'
 import DecompilerView from '../views/DecompilerView.vue'
+import BinaryOverviewView from '../views/BinaryOverview.vue'
+import MemoryMapView from '../views/MemoryMapView.vue'
 import {
   emptyProjectAnnotations,
   loadProjectAnnotations,
@@ -31,6 +34,9 @@ const props = defineProps<{
   api: AnalysisApi
   sessionId: string
   info: BinaryInfo
+  overview: BinaryOverview | null
+  overviewLoading: boolean
+  overviewError: string
   functions: BinaryFunction[]
   instructions: Instruction[]
   graph: ControlFlowGraph | null
@@ -108,6 +114,28 @@ const functionVirtualizer = useVirtualizer(
   }))
 )
 const functionRows = computed(() => functionVirtualizer.value.getVirtualItems())
+const navigationSegments = computed(() => props.overview?.segments ?? [])
+const navigationRange = computed(() => {
+  if (!navigationSegments.value.length) return null
+  const starts = navigationSegments.value.map((segment) => BigInt(segment.address))
+  const ends = navigationSegments.value.map(
+    (segment) => BigInt(segment.address) + BigInt(segment.virtualSize)
+  )
+  const min = starts.reduce((a, b) => (a < b ? a : b))
+  const max = ends.reduce((a, b) => (a > b ? a : b))
+  return max > min ? { min, max, span: max - min } : null
+})
+const navigationMarker = computed(() => {
+  if (!navigation.currentAddress || !navigationRange.value) return null
+  try {
+    const point = BigInt(navigation.currentAddress)
+    const { min, max, span } = navigationRange.value
+    if (point < min || point > max) return null
+    return Number(((point - min) * 10000n) / span) / 100
+  } catch {
+    return null
+  }
+})
 const tableVirtualizer = useVirtualizer(
   computed(() => ({
     count: tableLoading.value || tableError.value ? 0 : table.value.length,
@@ -269,6 +297,8 @@ function openSelectedView(id: string): void {
     return
   }
   const titles: Record<string, string> = {
+    overview: 'Overview',
+    memorymap: 'Memory Map',
     graph: 'Graph View',
     callgraph: 'Function Call Graph',
     hex: 'Hex View',
@@ -407,6 +437,13 @@ function addDefaultPanels(api: DockviewApi): void {
       position: { referencePanel: 'functions', direction: 'right' },
       initialWidth: 800
     })
+  if (!api.getPanel('overview'))
+    api.addPanel({
+      id: 'overview',
+      component: 'overview',
+      title: 'Overview',
+      position: { referencePanel: 'disassembly', direction: 'within' }
+    })
   if (!api.getPanel('graph'))
     api.addPanel({
       id: 'graph',
@@ -520,6 +557,8 @@ function resetLayout(): void {
         >
           <option value="">Open view…</option>
           <option value="disassembly">Disassembly</option>
+          <option value="overview">Overview</option>
+          <option value="memorymap">Memory Map</option>
           <option value="graph">Graph</option>
           <option value="callgraph">Function Calls</option>
           <option value="hex">Hex</option>
@@ -664,6 +703,26 @@ function resetLayout(): void {
             @select="navigation.selectInstruction($event.address)"
             @edit-comment="editInstructionComment"
         /></template>
+        <template #panel-overview
+          ><BinaryOverviewView
+            :overview="overview"
+            :loading="overviewLoading"
+            :error="overviewError"
+            @navigate="emit('navigate', $event)"
+        /></template>
+        <template #panel-memorymap
+          ><MemoryMapView
+            :api="api"
+            :session-id="sessionId"
+            :endian="info.endian"
+            @navigate="emit('navigate', $event)"
+            @hex="
+              (address) => {
+                openSelectedView('hex')
+                emit('navigate', address)
+              }
+            "
+        /></template>
         <template #panel-graph
           ><GraphView
             :graph="graph"
@@ -731,6 +790,27 @@ function resetLayout(): void {
         >
       </DockviewVue>
     </div>
+    <div
+      v-if="navigationSegments.length"
+      class="navigation-band"
+      aria-label="Binary navigation band"
+    >
+      <button
+        v-for="(segment, index) in navigationSegments"
+        :key="`${segment.name}:${index}`"
+        :title="`${segment.name} · ${segment.address} · ${segment.permissions || 'Unknown'}`"
+        :style="{
+          flexGrow: Math.max(
+            1,
+            Number(
+              BigInt(segment.virtualSize) > 1000000n ? BigInt(segment.virtualSize) / 1000000n : 1n
+            )
+          )
+        }"
+        @click="emit('navigate', segment.address)"
+      />
+      <i v-if="navigationMarker !== null" :style="{ left: `${navigationMarker}%` }" />
+    </div>
     <footer>
       <span>{{ status }}</span><span>{{ info.name }}</span
       ><span>{{ info.format }} · {{ info.arch }} · {{ info.bits }} bit</span
@@ -744,8 +824,8 @@ function resetLayout(): void {
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: #14161c;
-  color: #d7dce5;
+  background: var(--bs-canvas);
+  color: var(--bs-text);
 }
 .toolbar {
   height: 44px;
@@ -834,6 +914,39 @@ function resetLayout(): void {
 .dock-host {
   flex: 1;
   min-height: 0;
+}
+.navigation-band {
+  height: 8px;
+  flex: none;
+  display: flex;
+  position: relative;
+  background: #1b1f27;
+  border-top: 1px solid #2c313b;
+  border-bottom: 1px solid #2c313b;
+}
+.navigation-band button {
+  min-width: 2px;
+  border: 0;
+  border-right: 1px solid #16191f;
+  padding: 0;
+  background: #8a583f;
+  opacity: 0.8;
+}
+.navigation-band button:nth-child(3n) {
+  background: #557b91;
+}
+.navigation-band button:hover {
+  opacity: 1;
+  background: #df9466;
+}
+.navigation-band i {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #f3e9d5;
+  box-shadow: 0 0 4px #fff;
+  pointer-events: none;
 }
 .function-pane {
   height: 100%;
