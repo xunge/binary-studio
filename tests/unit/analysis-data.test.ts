@@ -2,9 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   assignInstructionsToBlocks,
+  createVirtualAddressMapper,
   createCallGraphIndex,
   extractControlFlowEdges,
-  extractDecompileAddressMap,
+  buildDecompileSourceIndex,
   loadCallGraphIndex,
   mapVirtualAddress
 } from '../../src/shared/analysis-data.ts'
@@ -57,6 +58,16 @@ test('maps virtual addresses to file, zero-fill, and unmapped ranges', () => {
   assert.deepEqual(mapVirtualAddress(0x1020n, ranges), { kind: 'unmapped' })
 })
 
+test('indexes virtual ranges for repeated Hex byte mapping', () => {
+  const mapper = createVirtualAddressMapper([
+    { vaddr: '0x2000', vsize: '0x20', paddr: '0x80', size: '0x10' },
+    { vaddr: '0x1000', vsize: '0x20', paddr: '0x40', size: '0x10' }
+  ])
+  assert.deepEqual(mapper(0x100fn), { kind: 'file', offset: 0x4fn })
+  assert.deepEqual(mapper(0x1010n), { kind: 'zero-fill' })
+  assert.deepEqual(mapper(0x3000n), { kind: 'unmapped' })
+})
+
 test('preserves switch, multi-branch, indirect, and unknown control-flow edges', () => {
   assert.deepEqual(
     extractControlFlowEdges({
@@ -76,16 +87,61 @@ test('preserves switch, multi-branch, indirect, and unknown control-flow edges',
   assert.deepEqual(extractControlFlowEdges({ indirect: true }), [{ kind: 'indirect' }])
 })
 
-test('extracts real rz-ghidra offset annotations without losing address precision', () => {
-  assert.deepEqual(
-    extractDecompileAddressMap([
-      { start: 1, end: 3, type: 'offset', offset: '18446744073709551600' },
-      { start: 4, end: 5, type: 'variable', name: 'x' }
-    ]),
+test('maps rz-ghidra UTF-8 byte annotations to Monaco UTF-16 positions', () => {
+  const code = 'void café() {\n  call("🚀");\n}\n'
+  const index = buildDecompileSourceIndex(code, [
+    { start: 17, end: 21, type: 'function_name', name: 'target', offset: '0x100000000' },
     {
-      1: '0xfffffffffffffff0',
-      2: '0xfffffffffffffff0',
-      3: '0xfffffffffffffff0'
+      start: 23,
+      end: 27,
+      type: 'syntax_highlight',
+      syntaxHighlight: 'constant_variable',
+      offset: '0x100000000'
     }
+  ])
+  assert.deepEqual(
+    index.ranges.map((range) => [range.startOffset, range.endOffset]),
+    [
+      [16, 20],
+      [22, 24]
+    ]
+  )
+  assert.deepEqual(
+    index.ranges.map((range) => [
+      range.startLine,
+      range.startColumn,
+      range.endLine,
+      range.endColumn
+    ]),
+    [
+      [2, 3, 2, 7],
+      [2, 9, 2, 11]
+    ]
+  )
+  assert.equal(index.rangesForAddress('0x100000000').length, 2)
+  assert.equal(index.annotationsAtOffset(20).length, 0, 'range end is exclusive')
+  assert.equal(index.annotationsAtOffset(22)[0]?.annotation.type, 'syntax_highlight')
+})
+
+test('does not invent address mappings for annotations without real offsets', () => {
+  const index = buildDecompileSourceIndex('x(); y();', [
+    { start: 0, end: 1, type: 'function_name', name: 'x' },
+    { start: 5, end: 6, type: 'function_name', name: 'y' }
+  ])
+  assert.equal(index.ranges.length, 2)
+  assert.deepEqual([...index.byAddress.keys()], [])
+  assert.equal(index.rangesForAddress('0x10').length, 0)
+})
+
+test('rejects UTF-8 annotation offsets that split a code point or exceed source', () => {
+  const index = buildDecompileSourceIndex('é🚀', [
+    { start: 1, end: 2, type: 'offset', offset: '0x1' },
+    { start: 2, end: 6, type: 'offset', offset: '0x2' },
+    { start: 6, end: 20, type: 'offset', offset: '0x3' }
+  ])
+  assert.equal(index.ranges.length, 1)
+  assert.deepEqual(
+    index.ranges[0] && [index.ranges[0].startOffset, index.ranges[0].endOffset],
+    [1, 3]
   )
 })

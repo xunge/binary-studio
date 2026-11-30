@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { RizinEngine } from '../../src/main/engines/RizinEngine.ts'
+import { buildDecompileSourceIndex } from '../../src/shared/analysis-data.ts'
 
 const candidates = [
   new URL('../samples/generated/demo_arm64_O0', import.meta.url).pathname,
@@ -19,6 +20,7 @@ test(
     process.env.BINARY_STUDIO_RIZIN = executable
     const engine = new RizinEngine()
     const opened = await engine.openBinary(sample)
+    const rizinPid = engine.get(opened.sessionId).proc.pid
     try {
       assert.equal(opened.info.bits, 64)
       assert.match(opened.info.arch.toLowerCase(), /arm/)
@@ -84,9 +86,25 @@ test(
           'pdgj annotations should be parsed from real output'
         )
         assert.ok(
-          Object.keys(result.addressMap).length > 0,
-          'offset annotations should map pseudocode lines to assembly addresses'
+          result.annotations.some(
+            (annotation) =>
+              annotation.type === 'function_name' && annotation.name && annotation.offset
+          ),
+          'pdgj should preserve the real function reference annotation'
         )
+        const sourceIndex = buildDecompileSourceIndex(result.code, result.annotations)
+        assert.ok(sourceIndex.ranges.length > 0, 'real pdgj byte offsets must map to source ranges')
+        assert.ok(
+          [...sourceIndex.byAddress.values()].some((ranges) => ranges.length > 0),
+          'real pdgj address annotations must map to source ranges'
+        )
+        assert.ok(
+          result.annotations.some(
+            (annotation) => annotation.type === 'syntax_highlight' && annotation.syntaxHighlight
+          ),
+          'pdgj should preserve syntax highlight annotation metadata'
+        )
+        assert.equal(typeof result.code, 'string')
       }
       const overview = await engine.getBinaryOverview(opened.sessionId)
       const bytes = readFileSync(sample)
@@ -102,6 +120,13 @@ test(
       assert.ok((await engine.getFunctions(opened.sessionId)).length > 0)
     } finally {
       await engine.closeBinary(opened.sessionId)
+      if (typeof rizinPid === 'number') {
+        assert.throws(
+          () => process.kill(rizinPid, 0),
+          { code: 'ESRCH' },
+          'Rizin child PID should be gone'
+        )
+      }
     }
   }
 )

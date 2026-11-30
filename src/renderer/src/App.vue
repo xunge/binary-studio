@@ -18,6 +18,7 @@ const info = shallowRef<BinaryInfo | null>(null),
   overview = shallowRef<BinaryOverview | null>(null),
   overviewLoading = ref(false),
   overviewError = ref(''),
+  analysisRevision = ref(0),
   sessionId = ref(''),
   functions = shallowRef<BinaryFunction[]>([]),
   selected = shallowRef<BinaryFunction | null>(null),
@@ -39,6 +40,7 @@ const info = shallowRef<BinaryInfo | null>(null),
     localStorage.getItem('binary-studio-analysis-mode') === 'fast' ? 'fast' : 'full'
   )
 let request = 0,
+  openRequest = 0,
   graphRequest = 0,
   callGraphRequest = 0,
   graphFor = '',
@@ -63,10 +65,15 @@ async function open(path?: string): Promise<void> {
   if (busy.value) return
   try {
     if (sessionId.value) await closeFile()
+    const opening = ++openRequest
     busy.value = true
     status.value = 'Opening'
     error.value = ''
     const opened = await window.analysis.openBinary(path)
+    if (opening !== openRequest) {
+      await window.analysis.closeBinary(opened.sessionId).catch(() => {})
+      return
+    }
     sessionId.value = opened.sessionId
     info.value = opened.info
     navigation.setSession(opened.sessionId)
@@ -78,18 +85,26 @@ async function open(path?: string): Promise<void> {
     localStorage.setItem('binary-studio-recent', JSON.stringify(recentFiles.value))
     status.value = 'Analyzing'
     await window.analysis.analyzeBinary(sessionId.value, analysisMode.value)
+    analysisRevision.value++
     functions.value = await window.analysis.getFunctions(sessionId.value)
-    overviewLoading.value = true
-    try {
-      overview.value = await window.analysis.getBinaryOverview(sessionId.value)
-    } catch (cause) {
-      overviewError.value = String(cause)
-      appendLog(`Overview unavailable: ${String(cause)}`)
-    } finally {
-      overviewLoading.value = false
-    }
     status.value = 'Ready'
     if (functions.value[0]) await selectFunction(functions.value[0])
+    overviewLoading.value = true
+    const overviewSession = sessionId.value
+    void window.analysis
+      .getBinaryOverview(overviewSession)
+      .then((value) => {
+        if (sessionId.value === overviewSession) overview.value = value
+      })
+      .catch((cause: unknown) => {
+        if (sessionId.value === overviewSession) {
+          overviewError.value = String(cause)
+          appendLog(`Overview unavailable: ${String(cause)}`)
+        }
+      })
+      .finally(() => {
+        if (sessionId.value === overviewSession) overviewLoading.value = false
+      })
   } catch (cause) {
     const message = String(cause)
     if (sessionId.value) await closeFile().catch(() => {})
@@ -109,6 +124,7 @@ function openDroppedFile(event: DragEvent): void {
 async function selectFunction(fn: BinaryFunction, record = true): Promise<void> {
   if (!sessionId.value) return
   selected.value = fn
+  instructions.value = []
   if (record) navigation.navigateToFunction(fn.address)
   const current = ++request
   graphRequest++
@@ -116,6 +132,11 @@ async function selectFunction(fn: BinaryFunction, record = true): Promise<void> 
   graph.value = null
   graphLoading.value = false
   graphError.value = ''
+  callGraphRequest++
+  callGraphFor = ''
+  callGraph.value = null
+  callGraphLoading.value = false
+  callGraphError.value = ''
   status.value = 'Loading function'
   try {
     const dis = await window.analysis.getDisassembly(sessionId.value, fn.address)
@@ -159,13 +180,15 @@ async function loadCallGraph(): Promise<void> {
   const activeSession = sessionId.value
   if (!fn || !activeSession || callGraphFor === `${activeSession}:${fn.address}`) return
   const current = ++callGraphRequest
+  const key = `${activeSession}:${fn.address}`
+  callGraph.value = null
   callGraphLoading.value = true
   callGraphError.value = ''
   try {
     const value = await window.analysis.getFunctionCallGraph(activeSession, fn.address)
     if (current !== callGraphRequest || sessionId.value !== activeSession) return
     callGraph.value = value
-    callGraphFor = `${activeSession}:${fn.address}`
+    callGraphFor = key
   } catch (cause) {
     if (current === callGraphRequest) callGraphError.value = String(cause)
   } finally {
@@ -199,6 +222,7 @@ async function navigate(address: string, record = true): Promise<void> {
   }
 }
 async function closeFile(): Promise<void> {
+  openRequest++
   request++
   graphRequest++
   callGraphRequest++
@@ -236,17 +260,27 @@ async function analyze(mode: 'fast' | 'full' = analysisMode.value): Promise<void
   status.value = 'Analyzing'
   try {
     await window.analysis.analyzeBinary(sessionId.value, mode)
+    analysisRevision.value++
     functions.value = await window.analysis.getFunctions(sessionId.value)
+    graph.value = null
+    callGraph.value = null
+    graphFor = ''
+    callGraphFor = ''
+    if (selected.value) await selectFunction(selected.value)
     overviewLoading.value = true
     overviewError.value = ''
-    try {
-      overview.value = await window.analysis.getBinaryOverview(sessionId.value)
-    } catch (cause) {
-      overviewError.value = String(cause)
-    } finally {
-      overviewLoading.value = false
-    }
-    if (selected.value) await selectFunction(selected.value)
+    const overviewSession = sessionId.value
+    void window.analysis
+      .getBinaryOverview(overviewSession)
+      .then((value) => {
+        if (sessionId.value === overviewSession) overview.value = value
+      })
+      .catch((cause: unknown) => {
+        if (sessionId.value === overviewSession) overviewError.value = String(cause)
+      })
+      .finally(() => {
+        if (sessionId.value === overviewSession) overviewLoading.value = false
+      })
     status.value = 'Ready'
   } catch (cause) {
     error.value = String(cause)
@@ -412,6 +446,7 @@ onUnmounted(() => {
     :overview="overview"
     :overview-loading="overviewLoading"
     :overview-error="overviewError"
+    :analysis-revision="analysisRevision"
     :functions="functions"
     :instructions="instructions"
     :graph="graph"

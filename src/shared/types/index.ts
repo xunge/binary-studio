@@ -112,10 +112,23 @@ export interface BinaryOverview {
   }
 }
 export interface DecompileAnnotation {
+  /** UTF-8 byte offset in the generated C source (rz-ghidra stream position). */
   start: number
+  /** Exclusive UTF-8 byte offset in the generated C source. */
   end: number
   type: string
   offset?: Address
+  name?: string
+  syntaxHighlight?: string
+}
+export interface DecompileSourceRange {
+  annotation: DecompileAnnotation
+  startOffset: number
+  endOffset: number
+  startLine: number
+  startColumn: number
+  endLine: number
+  endColumn: number
 }
 export interface CrossReference {
   from: Address

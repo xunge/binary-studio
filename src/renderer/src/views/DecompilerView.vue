@@ -1,34 +1,64 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import MonacoEditor from '../components/MonacoEditor.vue'
 import type { AnalysisApi, BinaryFunction, DecompileResult } from '../../../shared/types'
+import { buildDecompileSourceIndex } from '../../../shared/analysis-data'
+import { LruCache } from '../../../shared/lru-cache'
 const props = defineProps<{
   api: AnalysisApi
   sessionId: string
   fn: BinaryFunction | null
   displayName?: string
   functionComment?: string
+  currentAddress?: string
+  analysisRevision?: number
   enabled?: boolean
   theme?: 'vs-dark' | 'vs'
 }>()
 const emit = defineEmits<{ navigate: [address: string] }>()
 const code = ref(''),
-  result = ref<DecompileResult | null>(null),
+  result = shallowRef<DecompileResult | null>(null),
   loading = ref(false),
   error = ref(''),
   elapsed = ref(0),
   revision = ref(0)
-const cache = new Map<string, DecompileResult>()
+const cache = new LruCache<string, DecompileResult>(24)
 let request = 0
-const key = computed(() => (props.fn ? `${props.sessionId}:${props.fn.address}` : ''))
+const key = computed(() =>
+  props.fn ? `${props.sessionId}:${props.analysisRevision ?? 0}:${props.fn.address}:rizin` : ''
+)
+const sourceIndex = computed(() =>
+  result.value ? buildDecompileSourceIndex(result.value.code, result.value.annotations) : null
+)
+const decorations = computed(() => {
+  if (!sourceIndex.value) return []
+  const syntax = sourceIndex.value.ranges
+    .filter(
+      (range) => range.annotation.type === 'syntax_highlight' && range.annotation.syntaxHighlight
+    )
+    .map((range) => ({
+      ...range,
+      className: `rz-syntax-${range.annotation.syntaxHighlight!.replace(/[^a-z0-9_-]/gi, '-')}`
+    }))
+  const addressRanges = props.currentAddress
+    ? sourceIndex.value.rangesForAddress(props.currentAddress)
+    : []
+  return [
+    ...syntax,
+    ...addressRanges.map((range) => ({ ...range, className: 'rz-address-highlight' }))
+  ]
+})
 async function decompile(refresh = false): Promise<void> {
   if (!props.fn || !props.sessionId || props.enabled === false) return
   const id = ++request
   const cacheKey = key.value
   error.value = ''
-  if (!refresh && cache.has(cacheKey)) {
-    result.value = cache.get(cacheKey)!
-    code.value = result.value.code
+  const hit = !refresh ? cache.get(cacheKey) : undefined
+  if (hit) {
+    result.value = hit
+    code.value = hit.code
+    loading.value = false
+    revision.value++
     return
   }
   loading.value = true
@@ -54,9 +84,13 @@ async function decompile(refresh = false): Promise<void> {
 function copyCode(): void {
   void navigator.clipboard.writeText(code.value)
 }
-function mappedAddress(line: number): string | undefined {
-  const value = result.value?.addressMap?.[String(line)]
-  return typeof value === 'number' ? `0x${BigInt(value).toString(16)}` : undefined
+function navigateSource(position: { offset: number }): void {
+  const matching = sourceIndex.value?.annotationsAtOffset(position.offset) ?? []
+  const target =
+    matching.find(
+      (range) => range.annotation.type === 'function_name' && range.annotation.offset
+    ) ?? matching.find((range) => range.annotation.offset)
+  if (target?.annotation.offset) emit('navigate', target.annotation.offset)
 }
 watch(
   () => `${key.value}:${props.enabled !== false}`,
@@ -64,9 +98,15 @@ watch(
     request++
     result.value = null
     code.value = ''
+    loading.value = false
+    error.value = ''
     if (key.value && props.enabled !== false) void decompile()
   },
   { immediate: true }
+)
+watch(
+  () => `${props.sessionId}:${props.analysisRevision ?? 0}`,
+  () => cache.clear()
 )
 defineExpose({ decompile })
 </script>
@@ -97,12 +137,8 @@ defineExpose({ decompile })
       v-model="code"
       :theme="theme"
       :read-only="true"
-      @line-click="
-        (line) => {
-          const address = mappedAddress(line)
-          if (address) emit('navigate', address)
-        }
-      "
+      :decorations="decorations"
+      @source-click="navigateSource"
     />
   </div>
 </template>

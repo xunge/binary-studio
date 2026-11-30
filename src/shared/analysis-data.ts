@@ -1,4 +1,100 @@
-import type { Address, BasicBlock, Instruction } from './types'
+import type {
+  Address,
+  BasicBlock,
+  DecompileAnnotation,
+  DecompileSourceRange,
+  Instruction
+} from './types'
+
+export interface DecompileSourceIndex {
+  ranges: DecompileSourceRange[]
+  byAddress: Map<Address, DecompileSourceRange[]>
+  rangesForAddress(address: Address): DecompileSourceRange[]
+  annotationsAtOffset(offset: number): DecompileSourceRange[]
+}
+
+/** Convert rz-ghidra's UTF-8 byte ranges into JS/Monaco UTF-16 offsets. */
+export function buildDecompileSourceIndex(
+  code: string,
+  annotations: DecompileAnnotation[]
+): DecompileSourceIndex {
+  const byteToUtf16 = new Map<number, number>([[0, 0]])
+  const encoder = new TextEncoder()
+  let byteOffset = 0
+  let utf16Offset = 0
+  for (const character of code) {
+    byteOffset += encoder.encode(character).byteLength
+    utf16Offset += character.length
+    byteToUtf16.set(byteOffset, utf16Offset)
+  }
+  const lineStarts = [0]
+  for (let index = 0; index < code.length; index++)
+    if (code.charCodeAt(index) === 10) lineStarts.push(index + 1)
+  const positionAt = (offset: number): { line: number; column: number } => {
+    let low = 0
+    let high = lineStarts.length
+    while (low < high) {
+      const middle = (low + high) >>> 1
+      if (lineStarts[middle]! <= offset) low = middle + 1
+      else high = middle
+    }
+    const start = lineStarts[Math.max(0, low - 1)]!
+    return { line: low, column: offset - start + 1 }
+  }
+  const ranges: DecompileSourceRange[] = []
+  const byAddress = new Map<Address, DecompileSourceRange[]>()
+  for (const annotation of annotations) {
+    if (
+      !Number.isSafeInteger(annotation.start) ||
+      !Number.isSafeInteger(annotation.end) ||
+      annotation.start < 0 ||
+      annotation.end <= annotation.start
+    )
+      continue
+    const startOffset = byteToUtf16.get(annotation.start)
+    const endOffset = byteToUtf16.get(annotation.end)
+    if (startOffset === undefined || endOffset === undefined || endOffset <= startOffset) continue
+    const start = positionAt(startOffset)
+    const end = positionAt(endOffset)
+    const range = {
+      annotation,
+      startOffset,
+      endOffset,
+      startLine: start.line,
+      startColumn: start.column,
+      endLine: end.line,
+      endColumn: end.column
+    }
+    ranges.push(range)
+    if (annotation.offset) {
+      let address: string
+      try {
+        address = `0x${BigInt(annotation.offset).toString(16)}`
+      } catch {
+        continue
+      }
+      const mapped = byAddress.get(address) ?? []
+      mapped.push(range)
+      byAddress.set(address, mapped)
+    }
+  }
+  const sorted = [...ranges].sort(
+    (a, b) => a.startOffset - b.startOffset || a.endOffset - b.endOffset
+  )
+  return {
+    ranges: sorted,
+    byAddress,
+    rangesForAddress: (address) => {
+      try {
+        return byAddress.get(`0x${BigInt(address).toString(16)}`) ?? []
+      } catch {
+        return []
+      }
+    },
+    annotationsAtOffset: (offset) =>
+      sorted.filter((range) => offset >= range.startOffset && offset < range.endOffset)
+  }
+}
 
 export interface AddressRange {
   address: string
@@ -120,6 +216,37 @@ export function mapVirtualAddress(address: bigint, ranges: MappedRange[]): Addre
   return { kind: 'unmapped' }
 }
 
+export function createVirtualAddressMapper(
+  ranges: MappedRange[]
+): (address: bigint) => AddressMapping {
+  const ordered = ranges
+    .map((range) => ({
+      range,
+      start: BigInt(range.vaddr),
+      end: BigInt(range.vaddr) + BigInt(range.vsize)
+    }))
+    .sort((left, right) => (left.start < right.start ? -1 : left.start > right.start ? 1 : 0))
+  return (address) => {
+    let low = 0
+    let high = ordered.length
+    while (low < high) {
+      const middle = (low + high) >>> 1
+      if (ordered[middle]!.start <= address) low = middle + 1
+      else high = middle
+    }
+    for (let index = low - 1; index >= 0; index--) {
+      const item = ordered[index]!
+      if (address >= item.start && address < item.end) {
+        const delta = address - item.start
+        return delta < BigInt(item.range.size)
+          ? { kind: 'file', offset: BigInt(item.range.paddr) + delta }
+          : { kind: 'zero-fill' }
+      }
+    }
+    return { kind: 'unmapped' }
+  }
+}
+
 export function createCallGraphIndex<
   T extends { id: number; offset: string | number; title?: string; out_nodes?: unknown[] }
 >(
@@ -163,29 +290,4 @@ export async function loadCallGraphIndex<T>(
     })
   }
   return cache.value
-}
-
-export function extractDecompileAddressMap(annotations: unknown): Record<string, Address> {
-  const result: Record<string, Address> = {}
-  if (!Array.isArray(annotations)) return result
-  for (const item of annotations) {
-    if (typeof item !== 'object' || item === null || Array.isArray(item)) continue
-    const record = item as Record<string, unknown>
-    if (
-      record.type !== 'offset' ||
-      !Number.isInteger(record.start) ||
-      !Number.isInteger(record.end)
-    )
-      continue
-    const offset = record.offset
-    if (typeof offset !== 'number' && typeof offset !== 'string' && typeof offset !== 'bigint')
-      continue
-    const start = record.start as number
-    const end = record.end as number
-    if (start < 0 || end <= start) continue
-    const address = typeof offset === 'bigint' ? offset : BigInt(offset)
-    const normalized = `0x${address.toString(16)}`
-    for (let line = start; line <= end; line++) result[String(line)] = normalized
-  }
-  return result
 }

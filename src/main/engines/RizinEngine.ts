@@ -27,10 +27,9 @@ import type { BinaryOverview, BinarySegment, HexByte } from '../../shared/types'
 import {
   assignInstructionsToBlocks,
   createCallGraphIndex,
+  createVirtualAddressMapper,
   extractControlFlowEdges,
-  extractDecompileAddressMap,
-  loadCallGraphIndex,
-  mapVirtualAddress
+  loadCallGraphIndex
 } from '../../shared/analysis-data.ts'
 
 type Session = {
@@ -44,7 +43,12 @@ type Session = {
   info: BinaryInfo
   cancelled: boolean
   closed: boolean
+  state: 'starting' | 'ready' | 'closing' | 'failed'
+  fileClosed: boolean
   callGraphIndex?: Promise<ReturnType<typeof createCallGraphIndex>>
+  functionsCache?: Promise<BinaryFunction[]>
+  sectionsCache?: Promise<BinarySection[]>
+  segmentsCache?: Promise<BinarySegment[]>
   rawInfo?: JsonObject
 }
 const hex = (v: unknown): string => {
@@ -146,6 +150,8 @@ export class RizinEngine {
       chain: Promise.resolve(),
       cancelled: false,
       closed: false,
+      state: 'starting',
+      fileClosed: false,
       info: {
         path,
         name: basename(path),
@@ -162,11 +168,17 @@ export class RizinEngine {
     proc.stdout.on('data', (d) => this.consume(s, d))
     proc.stderr.on('data', (d) => this.log?.(s.id, d.toString()))
     proc.on('exit', () => {
+      s.state = s.state === 'closing' ? 'closing' : 'failed'
+      s.closed = true
+      this.sessions.delete(s.id)
       if (s.pending) {
         clearTimeout(s.pending.timer)
         s.pending.reject(new Error('Rizin process exited'))
+        s.pending = undefined
       }
+      void this.releaseFile(s)
     })
+    proc.on('error', (cause) => this.failSession(s, cause))
     try {
       const info = parseRizinJson(await this.command(s, 'ij'))
       const infoObject = (info && typeof info === 'object' ? info : {}) as JsonObject
@@ -189,6 +201,7 @@ export class RizinEngine {
         size: String((infoObject.core as JsonObject | undefined)?.size ?? bin.binsz ?? 0)
       }
       s.rawInfo = bin
+      s.state = 'ready'
       return { sessionId: s.id, info: s.info }
     } catch (cause) {
       await this.closeBinary(s.id).catch(() => {})
@@ -200,7 +213,14 @@ export class RizinEngine {
     this.log = fn
   }
   private consume(s: Session, d: Buffer): void {
-    for (const payload of s.decoder.push(d)) {
+    let frames: string[]
+    try {
+      frames = s.decoder.push(d)
+    } catch (cause) {
+      this.failSession(s, cause instanceof Error ? cause : new Error(String(cause)))
+      return
+    }
+    for (const payload of frames) {
       if (s.pending) {
         const pending = s.pending
         s.pending = undefined
@@ -210,19 +230,40 @@ export class RizinEngine {
         this.log?.(s.id, `Unexpected Rizin frame: ${payload.slice(0, 200)}`)
     }
   }
+  private async releaseFile(s: Session): Promise<void> {
+    if (s.fileClosed) return
+    s.fileClosed = true
+    await s.fileHandle.close().catch(() => {})
+  }
+  private failSession(s: Session, cause: Error): void {
+    if (s.state === 'failed' || s.state === 'closing') return
+    s.state = 'failed'
+    s.closed = true
+    this.sessions.delete(s.id)
+    if (s.pending) {
+      clearTimeout(s.pending.timer)
+      s.pending.reject(cause)
+      s.pending = undefined
+    }
+    void this.releaseFile(s)
+    if (s.proc.exitCode === null && s.proc.signalCode === null) s.proc.kill('SIGKILL')
+    this.log?.(s.id, `Rizin session failed: ${cause.message}`)
+  }
   private command(s: Session, cmd: string, timeout = 30000): Promise<string> {
     const run = async (): Promise<string> =>
       new Promise<string>((resolve, reject) => {
-        if (s.closed || s.proc.killed) return reject(new Error('Rizin process closed'))
+        if (s.state === 'closing' || s.state === 'failed' || s.closed || s.proc.killed)
+          return reject(new Error('Rizin process closed'))
         s.pending = {
           resolve,
           reject,
           timer: setTimeout(() => {
             const pending = s.pending
             s.pending = undefined
+            s.state = 'failed'
             s.closed = true
             this.sessions.delete(s.id)
-            void s.fileHandle.close()
+            void this.releaseFile(s)
             s.proc.kill('SIGKILL')
             pending?.reject(
               new Error(`Rizin command timed out; session terminated to preserve protocol: ${cmd}`)
@@ -247,6 +288,9 @@ export class RizinEngine {
     const s = this.get(id)
     s.cancelled = false
     s.callGraphIndex = undefined
+    s.functionsCache = undefined
+    s.sectionsCache = undefined
+    s.segmentsCache = undefined
     const command = mode === 'fast' ? 'aa' : 'aaa'
     this.log?.(id, `Starting ${mode} static analysis (${command})…`)
     await this.command(s, command, mode === 'fast' ? 120000 : 300000)
@@ -259,10 +303,12 @@ export class RizinEngine {
     await this.closeBinary(id)
   }
   async closeBinary(id: string): Promise<void> {
-    const s = this.get(id)
+    const s = this.sessions.get(id)
+    if (!s || s.state === 'closing') return
+    s.state = 'closing'
     this.sessions.delete(id)
     s.closed = true
-    await s.fileHandle.close()
+    await this.releaseFile(s)
     if (s.pending) {
       clearTimeout(s.pending.timer)
       s.pending.reject(new Error('Rizin session closed'))
@@ -285,13 +331,23 @@ export class RizinEngine {
     return this.get(id).info
   }
   async getFunctions(id: string): Promise<BinaryFunction[]> {
-    return arr(await this.json(this.get(id), 'aflj')).map((f) => ({
-      name: String(f.name || f.demname || hex(f.offset)),
-      address: hex(f.offset),
-      size: String(f.size ?? 0),
-      bits: Number(f.bits) || 0,
-      type: String(f.type || 'fcn')
-    }))
+    const session = this.get(id)
+    if (!session.functionsCache)
+      session.functionsCache = this.json(session, 'aflj')
+        .then((value) =>
+          arr(value).map((f) => ({
+            name: String(f.name || f.demname || hex(f.offset)),
+            address: hex(f.offset),
+            size: String(f.size ?? 0),
+            bits: Number(f.bits) || 0,
+            type: String(f.type || 'fcn')
+          }))
+        )
+        .catch((cause: unknown) => {
+          session.functionsCache = undefined
+          throw cause
+        })
+    return session.functionsCache
   }
   async getDisassembly(id: string, address: string): Promise<Instruction[]> {
     const response = await this.json(this.get(id), `pdfj @ ${hex(address)}`)
@@ -460,34 +516,56 @@ export class RizinEngine {
     }))
   }
   async getSections(id: string): Promise<BinarySection[]> {
-    return arr(await this.json(this.get(id), 'iSj')).map((x) => ({
-      name: fieldString(x, 'name'),
-      address: hex(x.vaddr ?? x.paddr),
-      offset: hex(x.paddr ?? x.offset),
-      size: fieldString(x, 'size'),
-      vsize: fieldString(x, 'vsize') || undefined,
-      permissions: fieldString(x, 'perm') || undefined,
-      type: fieldString(x, 'type') || undefined
-    }))
+    const session = this.get(id)
+    if (!session.sectionsCache)
+      session.sectionsCache = this.json(session, 'iSj')
+        .then((value) =>
+          arr(value).map((x) => ({
+            name: fieldString(x, 'name'),
+            address: hex(x.vaddr ?? x.paddr),
+            offset: hex(x.paddr ?? x.offset),
+            size: fieldString(x, 'size'),
+            vsize: fieldString(x, 'vsize') || undefined,
+            permissions: fieldString(x, 'perm') || undefined,
+            type: fieldString(x, 'type') || undefined
+          }))
+        )
+        .catch((cause: unknown) => {
+          session.sectionsCache = undefined
+          throw cause
+        })
+    return session.sectionsCache
   }
   async getSegments(id: string): Promise<BinarySegment[]> {
-    const rows = arr(await this.json(this.get(id), 'iSSj'))
-    return rows.map((row) => {
-      const size = fieldString(row, 'size', '0')
-      const virtualSize = fieldString(row, 'vsize', size)
-      return {
-        name: fieldString(row, 'name', 'Unknown'),
-        address: hex(row.vaddr),
-        offset: hex(row.paddr),
-        size,
-        fileSize: size,
-        virtualSize,
-        vsize: virtualSize,
-        permissions: fieldString(row, 'perm') || undefined,
-        type: 'segment',
-        mapping: BigInt(virtualSize) > BigInt(size) ? 'zero-fill' : 'file-backed'
-      }
-    })
+    const session = this.get(id)
+    if (!session.segmentsCache)
+      session.segmentsCache = this.json(session, 'iSSj')
+        .then((value) =>
+          arr(value).map((row) => {
+            const size = fieldString(row, 'size', '0')
+            const virtualSize = fieldString(row, 'vsize', size)
+            return {
+              name: fieldString(row, 'name', 'Unknown'),
+              address: hex(row.vaddr),
+              offset: hex(row.paddr),
+              size,
+              fileSize: size,
+              virtualSize,
+              vsize: virtualSize,
+              permissions: fieldString(row, 'perm') || undefined,
+              type: 'segment',
+              mapping:
+                BigInt(virtualSize) > BigInt(size)
+                  ? ('zero-fill' as const)
+                  : ('file-backed' as const)
+            }
+          })
+        )
+        .catch((cause: unknown) => {
+          session.segmentsCache = undefined
+          throw cause
+        })
+    return session.segmentsCache!
   }
   private async readExact(offset: bigint, length: number, fileHandle: FileHandle): Promise<Buffer> {
     if (!Number.isSafeInteger(Number(offset)) || offset < 0n)
@@ -663,15 +741,14 @@ export class RizinEngine {
         fileOffset: hex(start + BigInt(index))
       }))
     }
-    const segments = arr(await this.json(session, 'iSSj')).map((row) => ({
-      vaddr: hex(row.vaddr),
-      vsize: fieldString(row, 'vsize', fieldString(row, 'size', '0')),
-      paddr: hex(row.paddr),
-      size: fieldString(row, 'size', '0')
+    const segments = (await this.getSegments(id)).map((row) => ({
+      vaddr: row.address,
+      vsize: row.virtualSize,
+      paddr: row.offset,
+      size: row.fileSize
     }))
-    const mappings = Array.from({ length }, (_, index) =>
-      mapVirtualAddress(start + BigInt(index), segments)
-    )
+    const mapAddress = createVirtualAddressMapper(segments)
+    const mappings = Array.from({ length }, (_, index) => mapAddress(start + BigInt(index)))
     const output: HexByte[] = mappings.map((mapping, index) => ({
       address: hex(start + BigInt(index)),
       ...(mapping.kind === 'zero-fill' ? { value: 0 } : {}),
@@ -725,7 +802,6 @@ export class RizinEngine {
       for (const [line, offset] of Object.entries(raw.addressMap))
         if (typeof offset === 'number' || typeof offset === 'string') addressMap[line] = hex(offset)
     }
-    Object.assign(addressMap, extractDecompileAddressMap(annotations))
     const code =
       typeof raw.code === 'string'
         ? raw.code
@@ -746,7 +822,13 @@ export class RizinEngine {
             start,
             end,
             type: fieldString(annotation, 'type'),
-            offset: annotation.offset !== undefined ? hex(annotation.offset) : undefined
+            offset:
+              annotation.offset !== undefined &&
+              (typeof annotation.offset === 'number' || typeof annotation.offset === 'string')
+                ? hex(annotation.offset)
+                : undefined,
+            name: fieldString(annotation, 'name') || undefined,
+            syntaxHighlight: fieldString(annotation, 'syntax_highlight') || undefined
           }
         ]
       }),

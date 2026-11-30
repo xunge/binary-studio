@@ -16,3 +16,9 @@ test('emit multiple and empty frames from one chunk', () => {
   const decoder = new NulFrameDecoder()
   assert.deepEqual(decoder.push(Buffer.from('\0{}\0\0[]\0')), ['{}', '', '[]'])
 })
+
+test('reject oversized incomplete output frames', () => {
+  const decoder = new NulFrameDecoder(4)
+  decoder.push(Buffer.from([0]))
+  assert.throws(() => decoder.push(Buffer.from('12345')), /exceeds 4 bytes/)
+})

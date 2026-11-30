@@ -31,6 +31,7 @@ const channels = [
   'decompileFunction'
 ] as const
 const ownedSessions = new Map<number, Set<string>>()
+const sessionOwners = new Map<string, number>()
 function isTrustedRenderer(event: IpcMainInvokeEvent): boolean {
   const window = BrowserWindow.getAllWindows().find(
     (candidate) => candidate.webContents === event.sender
@@ -50,17 +51,21 @@ function ownSession(contentsId: number, sessionId: string): void {
   const sessions = ownedSessions.get(contentsId) || new Set<string>()
   sessions.add(sessionId)
   ownedSessions.set(contentsId, sessions)
+  sessionOwners.set(sessionId, contentsId)
 }
 function forgetSession(contentsId: number, sessionId: string): void {
   const sessions = ownedSessions.get(contentsId)
   sessions?.delete(sessionId)
+  sessionOwners.delete(sessionId)
   if (!sessions?.size) ownedSessions.delete(contentsId)
 }
 function releaseWindowSessions(contentsId: number): void {
   const sessions = ownedSessions.get(contentsId)
   ownedSessions.delete(contentsId)
-  if (sessions)
+  if (sessions) {
+    for (const sessionId of sessions) sessionOwners.delete(sessionId)
     void Promise.allSettled([...sessions].map((sessionId) => rizinEngine.closeBinary(sessionId)))
+  }
 }
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -166,11 +171,15 @@ app.whenReady().then(() => {
     { label: 'Help', submenu: [{ role: 'about' }] }
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
-  rizinEngine.setLogger((sessionId, message) =>
-    BrowserWindow.getAllWindows().forEach((w) =>
-      w.webContents.send('analysis:log', { sessionId, message })
-    )
-  )
+  rizinEngine.setLogger((sessionId, message) => {
+    const owner = sessionOwners.get(sessionId)
+    const window =
+      owner === undefined
+        ? undefined
+        : BrowserWindow.getAllWindows().find((w) => w.webContents.id === owner)
+    if (window && !window.isDestroyed() && !window.webContents.isDestroyed())
+      window.webContents.send('analysis:log', { sessionId, message })
+  })
   for (const c of channels)
     ipcMain.handle(`analysis:${c}`, async (event, ...args) => {
       if (!isTrustedRenderer(event)) throw new Error('Untrusted IPC sender')
@@ -185,6 +194,10 @@ app.whenReady().then(() => {
         const result = await dialog.showOpenDialog({ properties: ['openFile'] })
         if (result.canceled || !result.filePaths[0]) throw new Error('File selection cancelled')
         const opened = await rizinEngine.openBinary(result.filePaths[0])
+        if (event.sender.isDestroyed()) {
+          await rizinEngine.closeBinary(opened.sessionId)
+          throw new Error('The window closed while the binary was opening')
+        }
         ownSession(event.sender.id, opened.sessionId)
         return opened
       }
@@ -201,8 +214,13 @@ app.whenReady().then(() => {
         result !== null &&
         'sessionId' in result &&
         typeof result.sessionId === 'string'
-      )
+      ) {
+        if (event.sender.isDestroyed()) {
+          await rizinEngine.closeBinary(result.sessionId)
+          throw new Error('The window closed while the binary was opening')
+        }
         ownSession(event.sender.id, result.sessionId)
+      }
       return result
     })
   createWindow()

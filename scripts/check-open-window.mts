@@ -91,8 +91,55 @@ app.once('web-contents-created', (_, contents) => {
         "document.querySelector('.decompiler-view strong')?.textContent.includes('renamed_print_result') && document.querySelector('.monaco-editor')?.textContent.includes('printf')"
       )
       console.log('decompiler rendered')
+      const selectedBeforeReferenceClick = await evaluate(
+        "document.querySelector('footer span:nth-child(4)')?.textContent"
+      )
+      contents.debugger.attach()
+      try {
+        const point = await evaluate(`(() => {
+          const lines = [...document.querySelectorAll('.monaco-editor .view-line')];
+          const line = lines.find((element) => element.textContent?.includes('printf'));
+          if (!line) return null;
+          const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode()) {
+            const text = walker.currentNode;
+            const index = text.textContent?.indexOf('printf') ?? -1;
+            if (index < 0) continue;
+            const range = document.createRange();
+            range.setStart(text, index + 2);
+            range.setEnd(text, index + 3);
+            const rect = range.getBoundingClientRect();
+            return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+          }
+          return null;
+        })()`)
+        assert.ok(point && typeof point === 'object', 'find actual printf source text for click')
+        await contents.debugger.sendCommand('Input.dispatchMouseEvent', {
+          type: 'mousePressed',
+          x: point.x,
+          y: point.y,
+          button: 'left',
+          clickCount: 1
+        })
+        await contents.debugger.sendCommand('Input.dispatchMouseEvent', {
+          type: 'mouseReleased',
+          x: point.x,
+          y: point.y,
+          button: 'left',
+          clickCount: 1
+        })
+        await until(
+          `document.querySelector('footer span:nth-child(4)')?.textContent !== ${JSON.stringify(selectedBeforeReferenceClick)}`
+        )
+        console.log('pseudocode function reference click navigated to its real address')
+      } finally {
+        contents.debugger.detach()
+      }
       await until(
         "document.querySelector('.ins-address')?.textContent === document.querySelector('.chosen .fn-meta span')?.textContent"
+      )
+      await evaluate(
+        "Array.from(document.querySelectorAll('.function-list button')).find(b=>b.textContent.includes('renamed_print_result')).click()"
       )
       await evaluate(
         "document.body.dispatchEvent(new KeyboardEvent('keydown', {key:'p', metaKey:true, shiftKey:true, bubbles:true}))"

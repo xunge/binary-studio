@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.2 — 2026-11-30
+
+- Corrected rz-ghidra annotation handling: byte ranges are UTF-8 offsets with exclusive ends, converted safely to UTF-16 offsets and Monaco line/column coordinates.
+- Preserved real `pdgj` annotation names, address offsets and syntax-highlight kinds; removed fabricated per-line mappings and added a many-to-many source/address index.
+- Added bidirectional source/assembly highlighting and verified clicking a real decompiled `printf` reference navigates to its Rizin address in Electron.
+- Scoped decompiler caching by session, analysis revision, function address and engine, bounded it with a 24-entry LRU, and fixed loading state on cache hits.
+- Cleared stale CFG and function-call graph state on function changes and invalidated derived views on re-analysis.
+- Displayed functions and the first function before loading Overview data; Overview now runs asynchronously without blocking initial navigation.
+- Added a Rizin session lifecycle state, shared file-handle cleanup, queued-command rejection after failure, and a 16 MiB NUL frame limit.
+- Cached per-session functions/sections/segments and indexed virtual address ranges for Hex paging; routed engine logs only to the owning window and closed sessions that finish opening after their window has gone away.
+- Added Unicode/byte-offset tests, real `pdgj` integration assertions, oversized-frame coverage, real Rizin PID cleanup checks, and an Electron pseudocode-click test.
+- Full linear disassembly, categorized global search, worker-thread streaming statistics, and the additional performance/search acceptance suite remain incomplete.
+
 ## 0.2.1 — 2026-11-30
 
 - Added a Binary Overview with streamed file hashes, entropy, format metadata, real section/segment tables, counts and reported protection attributes.

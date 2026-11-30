@@ -49,6 +49,7 @@ const props = defineProps<{
   busy: boolean
   analysisMode: 'fast' | 'full'
   status: string
+  analysisRevision?: number
   logs: string[]
   engine: string
   error: string
@@ -751,6 +752,8 @@ function resetLayout(): void {
             :api="api"
             :session-id="sessionId"
             :fn="selected"
+            :current-address="navigation.currentAddress"
+            :analysis-revision="analysisRevision"
             :display-name="displayFunctionName(selected)"
             :function-comment="selected ? annotations.functions[selected.address]?.comment : ''"
             :enabled="activePanelId === 'decompiler'"

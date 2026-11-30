@@ -33,6 +33,18 @@ Generated Mach-O samples live in ignored `tests/samples/generated`. The generato
 - The tested Rizin 0.9.1 `pdgj` response includes `code` and an `annotations` array with `start`, `end`, `type`, and `offset` for offset annotations. `addressMap` is optional and is not assumed. The renderer-facing address map uses hexadecimal strings to preserve 64-bit precision.
 - `agc json` is indexed once per analysis session into node, outgoing, and incoming maps. A new analysis invalidates that cache.
 
+## V0.2.2 changes and remaining scope
+
+Rz-ghidra 0.9.0 `pdgj` annotation `start/end` values are UTF-8 byte offsets into generated code, with an exclusive end. `buildDecompileSourceIndex` accepts only valid code-point boundaries, converts them to UTF-16 offsets, and computes one-based Monaco line/column positions. It retains annotation names, syntax types and real addresses, indexes source ranges by address, and never infers an address when an annotation lacks one. The editor uses these ranges for source/assembly highlighting and clickable function-reference navigation.
+
+The decompiler LRU is limited to 24 entries and keyed by session ID, analysis revision, function address and engine identity. Request versions discard stale responses. Initial function display no longer waits for Overview completion. Overview is asynchronous but still runs on the main process; it has not yet been moved to a streaming Worker Thread.
+
+Rizin sessions now track `starting`, `ready`, `closing` and `failed` states. Timeouts, process errors/exits and closes reject queued work and release the file handle. `NulFrameDecoder` avoids repeated concatenation and rejects incomplete or complete frames above 16 MiB.
+
+Implemented and tested this iteration: annotation coordinate conversion and real `pdgj` extraction, pseudocode reference click navigation, bounded decompiler cache, stale call graph clearing, async initial Overview, session lifecycle cleanup, NUL frame limit, and child PID cleanup.
+
+Still outstanding: dedicated Worker Thread/streaming Overview calculations and task panel; cached function/block interval indexes; LinearDisassemblyView; SearchService/SearchView with categorized, paged wildcard/assembly/comment search; real switch/indirect sample matrix; and the requested large-file, linear-navigation and global-search acceptance tests. These are not exposed as completed features.
+
 ## Security and identity
 
 The Electron application ID is `com.binarystudio.app` in both runtime and builder configuration. Target binaries are never executed. macOS usage strings for camera, microphone, Documents and Downloads were removed because the application does not request those capabilities.
