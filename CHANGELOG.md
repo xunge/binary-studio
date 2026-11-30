@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — 2026-11-30 — stage one
+
+- Added BinaryAnalysisEngine, EngineRegistry and EngineManager with isolated engine/session routing, revisions and explicit unsupported-capability errors.
+- Retained default Rizin persistent analysis, bounded NUL protocol, queues, lossless addresses, cached metadata and rz-ghidra.
+- Added optional radare2 backend with explicit startup, per-session call-target indexing, linear disassembly provider, ESIL provider and optional r2ghidra detection. Actual radare2 validation skipped because it is not installed here.
+- Added Analysis Engines settings with path browsing, detection/pipe connection tests, enablement, defaults, timeout, reset and persistent configuration.
+- Added toolbar engine selection with session reuse, stale-request invalidation and unique file-offset address restoration. Closing a file or window releases retained engine sessions.
+- Added engine/setting/session and address-normalization tests, real manager integration coverage, optional radare2 integration skip reasons and real Electron settings coverage.
+- Added installation, architecture and third-party documentation. Full Ghidra, angr, comparisons, dataset export and associated configuration remain later phases.
+
 ## 0.2.2 — 2026-11-30
 
 - Corrected rz-ghidra annotation handling: byte ranges are UTF-8 offsets with exclusive ends, converted safely to UTF-16 offsets and Monaco line/column coordinates.

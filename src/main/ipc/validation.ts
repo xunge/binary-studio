@@ -1,3 +1,4 @@
+import { isEngineId } from '../../shared/engines.ts'
 export type AnalysisChannel =
   | 'checkEngine'
   | 'openBinary'
@@ -35,11 +36,21 @@ const addressChannels = new Set<AnalysisChannel>([
 ])
 export function validateAnalysisRequest(channel: AnalysisChannel, args: unknown[]): void {
   if (channel === 'openBinary') {
-    if (args[0] !== undefined && (typeof args[0] !== 'string' || args[0].length > 4096))
+    if (args[1] !== undefined && !isEngineId(args[1])) throw new Error('Invalid engine ID')
+    if (
+      args[0] !== undefined &&
+      (typeof args[0] !== 'string' ||
+        !args[0].length ||
+        args[0].length > 4096 ||
+        /[\0\r\n]/.test(args[0]))
+    )
       throw new Error('Invalid file path')
     return
   }
-  if (channel === 'checkEngine') return
+  if (channel === 'checkEngine') {
+    if (args[0] !== undefined && !isEngineId(args[0])) throw new Error('Invalid engine ID')
+    return
+  }
   if (
     channel === 'analyzeBinary' &&
     args[1] !== undefined &&
@@ -51,10 +62,10 @@ export function validateAnalysisRequest(channel: AnalysisChannel, args: unknown[
     throw new Error('Invalid session ID')
   if (
     addressChannels.has(channel) &&
-    (typeof args[1] !== 'string' || !/^0x[0-9a-f]+$/i.test(args[1]))
+    (typeof args[1] !== 'string' || !/^0x[0-9a-f]{1,16}$/i.test(args[1]))
   )
     throw new Error('Invalid address')
-  if (channel === 'getHexBytes') {
+  if (channel === 'getHexBytes' || channel === 'getHexData') {
     if (typeof args[2] !== 'number' || !Number.isInteger(args[2]) || args[2] < 1 || args[2] > 4096)
       throw new Error('Invalid byte length')
     if (args[3] !== undefined && args[3] !== 'virtual' && args[3] !== 'offset')

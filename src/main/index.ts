@@ -3,8 +3,14 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { rizinEngine } from './engines/RizinEngine'
+import { Radare2Engine } from './engines/radare2/Radare2Engine'
+import { EngineManager } from './engines/core/EngineManager'
+import { readFile, writeFile, rename } from 'node:fs/promises'
 import { validateAnalysisRequest, type AnalysisChannel } from './ipc/validation'
 import { releaseSessionsWhenWindowCloses } from './window-session-cleanup'
+const engineManager = new EngineManager()
+engineManager.register(rizinEngine)
+engineManager.register(new Radare2Engine())
 const channels = [
   'checkEngine',
   'openBinary',
@@ -64,7 +70,7 @@ function releaseWindowSessions(contentsId: number): void {
   ownedSessions.delete(contentsId)
   if (sessions) {
     for (const sessionId of sessions) sessionOwners.delete(sessionId)
-    void Promise.allSettled([...sessions].map((sessionId) => rizinEngine.closeBinary(sessionId)))
+    void Promise.allSettled([...sessions].map((sessionId) => engineManager.closeBinary(sessionId)))
   }
 }
 function createWindow(): void {
@@ -96,7 +102,38 @@ function createWindow(): void {
   if (is.dev && process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else win.loadFile(join(__dirname, '../renderer/index.html'))
 }
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  const settingsPath = join(app.getPath('userData'), 'analysis-engines.json')
+  try {
+    engineManager.configure(JSON.parse(await readFile(settingsPath, 'utf8')))
+  } catch {
+    /* Missing or invalid settings use defaults. */
+  }
+  for (const channel of [
+    'detectEngines',
+    'getEngineSettings',
+    'saveEngineSettings',
+    'browseEngineExecutable'
+  ] as const)
+    ipcMain.handle(`analysis:${channel}`, async (event, value: unknown) => {
+      if (!isTrustedRenderer(event)) throw new Error('Untrusted IPC sender')
+      if (channel === 'detectEngines') return engineManager.detect()
+      if (channel === 'getEngineSettings') return engineManager.getSettings()
+      if (channel === 'browseEngineExecutable') {
+        const picked = await dialog.showOpenDialog({ properties: ['openFile'] })
+        return picked.canceled ? null : (picked.filePaths[0] ?? null)
+      }
+      const previous = engineManager.getSettings()
+      const settings = engineManager.configure(value)
+      try {
+        await writeFile(`${settingsPath}.tmp`, JSON.stringify(settings, null, 2), { mode: 0o600 })
+        await rename(`${settingsPath}.tmp`, settingsPath)
+      } catch (cause) {
+        engineManager.configure(previous)
+        throw cause
+      }
+      return settings
+    })
   electronApp.setAppUserModelId('com.binarystudio.app')
   app.on('browser-window-created', (_, w) => optimizer.watchWindowShortcuts(w))
   const sendCommand =
@@ -111,6 +148,7 @@ app.whenReady().then(() => {
         { label: 'Open Binary…', accelerator: 'CmdOrCtrl+O', click: sendCommand('open') },
         { label: 'Close Binary', accelerator: 'CmdOrCtrl+W', click: sendCommand('close') },
         { type: 'separator' },
+        { label: 'Analysis Engines…', click: sendCommand('engine-settings') },
         { role: 'quit' }
       ]
     },
@@ -171,7 +209,7 @@ app.whenReady().then(() => {
     { label: 'Help', submenu: [{ role: 'about' }] }
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
-  rizinEngine.setLogger((sessionId, message) => {
+  engineManager.setLogger((sessionId, message) => {
     const owner = sessionOwners.get(sessionId)
     const window =
       owner === undefined
@@ -189,13 +227,19 @@ app.whenReady().then(() => {
         if (typeof args[0] !== 'string' || !sessions?.has(args[0]))
           throw new Error('Analysis session does not belong to this window')
       }
-      const handler = rizinEngine[c]
+      const backend =
+        c === 'checkEngine' && args[0]
+          ? engineManager.registry.get(args[0])
+          : engineManager.backend(
+              c === 'checkEngine' || c === 'openBinary' ? undefined : String(args[0])
+            )
+      const handler = backend[c]
       if (c === 'openBinary' && args[0] === undefined) {
         const result = await dialog.showOpenDialog({ properties: ['openFile'] })
         if (result.canceled || !result.filePaths[0]) throw new Error('File selection cancelled')
-        const opened = await rizinEngine.openBinary(result.filePaths[0])
+        const opened = await engineManager.openBinary(result.filePaths[0], args[1])
         if (event.sender.isDestroyed()) {
-          await rizinEngine.closeBinary(opened.sessionId)
+          await engineManager.closeBinary(opened.sessionId)
           throw new Error('The window closed while the binary was opening')
         }
         ownSession(event.sender.id, opened.sessionId)
@@ -203,7 +247,11 @@ app.whenReady().then(() => {
       }
       let result: unknown
       try {
-        result = await Reflect.apply(handler, rizinEngine, args)
+        if (c === 'openBinary') result = await engineManager.openBinary(args[0], args[1])
+        else if (c === 'analyzeBinary') result = await engineManager.analyzeBinary(args[0], args[1])
+        else if (c === 'closeBinary' || c === 'cancelAnalysis')
+          result = await engineManager.closeBinary(args[0])
+        else result = await Reflect.apply(handler, backend, args)
       } finally {
         if ((c === 'closeBinary' || c === 'cancelAnalysis') && typeof args[0] === 'string')
           forgetSession(event.sender.id, args[0])
@@ -216,7 +264,7 @@ app.whenReady().then(() => {
         typeof result.sessionId === 'string'
       ) {
         if (event.sender.isDestroyed()) {
-          await rizinEngine.closeBinary(result.sessionId)
+          await engineManager.closeBinary(result.sessionId)
           throw new Error('The window closed while the binary was opening')
         }
         ownSession(event.sender.id, result.sessionId)
@@ -233,7 +281,7 @@ app.on('before-quit', (event) => {
   if (quitting) return
   event.preventDefault()
   quitting = true
-  void rizinEngine.closeAll().finally(() => app.quit())
+  void engineManager.closeAll().finally(() => app.quit())
 })
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

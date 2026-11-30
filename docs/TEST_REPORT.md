@@ -1,4 +1,28 @@
-# Binary Studio V0.2.2 Verification Report
+# Binary Studio V0.3.0 Verification Report
+
+Date: 2026-11-30 · macOS Apple Silicon. Stage one only.
+
+| Command | Exit | Result |
+| --- | ---: | --- |
+| `npm run typecheck` | 0 | Main and Renderer checks |
+| `npm run lint` | 0 | 0 errors, 0 warnings |
+| `npm test` | 0 | 40 unit tests |
+| `npm run test:integration` | 0 | 2 passed, 1 skipped |
+| `npm run test:electron` | 0 | Real settings/detection and existing Rizin workflows |
+| `npm run build` | 0 | Main, Preload, Renderer and workers |
+
+Installed and verified: Rizin 0.9.1, rz-ghidra 0.9.0. Integration tests exercise engine-manager ownership, revision increments, real functions, instructions, linear queries, CFG, metadata, strings, decompilation and cleanup. Existing tests retain actual Rizin PID cleanup coverage. All previous unit tests remain present; nine new unit cases cover engine registration, configuration, permissions, unsupported capabilities and exact/ambiguous address mapping.
+
+radare2 is not found in PATH or checked Homebrew locations. The actual radare2 integration case is **Skipped**, not passed. The radare2 adapter, r2ghidra decompilation, ESIL output and toolbar switching between two available engines have not been validated against a real radare2 install. Ghidra and angr are not implemented in this phase, so no tests for them are counted as passing or skipped.
+
+The real Electron script opens Analysis Engines, verifies actual detection state, closes it, then exercises the previous Rizin open/analysis/disassembly/decompiler-click/CFG/call-graph/annotations/Overview/Memory Map/Hex/close/drop/window-close flows. Cross-engine switching and persisted custom executable UI interaction require additional environment coverage. Comparison interfaces, JSONL export, ELF/PE fixtures and cross-engine performance evaluation are not part of this completed stage.
+
+Known limits: architecture/format catalogs show Unknown rather than inferred support. radare2 call graphs inspect each function once and can be expensive on large binaries. Indirect call targets are unresolved. Source/assembly annotations from r2ghidra require actual-version validation. Existing plain result types are maintained; full hash/configuration/timing provenance envelopes and broad comparison models remain future work. Existing Overview statistics still run on Main, as recorded below. npm reports pre-existing mirror configuration warnings; these are separate from ESLint warnings.
+
+Changed areas: `src/main/engines/core/*`, `src/main/engines/radare2/*`, RizinEngine, Main IPC routing/validation, Preload, shared engine/address/type models, App/Workbench/EngineSettings, unit/integration/Electron tests, package version and release documentation. Electron retains contextIsolation=true, nodeIntegration=false, sandbox=true.
+
+## Previous V0.2.2 verification record
+
 
 Date: 2026-11-30 · Platform: macOS Apple Silicon · Rizin 0.9.1 · rz-ghidra 0.9.0
 

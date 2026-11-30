@@ -1,6 +1,10 @@
 # Binary Studio
 
-Binary Studio is a compact Electron desktop workbench for static binary analysis using Rizin and rz-ghidra.
+Binary Studio is a compact Electron desktop workbench for static binary analysis. V0.3.0 introduces a shared engine manager with default Rizin/rz-ghidra and an optional radare2 adapter.
+
+Use **Settings · Analysis Engines** on the welcome screen, **Engines** in the toolbar, or **File → Analysis Engines…** to detect engines, set a custom executable, timeout, default engine and enablement. Settings persist under Electron userData. The toolbar selector reuses a separate persistent session for each engine on the current file, with unique file-offset mapping for position restoration. Closing the file releases all engine sessions.
+
+Rizin 0.9.1 / rz-ghidra 0.9.0 are verified on this host. radare2 was not installed: its adapter, optional r2ghidra and cross-engine switching require real validation after installation. No other engine's results are used as a fallback. Full Ghidra, angr and comparison/export views belong to later phases and are not implemented in V0.3.0. See [engine installation](docs/ENGINE_INSTALLATION.md), [architecture](docs/MULTI_ENGINE_ARCHITECTURE.md), and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Requirements
 

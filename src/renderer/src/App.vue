@@ -9,6 +9,98 @@ import type {
   Instruction
 } from '../../shared/types'
 import Workbench from './components/Workbench.vue'
+import EngineSettings from './components/EngineSettings.vue'
+import type { EngineId, EngineInfo } from '../../shared/engines'
+import { normalizeEngineAddress, restoreFileAddress } from '../../shared/engine-address'
+const engineId = ref<EngineId>('rizin')
+const engines = shallowRef<EngineInfo[]>([])
+const engineSettingsOpen = ref(false)
+const engineSessions = new Map<EngineId, { sessionId: string; info: BinaryInfo }>()
+async function refreshEngines(): Promise<void> {
+  engines.value = await window.analysis.detectEngines()
+  if (!info.value) engineId.value = (await window.analysis.getEngineSettings()).defaultEngine
+}
+async function switchEngine(id: EngineId): Promise<void> {
+  if (!info.value || busy.value || id === engineId.value) return
+  const currentPath = info.value.path
+  const switching = ++openRequest
+  const previousEngine = engineId.value
+  const previousSession = sessionId.value
+  const previousInfo = info.value
+  const previousAddress = navigation.currentAddress
+  const previousBase = info.value.base
+  request++
+  graphRequest++
+  callGraphRequest++
+  busy.value = true
+  error.value = ''
+  try {
+    const previousSegments = await window.analysis.getSegments(previousSession)
+    const normalized = previousAddress
+      ? normalizeEngineAddress(previousAddress, previousSegments, previousBase)
+      : []
+    let opened = engineSessions.get(id)
+    if (!opened) {
+      opened = await window.analysis.openBinary(currentPath, id)
+      try {
+        await window.analysis.analyzeBinary(opened.sessionId, analysisMode.value)
+      } catch (cause) {
+        await window.analysis.closeBinary(opened.sessionId)
+        throw cause
+      }
+      engineSessions.set(id, opened)
+    }
+    if (switching !== openRequest) {
+      await window.analysis.closeBinary(opened.sessionId).catch(() => {})
+      engineSessions.delete(id)
+      return
+    }
+    engineId.value = id
+    sessionId.value = opened.sessionId
+    info.value = opened.info
+    navigation.setSession(opened.sessionId)
+    analysisRevision.value++
+    functions.value = await window.analysis.getFunctions(opened.sessionId)
+    graph.value = null
+    callGraph.value = null
+    overview.value = null
+    selected.value = null
+    instructions.value = []
+    overviewLoading.value = false
+    const targetSegments = await window.analysis.getSegments(opened.sessionId)
+    const mapped = normalized.length === 1 ? restoreFileAddress(normalized[0]!, targetSegments) : []
+    const restoredAddress = mapped.length === 1 ? mapped[0] : undefined
+    const fn =
+      functions.value.find((item) => item.address === restoredAddress) ?? functions.value[0]
+    if (fn) await selectFunction(fn)
+    overviewLoading.value = true
+    const overviewSession = opened.sessionId
+    const overviewRevision = analysisRevision.value
+    void window.analysis
+      .getBinaryOverview(overviewSession)
+      .then((value) => {
+        if (sessionId.value === overviewSession && analysisRevision.value === overviewRevision)
+          overview.value = value
+      })
+      .catch((cause: unknown) => {
+        if (sessionId.value === overviewSession && analysisRevision.value === overviewRevision)
+          overviewError.value = String(cause)
+      })
+      .finally(() => {
+        if (sessionId.value === overviewSession && analysisRevision.value === overviewRevision)
+          overviewLoading.value = false
+      })
+    await checkEngine()
+  } catch (cause) {
+    if (switching !== openRequest) return
+    engineId.value = previousEngine
+    sessionId.value = previousSession
+    info.value = previousInfo
+    error.value = String(cause)
+  } finally {
+    busy.value = false
+  }
+}
 import CommandPalette from './components/CommandPalette.vue'
 import { useNavigationStore } from './stores/navigation'
 import { findContainingFunction } from './lib/function-address'
@@ -69,13 +161,14 @@ async function open(path?: string): Promise<void> {
     busy.value = true
     status.value = 'Opening'
     error.value = ''
-    const opened = await window.analysis.openBinary(path)
+    const opened = await window.analysis.openBinary(path, engineId.value)
     if (opening !== openRequest) {
       await window.analysis.closeBinary(opened.sessionId).catch(() => {})
       return
     }
     sessionId.value = opened.sessionId
     info.value = opened.info
+    engineSessions.set(engineId.value, opened)
     navigation.setSession(opened.sessionId)
     appendLog(`Opened ${opened.info.name} · ${opened.info.format} · ${opened.info.arch}`)
     recentFiles.value = [
@@ -228,7 +321,10 @@ async function closeFile(): Promise<void> {
   callGraphRequest++
   graphFor = ''
   callGraphFor = ''
-  if (sessionId.value) await window.analysis.closeBinary(sessionId.value).catch(() => {})
+  await Promise.allSettled(
+    [...engineSessions.values()].map((value) => window.analysis.closeBinary(value.sessionId))
+  )
+  engineSessions.clear()
   sessionId.value = ''
   info.value = null
   overview.value = null
@@ -310,7 +406,8 @@ function goTo(): void {
   if (address) void navigate(address)
 }
 function handleAppCommand(command: string): void {
-  if (command === 'open') void open()
+  if (command === 'engine-settings') engineSettingsOpen.value = true
+  else if (command === 'open') void open()
   else if (command === 'close') void closeFile()
   else if (command === 'analyze') void analyze()
   else if (command === 'stop') void stopAnalysis()
@@ -347,9 +444,9 @@ function runPaletteCommand(command: string): void {
 }
 async function checkEngine(): Promise<void> {
   try {
-    const capability = await window.analysis.checkEngine()
+    const capability = await window.analysis.checkEngine(engineId.value)
     engine.value = capability.available
-      ? `${capability.version}${capability.pluginLoaded ? ' · rz-ghidra loaded' : ' · no rz-ghidra'}`
+      ? `${capability.version}${capability.pluginLoaded ? (engineId.value === 'rizin' ? ' · rz-ghidra loaded' : ' · r2ghidra loaded') : ' · decompiler unavailable'}`
       : 'Rizin unavailable'
   } catch (cause) {
     engine.value = 'Rizin check failed'
@@ -404,8 +501,16 @@ function onKey(event: KeyboardEvent): void {
 }
 onMounted(async () => {
   recentFiles.value = readRecentFiles()
+  try {
+    await refreshEngines()
+    engineId.value = (await window.analysis.getEngineSettings()).defaultEngine
+  } catch (cause) {
+    error.value = String(cause)
+  }
   await checkEngine()
-  disposeLog = window.analysis.onLog((event) => appendLog(event.message))
+  disposeLog = window.analysis.onLog((event) => {
+    if (event.sessionId === sessionId.value) appendLog(event.message)
+  })
   disposeCommand = window.analysis.onAppCommand(handleAppCommand)
   window.addEventListener('keydown', onKey)
 })
@@ -413,10 +518,15 @@ onUnmounted(() => {
   disposeLog?.()
   disposeCommand?.()
   window.removeEventListener('keydown', onKey)
-  if (sessionId.value) void window.analysis.closeBinary(sessionId.value)
+  for (const value of engineSessions.values()) void window.analysis.closeBinary(value.sessionId)
 })
 </script>
 <template>
+  <EngineSettings
+    v-if="engineSettingsOpen"
+    @close="engineSettingsOpen = false"
+    @changed="refreshEngines"
+  />
   <div v-if="!info" class="welcome" @dragover.prevent @drop.prevent="openDroppedFile">
     <div class="welcome-grid" />
     <div class="welcome-content">
@@ -428,6 +538,7 @@ onUnmounted(() => {
         {{ busy ? 'Opening…' : 'Open a binary' }} <kbd>⌘ O</kbd>
       </button>
       <p v-if="error" role="alert">{{ error }}</p>
+      <button @click="engineSettingsOpen = true">Settings · Analysis Engines</button>
       <div class="drop-note">or drop a file anywhere in this window</div>
       <div v-if="recentFiles.length" class="recent-files">
         <span>RECENT FILES</span>
@@ -440,6 +551,8 @@ onUnmounted(() => {
   </div>
   <Workbench
     v-else
+    :engines="engines"
+    :engine-id="engineId"
     :api="analysis"
     :session-id="sessionId"
     :info="info"
@@ -462,6 +575,8 @@ onUnmounted(() => {
     :logs="logs"
     :engine="engine"
     :error="error"
+    @engine-change="switchEngine"
+    @engine-settings="engineSettingsOpen = true"
     @select="selectFunction"
     @navigate="navigate"
     @close="closeFile"

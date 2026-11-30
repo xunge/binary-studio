@@ -28,6 +28,13 @@ app.once('web-contents-created', (_, contents) => {
       await evaluate(
         "localStorage.setItem('binary-studio-layout', JSON.stringify({grid:{width:1440,height:0}}))"
       )
+      await evaluate(
+        "Array.from(document.querySelectorAll('button')).find(button => button.textContent.includes('Settings · Analysis Engines')).click()"
+      )
+      await until("document.querySelectorAll('.engine-settings article').length === 2")
+      await until("document.querySelector('.engine-settings')?.textContent.includes('Rizin')")
+      await evaluate("document.querySelector('.engine-settings header button').click()")
+      console.log('engine settings detected actual installation states')
       await evaluate("document.querySelector('.primary').click()")
       await until(
         "document.querySelector('.dock-host')?.clientHeight > 100 && document.querySelectorAll('.fn-name').length > 1"

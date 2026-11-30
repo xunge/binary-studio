@@ -1,7 +1,9 @@
+import type { EngineId, EngineInfo, EngineSettings } from '../engines'
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 export type Address = string
 export interface BinaryInfo {
+  engineId?: EngineId
   path: string
   name: string
   format: string
@@ -155,8 +157,12 @@ export interface EngineCapabilities {
 export type EngineStatus = EngineCapabilities
 export interface AnalysisApi {
   getDroppedFilePath(file: File): string
-  checkEngine(): Promise<EngineStatus>
-  openBinary(path?: string): Promise<{ sessionId: string; info: BinaryInfo }>
+  detectEngines(): Promise<EngineInfo[]>
+  getEngineSettings(): Promise<EngineSettings>
+  saveEngineSettings(settings: EngineSettings): Promise<EngineSettings>
+  browseEngineExecutable(): Promise<string | null>
+  checkEngine(engineId?: EngineId): Promise<EngineStatus>
+  openBinary(path?: string, engineId?: EngineId): Promise<{ sessionId: string; info: BinaryInfo }>
   closeBinary(sessionId: string): Promise<void>
   analyzeBinary(sessionId: string, mode?: 'fast' | 'full'): Promise<void>
   cancelAnalysis(sessionId: string): Promise<void>

@@ -2,6 +2,10 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { AnalysisApi } from '../shared/types'
 const methods = [
   'checkEngine',
+  'detectEngines',
+  'getEngineSettings',
+  'saveEngineSettings',
+  'browseEngineExecutable',
   'openBinary',
   'closeBinary',
   'analyzeBinary',

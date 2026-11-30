@@ -1,9 +1,11 @@
+import type { EngineId, EngineInfo, IRResult } from '../../shared/engines.ts'
+import { UnsupportedCapability, type BinaryAnalysisEngine } from './core/BinaryAnalysisEngine.ts'
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { open, type FileHandle } from 'node:fs/promises'
 import { promisify } from 'node:util'
-import { basename } from 'node:path'
+import { basename, resolve } from 'node:path'
 import { NulFrameDecoder } from './NulFrameDecoder.ts'
 import { parseRizinJson } from './rizinJson.ts'
 import { formatInstructionParts, parseAssemblyText } from '../../shared/assembly.ts'
@@ -70,7 +72,131 @@ const arr = (x: JsonValue | undefined): JsonObject[] =>
   Array.isArray(x)
     ? x.filter((v): v is JsonObject => typeof v === 'object' && v !== null && !Array.isArray(v))
     : []
-export class RizinEngine {
+export class RizinEngine implements BinaryAnalysisEngine {
+  readonly engineId: EngineId
+  private executableOverride = ''
+  private analysisTimeout = 300000
+  constructor(engineId: EngineId = 'rizin') {
+    this.engineId = engineId
+  }
+  configure(executablePath: string, timeoutMs: number): void {
+    this.executableOverride = executablePath
+    this.analysisTimeout = timeoutMs
+    this.rizinPath = ''
+    this.ghidra = false
+  }
+  async detect(): Promise<EngineInfo> {
+    const status = await this.checkEngine()
+    if (status.available) {
+      try {
+        await this.testPipeConnection()
+      } catch (cause) {
+        status.available = false
+        status.error = `Pipe connection failed: ${String(cause)}`
+      }
+    }
+    return {
+      id: this.engineId,
+      name: this.engineId === 'rizin' ? 'Rizin' : 'radare2',
+      version: status.version,
+      executablePath: status.rizinPath ?? '',
+      available: status.available,
+      enabled: true,
+      architectures: [],
+      formats: [],
+      capabilities: {
+        disassembly: status.available,
+        linearDisassembly: status.available,
+        cfg: status.available,
+        decompiler: status.pluginLoaded,
+        ir: this.engineId === 'radare2' && status.available
+      },
+      decompiler: status.pluginLoaded
+        ? this.engineId === 'rizin'
+          ? 'rz-ghidra'
+          : 'r2ghidra'
+        : null,
+      diagnostic: status.error ?? status.diagnostic ?? '',
+      projectUrl:
+        this.engineId === 'rizin'
+          ? 'https://github.com/rizinorg/rizin'
+          : 'https://github.com/radareorg/radare2'
+    }
+  }
+  private async testPipeConnection(): Promise<void> {
+    const args =
+      this.engineId === 'rizin'
+        ? ['-0', '-N', '-x', 'malloc://1']
+        : ['-q0', '-N', '-e', 'scr.color=0', 'malloc://1']
+    const child = spawn(this.rizinPath, args, { stdio: ['pipe', 'pipe', 'pipe'] })
+    const decoder = new NulFrameDecoder(1024 * 1024)
+    await new Promise<void>((resolve, reject) => {
+      let settled = false
+      const finish = (cause?: Error): void => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        child.once('close', () => {
+          if (cause) reject(cause)
+          else resolve()
+        })
+        child.kill('SIGKILL')
+      }
+      const timer = setTimeout(() => finish(new Error('NUL pipe handshake timed out')), 5000)
+      child.on('error', finish)
+      child.on('exit', () => finish(new Error('Engine exited before a JSON response')))
+      child.stderr.resume()
+      child.stdout.on('data', (chunk: Buffer) => {
+        try {
+          for (const frame of decoder.push(chunk)) {
+            const value = parseRizinJson(frame)
+            if (!value || typeof value !== 'object' || Array.isArray(value))
+              throw new Error('Invalid ij response')
+            finish()
+          }
+        } catch (cause) {
+          finish(cause instanceof Error ? cause : new Error(String(cause)))
+        }
+      })
+      child.stdin.on('error', finish)
+      child.stdin.write('ij\n')
+    })
+  }
+  async getVersion(): Promise<string> {
+    return (await this.checkEngine()).version
+  }
+  async getCapabilities(): Promise<EngineInfo['capabilities']> {
+    return (await this.detect()).capabilities
+  }
+  async getLinearDisassembly(id: string, address: string, count = 128): Promise<Instruction[]> {
+    if (!Number.isInteger(count) || count < 1 || count > 1024)
+      throw new Error('Invalid instruction count')
+    const rows = arr(await this.json(this.get(id), `pdj ${count} @ ${hex(address)}`))
+    return rows.map((row) => {
+      const parts = parseAssemblyText(fieldString(row, 'disasm') || fieldString(row, 'opcode'))
+      return {
+        address: hex(row.offset),
+        bytes: fieldString(row, 'bytes'),
+        mnemonic: parts.mnemonic,
+        operands: parts.operands,
+        jump: row.jump !== undefined ? hex(row.jump) : undefined
+      }
+    })
+  }
+  async getIntermediateRepresentation(id: string, address: string): Promise<IRResult> {
+    if (this.engineId !== 'radare2') throw new UnsupportedCapability(this.engineId, 'Rizin IL')
+    const rows = arr(
+      await this.json(this.get(id), `pdfj @ ${hex(address)}`).then((value) =>
+        value && typeof value === 'object' && !Array.isArray(value) ? value.ops : undefined
+      )
+    )
+    const instructions = rows
+      .filter((row) => typeof row.esil === 'string' && row.esil.length > 0)
+      .map((row) => ({ address: hex(row.offset), text: fieldString(row, 'esil') }))
+    if (!instructions.length)
+      throw new UnsupportedCapability(this.engineId, 'ESIL for this function')
+    return { language: 'esil', instructions }
+  }
   private sessions = new Map<string, Session>()
   async closeAll(): Promise<void> {
     await Promise.all([...this.sessions.keys()].map((id) => this.closeBinary(id).catch(() => {})))
@@ -80,15 +206,38 @@ export class RizinEngine {
   private ghidra = false
   async checkEngine(): Promise<EngineCapabilities> {
     const run = promisify(execFile)
-    const candidates = process.env.BINARY_STUDIO_RIZIN
-      ? [process.env.BINARY_STUDIO_RIZIN]
-      : ['rizin', '/opt/homebrew/bin/rizin', '/usr/local/bin/rizin']
+    const configured =
+      this.executableOverride ||
+      (this.engineId === 'rizin'
+        ? process.env.BINARY_STUDIO_RIZIN
+        : process.env.BINARY_STUDIO_RADARE2)
+    const executableName = this.engineId === 'rizin' ? 'rizin' : 'radare2'
+    const candidates = configured
+      ? [configured]
+      : [
+          executableName,
+          `/opt/homebrew/bin/${executableName}`,
+          `/usr/local/bin/${executableName}`,
+          `/opt/homebrew/opt/${executableName}/bin/${executableName}`,
+          `/usr/local/opt/${executableName}/bin/${executableName}`
+        ]
     let failure: unknown
     for (const executable of candidates) {
       try {
         const { stdout } = await run(executable, ['-v'], { timeout: 5000 })
         this.rizinPath = executable
+        if (!executable.includes('/')) {
+          try {
+            this.rizinPath =
+              (await run('/usr/bin/which', [executable], { timeout: 1000 })).stdout.trim() ||
+              executable
+          } catch {
+            /* Keep PATH-resolvable command on platforms without which. */
+          }
+        }
         this.version = stdout.trim().split('\n')[0]
+        if (!new RegExp(this.engineId === 'rizin' ? 'rizin' : 'radare2', 'i').test(this.version))
+          throw new Error('Executable is not the selected engine')
       } catch (cause) {
         failure = cause
         continue
@@ -96,7 +245,7 @@ export class RizinEngine {
       try {
         const { stdout, stderr } = await run(
           executable,
-          ['-q', '-e', 'scr.color=0', '-c', 'pdg?', 'malloc://1'],
+          ['-q', '-N', '-e', 'scr.color=0', '-c', 'pdg?', 'malloc://1'],
           { timeout: 5000 }
         )
         this.ghidra = /\bpdgj\b/.test(stdout + stderr)
@@ -110,8 +259,8 @@ export class RizinEngine {
         decompileAvailable: false,
         pluginLoaded: this.ghidra,
         diagnostic: this.ghidra
-          ? 'rz-ghidra loaded; capability is verified against an opened binary'
-          : 'rz-ghidra plugin commands are unavailable',
+          ? 'Ghidra plugin loaded; decompilation is verified per function'
+          : 'Ghidra plugin commands are unavailable',
         rizinPath: this.rizinPath
       }
     }
@@ -127,20 +276,26 @@ export class RizinEngine {
   }
   async openBinary(file?: string): Promise<{ sessionId: string; info: BinaryInfo }> {
     if (!file) throw new Error('A binary path is required')
-    const path = file
+    const path = resolve(file)
     if (!existsSync(path)) throw new Error('Binary file does not exist')
     if (!this.rizinPath) await this.checkEngine()
     if (!this.rizinPath) throw new Error('Rizin is unavailable')
-    const proc = spawn(this.rizinPath, ['-0', '-N', '-x', path], {
-      stdio: ['pipe', 'pipe', 'pipe']
-    })
-    let fileHandle: FileHandle
-    try {
-      fileHandle = await open(path, 'r')
-    } catch (cause) {
-      proc.kill('SIGTERM')
+    const fileHandle = await open(path, 'r')
+    const stat = await fileHandle.stat().catch(async (cause: unknown) => {
+      await fileHandle.close()
       throw cause
+    })
+    if (!stat.isFile()) {
+      await fileHandle.close()
+      throw new Error('Binary path must be a regular file')
     }
+    const proc = spawn(
+      this.rizinPath,
+      this.engineId === 'rizin'
+        ? ['-0', '-N', '-x', path]
+        : ['-q0', '-N', '-e', 'scr.color=0', path],
+      { stdio: ['pipe', 'pipe', 'pipe'] }
+    )
     const s: Session = {
       id: randomUUID(),
       path,
@@ -161,6 +316,7 @@ export class RizinEngine {
         entry: '0x0',
         size: '0',
         engineVersion: this.version,
+        engineId: this.engineId,
         decompilerAvailable: this.ghidra
       }
     }
@@ -257,18 +413,23 @@ export class RizinEngine {
         s.pending = {
           resolve,
           reject,
-          timer: setTimeout(() => {
-            const pending = s.pending
-            s.pending = undefined
-            s.state = 'failed'
-            s.closed = true
-            this.sessions.delete(s.id)
-            void this.releaseFile(s)
-            s.proc.kill('SIGKILL')
-            pending?.reject(
-              new Error(`Rizin command timed out; session terminated to preserve protocol: ${cmd}`)
-            )
-          }, timeout)
+          timer: setTimeout(
+            () => {
+              const pending = s.pending
+              s.pending = undefined
+              s.state = 'failed'
+              s.closed = true
+              this.sessions.delete(s.id)
+              void this.releaseFile(s)
+              s.proc.kill('SIGKILL')
+              pending?.reject(
+                new Error(
+                  `Rizin command timed out; session terminated to preserve protocol: ${cmd}`
+                )
+              )
+            },
+            Math.min(timeout, this.analysisTimeout)
+          )
         }
         s.proc.stdin.write(`${cmd}\n`)
       })
@@ -277,7 +438,41 @@ export class RizinEngine {
     return next as Promise<string>
   }
   private async json(s: Session, cmd: string): Promise<JsonValue> {
-    return parseRizinJson(await this.command(s, cmd))
+    const output = await this.command(s, cmd)
+    let value: JsonValue
+    try {
+      value = parseRizinJson(output)
+    } catch (cause) {
+      if (this.engineId === 'radare2')
+        throw new Error(
+          `radare2 returned invalid JSON for ${cmd.split(' ')[0]}: ${String(cause)}`,
+          { cause }
+        )
+      throw cause
+    }
+    if (this.engineId === 'radare2') {
+      const command = cmd.split(' ')[0]!
+      const arrayCommands = new Set([
+        'aflj',
+        'afbj',
+        'pdj',
+        'isj',
+        'iij',
+        'iEj',
+        'iSj',
+        'iSSj',
+        'axtj',
+        'axfj'
+      ])
+      if (arrayCommands.has(command) && !Array.isArray(value))
+        throw new UnsupportedCapability(this.engineId, `${command}: incompatible JSON schema`)
+      if (
+        command === 'pdfj' &&
+        (!value || typeof value !== 'object' || Array.isArray(value) || !Array.isArray(value.ops))
+      )
+        throw new UnsupportedCapability(this.engineId, 'pdfj: incompatible JSON schema')
+    }
+    return value
   }
   private get(id: string): Session {
     const s = this.sessions.get(id)
@@ -293,7 +488,11 @@ export class RizinEngine {
     s.segmentsCache = undefined
     const command = mode === 'fast' ? 'aa' : 'aaa'
     this.log?.(id, `Starting ${mode} static analysis (${command})…`)
-    await this.command(s, command, mode === 'fast' ? 120000 : 300000)
+    await this.command(
+      s,
+      command,
+      Math.min(mode === 'fast' ? 120000 : 300000, this.analysisTimeout)
+    )
     this.log?.(id, `${mode} analysis complete.`)
   }
   async cancelAnalysis(id: string): Promise<void> {
@@ -791,7 +990,8 @@ export class RizinEngine {
     id: string,
     address: string
   ): Promise<import('../../shared/types').DecompileResult> {
-    if (!this.ghidra) throw new Error('rz-ghidra plugin is unavailable')
+    if (!this.get(id).info.decompilerAvailable)
+      throw new UnsupportedCapability(this.engineId, 'decompiler (Ghidra plugin unavailable)')
     const value = await this.json(this.get(id), `pdgj @ ${hex(address)}`)
     if (!value || Array.isArray(value) || typeof value !== 'object')
       throw new Error('pdgj returned invalid JSON')

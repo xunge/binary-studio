@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { DockviewVue, themeDark, type DockviewApi, type DockviewReadyEvent } from 'dockview-vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import 'dockview-vue/dist/styles/dockview.css'
+import type { EngineId, EngineInfo } from '../../../shared/engines'
 import type {
   AnalysisApi,
   BinaryFunction,
@@ -31,6 +32,8 @@ import {
   type ProjectAnnotations
 } from '../lib/project-annotations'
 const props = defineProps<{
+  engines?: EngineInfo[]
+  engineId?: EngineId
   api: AnalysisApi
   sessionId: string
   info: BinaryInfo
@@ -55,6 +58,8 @@ const props = defineProps<{
   error: string
 }>()
 const emit = defineEmits<{
+  engineChange: [id: EngineId]
+  engineSettings: []
   select: [fn: BinaryFunction]
   navigate: [address: string]
   close: []
@@ -518,6 +523,22 @@ function resetLayout(): void {
       </div>
       <div class="tool-sep" />
       <div class="toolbar-group analysis-actions">
+        <select
+          aria-label="Analysis Engine"
+          :value="engineId"
+          :disabled="busy"
+          @change="emit('engineChange', ($event.target as HTMLSelectElement).value as EngineId)"
+        >
+          <option
+            v-for="item in engines"
+            :key="item.id"
+            :value="item.id"
+            :disabled="!item.available || !item.enabled"
+          >
+            {{ item.name }} · {{ item.available ? item.version : 'Unavailable' }}
+          </option>
+        </select>
+        <button title="Settings: Analysis Engines" @click="emit('engineSettings')">Engines</button>
         <select
           :value="analysisMode"
           :disabled="busy"

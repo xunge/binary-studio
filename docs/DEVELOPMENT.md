@@ -48,3 +48,12 @@ Still outstanding: dedicated Worker Thread/streaming Overview calculations and t
 ## Security and identity
 
 The Electron application ID is `com.binarystudio.app` in both runtime and builder configuration. Target binaries are never executed. macOS usage strings for camera, microphone, Documents and Downloads were removed because the application does not request those capabilities.
+
+
+## V0.3.0 stage one
+
+The Main process now registers Rizin and optional radare2 through `EngineRegistry`, with `EngineManager` routing each existing UUID session to its own backend. The legacy typed Preload methods are retained; `openBinary(path?, engineId?)` and `checkEngine(engineId?)` add optional selection. New settings/detection IPC handlers use the same trusted-renderer boundary and validate all saved configuration. Binary paths resolve to regular files before the child is spawned; addresses are bounded to 64 bits and both Hex APIs validate lengths/modes.
+
+Settings use Electron userData and an atomic file replacement. External execution always uses fixed argument arrays; no shell commands are exposed to Renderer. Engines remain user-installed. Detection checks engine identity, optional plugin commands and a real framed Pipe `ij` query with a five-second timeout. Existing session plugin availability is retained separately from newly detected engines.
+
+See [MULTI_ENGINE_ARCHITECTURE.md](MULTI_ENGINE_ARCHITECTURE.md) for lifecycle and isolation details and [ENGINE_INSTALLATION.md](ENGINE_INSTALLATION.md) for detection paths and optional-engine limitations. Linear disassembly/IR currently exist as backend providers rather than new UI viewers. The stage-one radare2 adapters have not been validated against an installed radare2 release on this host.

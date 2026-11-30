@@ -1,0 +1,49 @@
+import type { AnalysisApi, EngineStatus } from '../../../shared/types/index.ts'
+import type { EngineId, EngineInfo, IRResult } from '../../../shared/engines.ts'
+export type EngineOperations = Pick<
+  AnalysisApi,
+  | 'openBinary'
+  | 'closeBinary'
+  | 'analyzeBinary'
+  | 'cancelAnalysis'
+  | 'getBinaryInfo'
+  | 'getFunctions'
+  | 'getDisassembly'
+  | 'getBasicBlocks'
+  | 'getControlFlowGraph'
+  | 'getFunctionCallGraph'
+  | 'getStrings'
+  | 'getSymbols'
+  | 'getImports'
+  | 'getExports'
+  | 'getSections'
+  | 'getSegments'
+  | 'getBinaryOverview'
+  | 'getXrefsTo'
+  | 'getXrefsFrom'
+  | 'getHexBytes'
+  | 'getHexData'
+  | 'decompileFunction'
+>
+export interface BinaryAnalysisEngine extends EngineOperations {
+  readonly engineId: EngineId
+  detect(): Promise<EngineInfo>
+  getVersion(): Promise<string>
+  getCapabilities(): Promise<EngineInfo['capabilities']>
+  checkEngine(): Promise<EngineStatus>
+  getLinearDisassembly(
+    sessionId: string,
+    address: string,
+    count?: number
+  ): ReturnType<AnalysisApi['getDisassembly']>
+  getIntermediateRepresentation(sessionId: string, address: string): Promise<IRResult>
+  closeAll(): Promise<void>
+  setLogger(callback: (sessionId: string, message: string) => void): void
+}
+export class UnsupportedCapability extends Error {
+  readonly code = 'UnsupportedCapability'
+  constructor(engineId: EngineId, capability: string) {
+    super(`${engineId}: unsupported capability: ${capability}`)
+    this.name = 'UnsupportedCapability'
+  }
+}
