@@ -1,0 +1,136 @@
+import { app, dialog, BrowserWindow } from 'electron'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { resolve, join } from 'node:path'
+import { tmpdir } from 'node:os'
+import assert from 'node:assert/strict'
+
+const profile = mkdtempSync(join(tmpdir(), 'binary-studio-test-'))
+app.setPath('userData', profile)
+app.on('quit', () => rmSync(profile, { recursive: true, force: true }))
+// Exercise the real Open button, preload, IPC and Rizin. Supply only the picker result.
+dialog.showOpenDialog = async () => ({
+  canceled: false,
+  filePaths: [resolve('tests/samples/generated/demo_arm64_O0')]
+})
+const deadline = setTimeout(() => app.exit(1), 60000)
+app.once('web-contents-created', (_, contents) => {
+  contents.on('console-message', (event) => console.error('renderer:', event.message))
+  const evaluate = (source: string): Promise<unknown> => contents.executeJavaScript(source)
+  async function until(expression: string): Promise<void> {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (await evaluate(expression)) return
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+    assert.fail(expression)
+  }
+  contents.once('did-finish-load', async () => {
+    try {
+      await evaluate(
+        "localStorage.setItem('binary-studio-layout', JSON.stringify({grid:{width:1440,height:0}}))"
+      )
+      await evaluate("document.querySelector('.primary').click()")
+      await until(
+        "document.querySelector('.dock-host')?.clientHeight > 100 && document.querySelectorAll('.fn-name').length > 1"
+      )
+      await until("document.querySelector('.instruction-row')?.clientHeight > 0")
+      console.log('workspace rendered')
+      await evaluate(
+        "Array.from(document.querySelectorAll('.function-list button')).find(b=>b.textContent.includes('print_result')).click()"
+      )
+      await evaluate('document.querySelector(\'[title="Bookmark current address"]\')?.click()')
+      await evaluate(
+        "Array.from(document.querySelectorAll('.side-tabs button')).find(button=>button.textContent.trim()==='Bookmarks')?.click()"
+      )
+      await until("document.querySelector('.bookmark-row')?.textContent.includes('print_result')")
+      console.log('bookmark rendered')
+      await evaluate(
+        "window.prompt = () => 'entry point worth revisiting'; document.querySelector('.bookmark-action').click()"
+      )
+      await until(
+        "document.querySelector('.bookmark-target small')?.textContent.includes('entry point')"
+      )
+      await evaluate("document.querySelector('.bookmark-target').click()")
+      await evaluate(
+        "Array.from(document.querySelectorAll('.side-tabs button')).find(button=>button.textContent==='Functions').click()"
+      )
+      await evaluate(
+        "window.__promptIndex = 0; window.prompt = () => ['renamed_print_result', 'formats the result'][window.__promptIndex++]; document.querySelector('.edit-function').click()"
+      )
+      await until(
+        "Array.from(document.querySelectorAll('.fn-name')).some(node=>node.textContent==='renamed_print_result')"
+      )
+      await evaluate(
+        "document.querySelector('.instruction-row').dispatchEvent(new MouseEvent('contextmenu', {bubbles:true, cancelable:true, clientX:30, clientY:30}))"
+      )
+      await evaluate(
+        "window.prompt = () => 'checks the stack frame'; Array.from(document.querySelectorAll('.context-menu button')).find(button=>button.textContent.includes('Add user comment')).click()"
+      )
+      await until(
+        "document.querySelector('.ins-comment')?.textContent.includes('checks the stack frame')"
+      )
+      await evaluate(
+        "const view = document.querySelector('select[aria-label=\"Open view\"]'); view.value='decompiler'; view.dispatchEvent(new Event('change', {bubbles:true}))"
+      )
+      await until(
+        "document.querySelector('.decompiler-view strong')?.textContent.includes('renamed_print_result') && document.querySelector('.monaco-editor')?.textContent.includes('printf')"
+      )
+      console.log('decompiler rendered')
+      await until(
+        "document.querySelector('.ins-address')?.textContent === document.querySelector('.chosen .fn-meta span')?.textContent"
+      )
+      await evaluate(
+        "document.body.dispatchEvent(new KeyboardEvent('keydown', {key:'p', metaKey:true, shiftKey:true, bubbles:true}))"
+      )
+      await evaluate(
+        "document.querySelector('[aria-label=\"Search commands\"]').value='call graph'; document.querySelector('[aria-label=\"Search commands\"]').dispatchEvent(new Event('input', {bubbles:true}))"
+      )
+      await evaluate(
+        "Array.from(document.querySelectorAll('.palette-command')).find(button=>button.textContent.includes('Function Call Graph')).click()"
+      )
+      await until(
+        "document.querySelectorAll('.call-graph-view .vue-flow__node').length > 1 && document.querySelectorAll('.call-graph-view .vue-flow__edge').length > 0"
+      )
+      console.log('function call graph rendered from Rizin relationships')
+      console.log(
+        await evaluate(
+          "JSON.stringify({dockHeight:document.querySelector('.dock-host').clientHeight,functions:document.querySelectorAll('.fn-name').length,instructions:document.querySelectorAll('.instruction-row').length,selected:document.querySelector('.chosen .fn-name').textContent})"
+        )
+      )
+      BrowserWindow.getFocusedWindow()?.webContents.send('app:command', 'close')
+      await until("Boolean(document.querySelector('.primary'))")
+      // Chromium supplies a disk-backed File, as it does for a Finder drop.
+      contents.debugger.attach()
+      try {
+        await evaluate(
+          "const input = document.createElement('input'); input.type='file'; input.id='drop-test-file'; document.body.append(input); void 0"
+        )
+        const { root } = await contents.debugger.sendCommand('DOM.getDocument')
+        const { nodeId } = await contents.debugger.sendCommand('DOM.querySelector', {
+          nodeId: root.nodeId,
+          selector: '#drop-test-file'
+        })
+        await contents.debugger.sendCommand('DOM.setFileInputFiles', {
+          nodeId,
+          files: [resolve('tests/samples/generated/demo_x86_64_O0')]
+        })
+        await evaluate(
+          "const data = new DataTransfer(); data.items.add(document.querySelector('#drop-test-file').files[0]); document.querySelector('.welcome').dispatchEvent(new DragEvent('drop', {dataTransfer:data, bubbles:true, cancelable:true}))"
+        )
+        await until("document.querySelector('footer')?.textContent.includes('demo_x86_64_O0')")
+        BrowserWindow.getFocusedWindow()?.webContents.send('app:command', 'view:disassembly')
+        await until("document.querySelector('.instruction-row')?.clientHeight > 0")
+        console.log('Dropped x86-64 sample displayed disassembly')
+        BrowserWindow.getFocusedWindow()?.webContents.send('app:command', 'close')
+        await until("Boolean(document.querySelector('.primary'))")
+      } finally {
+        contents.debugger.detach()
+      }
+      clearTimeout(deadline)
+      app.quit()
+    } catch (error) {
+      console.error(error, await evaluate('document.body.innerText').catch(String))
+      app.exit(1)
+    }
+  })
+})
+await import('../out/main/index.js')

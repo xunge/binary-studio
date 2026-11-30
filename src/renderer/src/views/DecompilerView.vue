@@ -1,0 +1,181 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import MonacoEditor from '../components/MonacoEditor.vue'
+import type { AnalysisApi, BinaryFunction, DecompileResult } from '../../../shared/types'
+const props = defineProps<{
+  api: AnalysisApi
+  sessionId: string
+  fn: BinaryFunction | null
+  displayName?: string
+  functionComment?: string
+  enabled?: boolean
+  theme?: 'vs-dark' | 'vs'
+}>()
+const emit = defineEmits<{ navigate: [address: string] }>()
+const code = ref(''),
+  result = ref<DecompileResult | null>(null),
+  loading = ref(false),
+  error = ref(''),
+  elapsed = ref(0),
+  revision = ref(0)
+const cache = new Map<string, DecompileResult>()
+let request = 0
+const key = computed(() => (props.fn ? `${props.sessionId}:${props.fn.address}` : ''))
+async function decompile(refresh = false): Promise<void> {
+  if (!props.fn || !props.sessionId || props.enabled === false) return
+  const id = ++request
+  const cacheKey = key.value
+  error.value = ''
+  if (!refresh && cache.has(cacheKey)) {
+    result.value = cache.get(cacheKey)!
+    code.value = result.value.code
+    return
+  }
+  loading.value = true
+  const start = performance.now()
+  try {
+    const value = await props.api.decompileFunction(props.sessionId, props.fn.address)
+    if (id !== request) return
+    result.value = value
+    code.value = value.code
+    cache.set(cacheKey, value)
+    elapsed.value = performance.now() - start
+    revision.value++
+  } catch (cause) {
+    if (id === request) {
+      error.value = String(cause)
+      result.value = null
+      code.value = ''
+    }
+  } finally {
+    if (id === request) loading.value = false
+  }
+}
+function copyCode(): void {
+  void navigator.clipboard.writeText(code.value)
+}
+function mappedAddress(line: number): string | undefined {
+  const value = result.value?.addressMap?.[String(line)]
+  return typeof value === 'number' ? `0x${BigInt(value).toString(16)}` : undefined
+}
+watch(
+  () => `${key.value}:${props.enabled !== false}`,
+  () => {
+    request++
+    result.value = null
+    code.value = ''
+    if (key.value && props.enabled !== false) void decompile()
+  },
+  { immediate: true }
+)
+defineExpose({ decompile })
+</script>
+<template>
+  <div class="decompiler-view">
+    <header>
+      <div>
+        <strong>{{ displayName || fn?.name || 'Decompiler' }}</strong><span>{{
+          fn?.address || ''
+        }}</span
+        ><small v-if="elapsed">{{ elapsed.toFixed(0) }} ms</small>
+      </div>
+      <span v-if="functionComment" class="function-comment" :title="functionComment">ⓘ</span>
+      <button
+        :disabled="!fn || loading"
+        title="Refresh decompilation (F5)"
+        @click="decompile(true)"
+      >
+        Refresh</button
+      ><button :disabled="!code" @click="copyCode">Copy</button>
+    </header>
+    <div v-if="loading" class="decompile-state">Decompiling with rz-ghidra…</div>
+    <div v-else-if="error" class="decompile-state error">{{ error }}</div>
+    <div v-else-if="!fn" class="decompile-state">Select a function to decompile</div>
+    <MonacoEditor
+      v-else
+      :key="revision"
+      v-model="code"
+      :theme="theme"
+      :read-only="true"
+      @line-click="
+        (line) => {
+          const address = mappedAddress(line)
+          if (address) emit('navigate', address)
+        }
+      "
+    />
+  </div>
+</template>
+<style scoped>
+.decompiler-view {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #14161c;
+}
+.decompiler-view header {
+  height: 34px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  border-bottom: 1px solid #292d36;
+  color: #9da6b4;
+  font:
+    10px Inter,
+    sans-serif;
+}
+.decompiler-view header div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.decompiler-view header strong {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #cfd5df;
+  font-weight: 500;
+}
+.decompiler-view header span,
+.decompiler-view header small {
+  font:
+    10px ui-monospace,
+    monospace;
+  color: #737e8e;
+}
+.decompiler-view header button {
+  margin-left: 5px;
+  background: #252a33;
+  border: 1px solid #414754;
+  color: #bbc3cf;
+  padding: 4px 8px;
+  font:
+    10px Inter,
+    sans-serif;
+}
+.decompiler-view header .function-comment {
+  overflow: hidden;
+  max-width: 180px;
+  margin-left: auto;
+  color: #a7b995;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.decompiler-state {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  color: #828b99;
+  font:
+    11px Inter,
+    sans-serif;
+}
+.decompiler-state.error {
+  color: #dc9588;
+}
+</style>

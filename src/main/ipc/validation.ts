@@ -1,0 +1,59 @@
+export type AnalysisChannel =
+  | 'checkEngine'
+  | 'openBinary'
+  | 'closeBinary'
+  | 'analyzeBinary'
+  | 'cancelAnalysis'
+  | 'getBinaryInfo'
+  | 'getFunctions'
+  | 'getDisassembly'
+  | 'getBasicBlocks'
+  | 'getControlFlowGraph'
+  | 'getFunctionCallGraph'
+  | 'getStrings'
+  | 'getSymbols'
+  | 'getImports'
+  | 'getExports'
+  | 'getSections'
+  | 'getXrefsTo'
+  | 'getXrefsFrom'
+  | 'getHexBytes'
+  | 'decompileFunction'
+const addressChannels = new Set<AnalysisChannel>([
+  'getDisassembly',
+  'getBasicBlocks',
+  'getControlFlowGraph',
+  'getFunctionCallGraph',
+  'getXrefsTo',
+  'getXrefsFrom',
+  'getHexBytes',
+  'decompileFunction'
+])
+export function validateAnalysisRequest(channel: AnalysisChannel, args: unknown[]): void {
+  if (channel === 'openBinary') {
+    if (args[0] !== undefined && (typeof args[0] !== 'string' || args[0].length > 4096))
+      throw new Error('Invalid file path')
+    return
+  }
+  if (channel === 'checkEngine') return
+  if (
+    channel === 'analyzeBinary' &&
+    args[1] !== undefined &&
+    args[1] !== 'fast' &&
+    args[1] !== 'full'
+  )
+    throw new Error('Invalid analysis mode')
+  if (typeof args[0] !== 'string' || !/^[\w-]{36}$/.test(args[0]))
+    throw new Error('Invalid session ID')
+  if (
+    addressChannels.has(channel) &&
+    (typeof args[1] !== 'string' || !/^0x[0-9a-f]+$/i.test(args[1]))
+  )
+    throw new Error('Invalid address')
+  if (channel === 'getHexBytes') {
+    if (typeof args[2] !== 'number' || !Number.isInteger(args[2]) || args[2] < 1 || args[2] > 4096)
+      throw new Error('Invalid byte length')
+    if (args[3] !== undefined && args[3] !== 'virtual' && args[3] !== 'offset')
+      throw new Error('Invalid address mode')
+  }
+}

@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { AnalysisApi } from '../shared/types'
 const methods = [
   'checkEngine',
@@ -11,6 +11,7 @@ const methods = [
   'getDisassembly',
   'getBasicBlocks',
   'getControlFlowGraph',
+  'getFunctionCallGraph',
   'getStrings',
   'getSymbols',
   'getImports',
@@ -27,10 +28,18 @@ const api: AnalysisApi = Object.fromEntries(
     (...args: unknown[]) => ipcRenderer.invoke(`analysis:${name}`, ...args)
   ])
 ) as unknown as AnalysisApi
-api.onLog = (callback) => {
-  const listener = (_: Electron.IpcRendererEvent, event: { sessionId: string; message: string }) =>
-    callback(event)
+api.getDroppedFilePath = (file): string => webUtils.getPathForFile(file)
+api.onLog = (callback): (() => void) => {
+  const listener = (
+    _: Electron.IpcRendererEvent,
+    event: { sessionId: string; message: string }
+  ): void => callback(event)
   ipcRenderer.on('analysis:log', listener)
   return () => ipcRenderer.removeListener('analysis:log', listener)
+}
+api.onAppCommand = (callback): (() => void) => {
+  const listener = (_: Electron.IpcRendererEvent, command: string): void => callback(command)
+  ipcRenderer.on('app:command', listener)
+  return () => ipcRenderer.removeListener('app:command', listener)
 }
 contextBridge.exposeInMainWorld('analysis', api)

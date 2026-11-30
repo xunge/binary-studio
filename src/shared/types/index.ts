@@ -1,79 +1,138 @@
+export type JsonValue =
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
+export type Address = string
 export interface BinaryInfo {
   path: string
   name: string
   format: string
   arch: string
   bits: number
-  entry: string
+  entry: Address
   size: string
   engineVersion: string
   decompilerAvailable: boolean
 }
 export interface BinaryFunction {
   name: string
-  address: string
+  address: Address
   size: string
   bits: number
   type: string
 }
 export interface Instruction {
-  address: string
+  address: Address
   bytes: string
   mnemonic: string
   operands: string
   comment?: string
   functionName?: string
-  jump?: string
-  fail?: string
+  jump?: Address
+  fail?: Address
 }
 export interface BasicBlock {
-  address: string
+  address: Address
   size: string
   instructions: Instruction[]
-  jump?: string
-  fail?: string
+  jump?: Address
+  fail?: Address
 }
 export interface ControlFlowGraph {
   blocks: BasicBlock[]
-  edges: { source: string; target: string; kind: 'jump' | 'fail' | 'flow' }[]
+  edges: { source: Address; target: Address; kind: 'jump' | 'fail' | 'flow' }[]
+}
+export interface FunctionCallGraph {
+  nodes: { address: Address; name: string }[]
+  edges: { source: Address; target: Address }[]
+}
+export interface BinaryString {
+  address: Address
+  size: number
+  length: number
+  string: string
+  type?: string
+}
+export interface BinarySymbol {
+  name: string
+  address: Address
+  size?: string
+  type?: string
+  bind?: string
+  ordinal?: number
+}
+export interface BinaryImport {
+  name: string
+  ordinal?: number
+  plt?: Address
+  bind?: string
+  type?: string
+  library?: string
+}
+export interface BinaryExport {
+  name: string
+  address: Address
+  size?: string
+  type?: string
+  ordinal?: number
+}
+export interface BinarySection {
+  name: string
+  address: Address
+  offset: Address
+  size: string
+  vsize?: string
+  permissions?: string
+  type?: string
 }
 export interface CrossReference {
-  from: string
-  to: string
+  from: Address
+  to: Address
   type: string
   flag?: string
 }
 export interface DecompileResult {
   code: string
   annotations: unknown[]
-  addressMap: Record<string, number>
+  addressMap?: Record<string, number>
 }
-export interface EngineStatus {
+export interface EngineCapabilities {
   available: boolean
+  rizinAvailable: boolean
+  rizinPath?: string
   version: string
-  decompilerAvailable: boolean
-  path?: string
+  pluginLoaded: boolean
+  sleighSupported?: boolean
+  decompileAvailable: boolean
+  diagnostic?: string
   error?: string
 }
+export type EngineStatus = EngineCapabilities
 export interface AnalysisApi {
+  getDroppedFilePath(file: File): string
   checkEngine(): Promise<EngineStatus>
   openBinary(path?: string): Promise<{ sessionId: string; info: BinaryInfo }>
   closeBinary(sessionId: string): Promise<void>
-  analyzeBinary(sessionId: string): Promise<void>
+  analyzeBinary(sessionId: string, mode?: 'fast' | 'full'): Promise<void>
   cancelAnalysis(sessionId: string): Promise<void>
   getBinaryInfo(sessionId: string): Promise<BinaryInfo>
   getFunctions(sessionId: string): Promise<BinaryFunction[]>
   getDisassembly(sessionId: string, address: string): Promise<Instruction[]>
   getBasicBlocks(sessionId: string, address: string): Promise<BasicBlock[]>
   getControlFlowGraph(sessionId: string, address: string): Promise<ControlFlowGraph>
-  getStrings(sessionId: string): Promise<any[]>
-  getSymbols(sessionId: string): Promise<any[]>
-  getImports(sessionId: string): Promise<any[]>
-  getExports(sessionId: string): Promise<any[]>
-  getSections(sessionId: string): Promise<any[]>
+  getFunctionCallGraph(sessionId: string, address: string): Promise<FunctionCallGraph>
+  getStrings(sessionId: string): Promise<BinaryString[]>
+  getSymbols(sessionId: string): Promise<BinarySymbol[]>
+  getImports(sessionId: string): Promise<BinaryImport[]>
+  getExports(sessionId: string): Promise<BinaryExport[]>
+  getSections(sessionId: string): Promise<BinarySection[]>
   getXrefsTo(sessionId: string, address: string): Promise<CrossReference[]>
   getXrefsFrom(sessionId: string, address: string): Promise<CrossReference[]>
-  getHexBytes(sessionId: string, address: string, length: number): Promise<string>
+  getHexBytes(
+    sessionId: string,
+    address: string,
+    length: number,
+    mode?: 'virtual' | 'offset'
+  ): Promise<number[]>
   decompileFunction(sessionId: string, address: string): Promise<DecompileResult>
   onLog(callback: (event: { sessionId: string; message: string }) => void): () => void
+  onAppCommand(callback: (command: string) => void): () => void
 }

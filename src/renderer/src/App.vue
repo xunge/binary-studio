@@ -1,275 +1,514 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
-import 'dockview-vue/dist/styles/dockview.css'
-import * as monaco from 'monaco-editor'
-import EditorWorker from '../../../node_modules/monaco-editor/esm/vs/editor/editor.worker.js?worker'
-import type { BinaryFunction, Instruction, BinaryInfo } from '../../shared/types'
-;(self as unknown as { MonacoEnvironment: { getWorker: () => Worker } }).MonacoEnvironment = {
-  getWorker: () => new EditorWorker()
-}
-const status = ref('Ready'),
-  engine = ref('Rizin — checking'),
-  info = shallowRef<BinaryInfo | null>(null),
-  sid = ref(''),
-  funcs = shallowRef<BinaryFunction[]>([]),
-  instructions = shallowRef<Instruction[]>([]),
+import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import type {
+  BinaryFunction,
+  BinaryInfo,
+  ControlFlowGraph,
+  FunctionCallGraph,
+  Instruction
+} from '../../shared/types'
+import Workbench from './components/Workbench.vue'
+import CommandPalette from './components/CommandPalette.vue'
+import { useNavigationStore } from './stores/navigation'
+import { findContainingFunction } from './lib/function-address'
+const navigation = useNavigationStore()
+const analysis = window.analysis
+const info = shallowRef<BinaryInfo | null>(null),
+  sessionId = ref(''),
+  functions = shallowRef<BinaryFunction[]>([]),
   selected = shallowRef<BinaryFunction | null>(null),
-  query = ref(''),
-  active = ref('Disassembly'),
+  instructions = shallowRef<Instruction[]>([]),
+  graph = shallowRef<ControlFlowGraph | null>(null),
+  callGraph = shallowRef<FunctionCallGraph | null>(null),
+  graphLoading = ref(false),
+  graphError = ref(''),
+  callGraphLoading = ref(false),
+  callGraphError = ref(''),
+  commandPaletteOpen = ref(false),
+  recentFiles = ref<string[]>([]),
   logs = ref<string[]>([]),
   error = ref(''),
-  code = ref('// Select a function to decompile'),
+  engine = ref('Rizin checking'),
+  status = ref('Ready'),
   busy = ref(false),
-  nav = ref('Functions'),
-  table = shallowRef<any[]>([])
-const filtered = computed(() =>
-  funcs.value.filter(
-    (f) =>
-      f.name.toLowerCase().includes(query.value.toLowerCase()) || f.address.includes(query.value)
+  analysisMode = ref<'fast' | 'full'>(
+    localStorage.getItem('binary-studio-analysis-mode') === 'fast' ? 'fast' : 'full'
   )
-)
-let editor: monaco.editor.IStandaloneCodeEditor | undefined,
+let request = 0,
+  graphRequest = 0,
+  callGraphRequest = 0,
+  graphFor = '',
+  callGraphFor = '',
   disposeLog: (() => void) | undefined,
-  epoch = 0
-async function open(path?: string) {
+  disposeCommand: (() => void) | undefined
+function appendLog(message: string): void {
+  logs.value.push(message)
+  if (logs.value.length > 1000) logs.value.splice(0, logs.value.length - 1000)
+}
+function readRecentFiles(): string[] {
   try {
-    error.value = ''
+    const value: unknown = JSON.parse(localStorage.getItem('binary-studio-recent') || '[]')
+    return Array.isArray(value)
+      ? value.filter((path): path is string => typeof path === 'string').slice(0, 8)
+      : []
+  } catch {
+    return []
+  }
+}
+async function open(path?: string): Promise<void> {
+  if (busy.value) return
+  try {
+    if (sessionId.value) await closeFile()
     busy.value = true
     status.value = 'Opening'
+    error.value = ''
     const opened = await window.analysis.openBinary(path)
-    sid.value = opened.sessionId
+    sessionId.value = opened.sessionId
     info.value = opened.info
+    navigation.setSession(opened.sessionId)
+    appendLog(`Opened ${opened.info.name} · ${opened.info.format} · ${opened.info.arch}`)
+    recentFiles.value = [
+      opened.info.path,
+      ...recentFiles.value.filter((recentPath) => recentPath !== opened.info.path)
+    ].slice(0, 8)
+    localStorage.setItem('binary-studio-recent', JSON.stringify(recentFiles.value))
     status.value = 'Analyzing'
-    logs.value.push(`Opened ${opened.info.name} · ${opened.info.format} · ${opened.info.arch}`)
-    await window.analysis.analyzeBinary(sid.value)
+    await window.analysis.analyzeBinary(sessionId.value)
+    functions.value = await window.analysis.getFunctions(sessionId.value)
     status.value = 'Ready'
-    await loadFunctions()
-  } catch (e) {
-    error.value = String(e)
+    if (functions.value[0]) await selectFunction(functions.value[0])
+  } catch (cause) {
+    const message = String(cause)
+    if (sessionId.value) await closeFile().catch(() => {})
+    error.value = message
     status.value = 'Error'
   } finally {
     busy.value = false
   }
 }
-async function loadFunctions() {
-  if (!sid.value) return
-  funcs.value = await window.analysis.getFunctions(sid.value)
+function openDroppedFile(event: DragEvent): void {
+  const file = event.dataTransfer?.files[0]
+  if (busy.value || !file) return
+  const path = analysis.getDroppedFilePath(file)
+  if (path) void open(path)
+  else error.value = 'Drop a file from the filesystem.'
 }
-async function selectFunction(f: BinaryFunction) {
-  selected.value = f
-  active.value = 'Disassembly'
-  const current = ++epoch
+async function selectFunction(fn: BinaryFunction, record = true): Promise<void> {
+  if (!sessionId.value) return
+  selected.value = fn
+  if (record) navigation.navigateToFunction(fn.address)
+  const current = ++request
+  graphRequest++
+  graphFor = ''
+  graph.value = null
+  graphLoading.value = false
+  graphError.value = ''
+  status.value = 'Loading function'
   try {
-    const [dis, dec] = await Promise.all([
-      window.analysis.getDisassembly(sid.value, f.address),
-      window.analysis.decompileFunction(sid.value, f.address).catch(() => null)
-    ])
-    if (current !== epoch) return
+    const dis = await window.analysis.getDisassembly(sessionId.value, fn.address)
+    if (current !== request) return
     instructions.value = dis
-    if (dec?.code) {
-      code.value = dec.code
-      editor?.setValue(dec.code)
-    } else {
-      code.value = '// rz-ghidra unavailable'
-      editor?.setValue(code.value)
+    status.value = 'Ready'
+  } catch (cause) {
+    if (current === request) {
+      error.value = String(cause)
+      status.value = 'Error'
     }
-  } catch (e) {
-    error.value = String(e)
   }
 }
-async function loadTable(kind: string) {
-  if (!sid.value) return
-  nav.value = kind
-  const map: any = {
-    Strings: 'getStrings',
-    Symbols: 'getSymbols',
-    Imports: 'getImports',
-    Exports: 'getExports',
-    Sections: 'getSections'
-  }
+async function loadGraph(): Promise<void> {
+  const fn = selected.value
+  const activeSession = sessionId.value
+  if (!fn || !activeSession || graphFor === `${activeSession}:${fn.address}` || graphLoading.value)
+    return
+  const current = ++graphRequest
+  const key = `${activeSession}:${fn.address}`
+  graphLoading.value = true
+  graphError.value = ''
   try {
-    table.value = await (window.analysis as any)[map[kind]](sid.value)
-  } catch (e) {
-    error.value = String(e)
+    const value = await window.analysis.getControlFlowGraph(activeSession, fn.address)
+    if (
+      current !== graphRequest ||
+      sessionId.value !== activeSession ||
+      selected.value?.address !== fn.address
+    )
+      return
+    graph.value = value
+    graphFor = key
+  } catch (cause) {
+    if (current === graphRequest) graphError.value = String(cause)
+  } finally {
+    if (current === graphRequest) graphLoading.value = false
   }
 }
-function jump() {
-  const a = prompt('Go to address (hex)')
-  if (a && /^0x[\da-f]+$/i.test(a)) {
-    const f = funcs.value.find((x) => x.address.toLowerCase() === a.toLowerCase())
-    if (f) selectFunction(f)
-    else window.analysis.getDisassembly(sid.value, a).then((x) => (instructions.value = x))
+async function loadCallGraph(): Promise<void> {
+  const fn = selected.value
+  const activeSession = sessionId.value
+  if (!fn || !activeSession || callGraphFor === `${activeSession}:${fn.address}`) return
+  const current = ++callGraphRequest
+  callGraphLoading.value = true
+  callGraphError.value = ''
+  try {
+    const value = await window.analysis.getFunctionCallGraph(activeSession, fn.address)
+    if (current !== callGraphRequest || sessionId.value !== activeSession) return
+    callGraph.value = value
+    callGraphFor = `${activeSession}:${fn.address}`
+  } catch (cause) {
+    if (current === callGraphRequest) callGraphError.value = String(cause)
+  } finally {
+    if (current === callGraphRequest) callGraphLoading.value = false
   }
 }
-function openFile() {
-  void open()
+async function navigate(address: string, record = true): Promise<void> {
+  if (!sessionId.value || !/^0x[\da-f]+$/i.test(address)) return
+  const fn = findContainingFunction(functions.value, address)
+  if (fn && selected.value?.address !== fn.address) {
+    await selectFunction(fn, false)
+    navigation.focusFunction(fn.address)
+    if (record) navigation.navigateToAddress(address, 'manual')
+    return
+  }
+  navigation.focusFunction(fn?.address)
+  if (record) navigation.navigateToAddress(address, 'manual')
+  const current = ++request
+  const activeSession = sessionId.value
+  try {
+    const dis = await window.analysis.getDisassembly(activeSession, fn?.address ?? address)
+    if (current !== request || sessionId.value !== activeSession) return
+    selected.value = fn ?? null
+    instructions.value = dis
+  } catch (cause) {
+    if (current === request) error.value = String(cause)
+  }
 }
-function stopAnalysis() {
-  if (sid.value) void window.analysis.cancelAnalysis(sid.value)
+async function closeFile(): Promise<void> {
+  request++
+  graphRequest++
+  callGraphRequest++
+  graphFor = ''
+  callGraphFor = ''
+  if (sessionId.value) await window.analysis.closeBinary(sessionId.value).catch(() => {})
+  sessionId.value = ''
+  info.value = null
+  selected.value = null
+  functions.value = []
+  instructions.value = []
+  graph.value = null
+  callGraph.value = null
+  graphLoading.value = false
+  callGraphLoading.value = false
+  graphError.value = ''
+  callGraphError.value = ''
+  navigation.setSession('')
+  status.value = 'Ready'
+}
+function navigateHistory(direction: 'back' | 'forward'): void {
+  if (direction === 'back') navigation.goBack()
+  else navigation.goForward()
+  const address = navigation.currentAddress
+  if (address) void navigate(address, false)
+}
+async function analyze(mode: 'fast' | 'full' = analysisMode.value): Promise<void> {
+  if (!sessionId.value) return
+  analysisMode.value = mode
+  localStorage.setItem('binary-studio-analysis-mode', mode)
+  busy.value = true
+  status.value = 'Analyzing'
+  try {
+    await window.analysis.analyzeBinary(sessionId.value, mode)
+    functions.value = await window.analysis.getFunctions(sessionId.value)
+    if (selected.value) await selectFunction(selected.value)
+    status.value = 'Ready'
+  } catch (cause) {
+    error.value = String(cause)
+  } finally {
+    busy.value = false
+  }
+}
+function setAnalysisMode(mode: 'fast' | 'full'): void {
+  analysisMode.value = mode
+  localStorage.setItem('binary-studio-analysis-mode', mode)
+}
+async function stopAnalysis(): Promise<void> {
+  if (!sessionId.value) return
+  const activeSession = sessionId.value
+  busy.value = false
+  status.value = 'Stopping analysis'
+  try {
+    await window.analysis.cancelAnalysis(activeSession)
+  } finally {
+    await closeFile()
+    error.value = 'Analysis stopped. Reopen the file to start a new session.'
+    status.value = 'Stopped'
+  }
+}
+function goTo(): void {
+  const address = prompt('Virtual address (hex)')
+  if (address) void navigate(address)
+}
+function handleAppCommand(command: string): void {
+  if (command === 'open') void open()
+  else if (command === 'close') void closeFile()
+  else if (command === 'analyze') void analyze()
+  else if (command === 'stop') void stopAnalysis()
+  else if (command === 'goto') goTo()
+  else if (command === 'bookmark')
+    window.dispatchEvent(new CustomEvent('binary-studio:add-bookmark'))
+  else if (command === 'command-palette') commandPaletteOpen.value = true
+  else if (command === 'history:back') navigateHistory('back')
+  else if (command === 'history:forward') navigateHistory('forward')
+  else if (command === 'check-engine') void checkEngine()
+  else if (command === 'view:reset')
+    window.dispatchEvent(new CustomEvent('binary-studio:reset-layout'))
+  else if (command.startsWith('view:'))
+    window.dispatchEvent(new CustomEvent('binary-studio:show-panel', { detail: command.slice(5) }))
+}
+function runPaletteCommand(command: string): void {
+  commandPaletteOpen.value = false
+  if (command === 'open-binary') void open()
+  else if (command === 'close-binary') void closeFile()
+  else if (command === 'analyze-full') void analyze('full')
+  else if (command === 'analyze-fast') void analyze('fast')
+  else if (command === 'stop-analysis') void stopAnalysis()
+  else if (command === 'go-to-address') goTo()
+  else {
+    const panel = command.startsWith('view-') ? command.slice(5) : ''
+    if (panel)
+      window.dispatchEvent(
+        new CustomEvent('binary-studio:show-panel', {
+          detail: panel === 'callgraph' ? 'callgraph' : panel
+        })
+      )
+    else window.dispatchEvent(new CustomEvent(`binary-studio:${command}`))
+  }
+}
+async function checkEngine(): Promise<void> {
+  try {
+    const capability = await window.analysis.checkEngine()
+    engine.value = capability.available
+      ? `${capability.version}${capability.pluginLoaded ? ' · rz-ghidra loaded' : ' · no rz-ghidra'}`
+      : 'Rizin unavailable'
+  } catch (cause) {
+    engine.value = 'Rizin check failed'
+    error.value = String(cause)
+  }
+}
+function onKey(event: KeyboardEvent): void {
+  const target = event.target as HTMLElement | null
+  if (
+    target?.matches('input,textarea,[contenteditable="true"]') ||
+    target?.closest('.monaco-editor')
+  )
+    return
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'o') {
+    event.preventDefault()
+    void open()
+    return
+  }
+  if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'p') {
+    event.preventDefault()
+    commandPaletteOpen.value = true
+    return
+  }
+  if (event.key.toLowerCase() === 'g') {
+    event.preventDefault()
+    goTo()
+    return
+  }
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    navigation.goBack()
+    const entry = navigation.navigationHistory[navigation.currentHistoryIndex]
+    if (entry) {
+      selected.value =
+        functions.value.find((fn) => fn.address === entry.functionAddress) ?? selected.value
+      void navigate(entry.address, false)
+    }
+    return
+  }
+  if (event.key === ' ') {
+    event.preventDefault()
+    const graphPanel = document.querySelector('[data-dockview-panel="graph"]')
+    if (graphPanel) graphPanel.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    return
+  }
+  if (event.key === 'F5') {
+    event.preventDefault()
+    if (selected.value) {
+      document.querySelector<HTMLButtonElement>('.decompiler-view header button')?.click()
+    }
+  }
 }
 onMounted(async () => {
-  const e = await window.analysis.checkEngine()
-  engine.value = e.available
-    ? `${e.version}${e.decompilerAvailable ? ' · rz-ghidra' : ' · no rz-ghidra'}`
-    : 'Rizin unavailable'
-  disposeLog = window.analysis.onLog((e) => logs.value.push(e.message))
-  const host = document.querySelector('.editor-host')
-  if (host)
-    editor = monaco.editor.create(host as HTMLElement, {
-      value: code.value,
-      language: 'c',
-      theme: 'vs-dark',
-      readOnly: true,
-      minimap: { enabled: false },
-      fontSize: 12,
-      automaticLayout: true,
-      scrollBeyondLastLine: false
-    })
+  recentFiles.value = readRecentFiles()
+  await checkEngine()
+  disposeLog = window.analysis.onLog((event) => appendLog(event.message))
+  disposeCommand = window.analysis.onAppCommand(handleAppCommand)
+  window.addEventListener('keydown', onKey)
 })
 onUnmounted(() => {
   disposeLog?.()
-  editor?.dispose()
-  if (sid.value) void window.analysis.closeBinary(sid.value)
+  disposeCommand?.()
+  window.removeEventListener('keydown', onKey)
+  if (sessionId.value) void window.analysis.closeBinary(sessionId.value)
 })
 </script>
 <template>
-  <div class="app-shell">
-    <header class="toolbar">
-      <div class="brand"><span class="brand-mark">B</span><b>BINARY STUDIO</b></div>
-      <div class="tool-sep" />
-      <button @click="openFile">▣ Open</button
-      ><button :disabled="!sid || busy" @click="open(info?.path)">⟳ Analyze</button
-      ><button :disabled="!busy" @click="stopAnalysis">■ Stop</button>
-      <div class="tool-sep" />
-      <button @click="jump">↪ Go to</button
-      ><button :disabled="!selected" @click="active = 'Decompiler'">⌘ Decompile</button
-      ><button :disabled="!selected" @click="active = 'Graph View'">⑂ Graph</button>
-      <div class="toolbar-spacer" />
-      <span class="engine-tag"><i />{{ engine }}</span>
-    </header>
-    <div
-      v-if="!info"
-      class="welcome"
-      @dragover.prevent
-      @drop.prevent="open(($event.dataTransfer?.files[0] as any)?.path)"
-    >
-      <div class="welcome-grid" />
-      <div class="welcome-content">
-        <div class="welcome-symbol">⬡</div>
-        <div class="eyebrow">BINARY ANALYSIS WORKSPACE</div>
-        <h1>Understand what<br /><span>the machine sees.</span></h1>
-        <p>Static analysis for native binaries, powered by Rizin.</p>
-        <button class="primary" @click="openFile">Open a binary <kbd>⌘ O</kbd></button>
-        <div class="drop-note">or drop a file anywhere in this window</div>
-        <div class="welcome-foot">{{ engine }} <span>·</span> macOS ARM64</div>
+  <div v-if="!info" class="welcome" @dragover.prevent @drop.prevent="openDroppedFile">
+    <div class="welcome-grid" />
+    <div class="welcome-content">
+      <div class="welcome-symbol">⬡</div>
+      <div class="eyebrow">BINARY ANALYSIS WORKSPACE</div>
+      <h1>Understand what<br /><span>the machine sees.</span></h1>
+      <p>Static analysis for native binaries, powered by Rizin.</p>
+      <button class="primary" :disabled="busy" @click="open()">
+        {{ busy ? 'Opening…' : 'Open a binary' }} <kbd>⌘ O</kbd>
+      </button>
+      <p v-if="error" role="alert">{{ error }}</p>
+      <div class="drop-note">or drop a file anywhere in this window</div>
+      <div v-if="recentFiles.length" class="recent-files">
+        <span>RECENT FILES</span>
+        <button v-for="path in recentFiles" :key="path" :disabled="busy" @click="open(path)">
+          {{ path.split(/[\\/]/).pop() }}
+        </button>
       </div>
+      <div class="welcome-foot">{{ engine }} · macOS ARM64</div>
     </div>
-    <div v-else class="workbench">
-      <aside class="sidebar">
-        <div class="side-tabs">
-          <button
-            v-for="n in ['Functions', 'Symbols', 'Strings', 'Sections', 'Imports', 'Exports']"
-            :key="n"
-            :class="{ sel: nav === n }"
-            @click="n === 'Functions' ? (nav = n) : loadTable(n)"
-          >
-            {{ n }}
-          </button>
-        </div>
-        <div v-if="nav === 'Functions'" class="function-pane">
-          <div class="pane-heading">
-            FUNCTIONS <span>{{ filtered.length }}</span>
-          </div>
-          <input v-model="query" class="search" placeholder="⌕  Filter functions" />
-          <div class="function-list">
-            <button
-              v-for="f in filtered"
-              :key="f.address"
-              :class="{ chosen: selected?.address === f.address }"
-              @click="selectFunction(f)"
-            >
-              <span class="fn-name">{{ f.name }}</span><span class="fn-meta"
-                ><span>{{ f.address }}</span
-                ><span>{{ f.size }} B</span></span
-              >
-            </button>
-            <div v-if="!filtered.length" class="empty">No functions</div>
-          </div>
-        </div>
-        <div v-else class="data-list">
-          <div class="pane-heading">
-            {{ nav.toUpperCase() }} <span>{{ table.length }}</span>
-          </div>
-          <div v-for="(row, i) in table" :key="i" class="data-row">
-            {{ row.name || row.string || row.flagname || JSON.stringify(row) }}
-          </div>
-        </div>
-      </aside>
-      <main class="center">
-        <div class="tabs">
-          <button
-            v-for="t in ['Disassembly', 'Graph View', 'Hex View']"
-            :key="t"
-            :class="{ active: active === t }"
-            @click="active = t"
-          >
-            {{ t }}</button><span class="tab-file">{{ info.name }}</span>
-        </div>
-        <section v-if="active === 'Disassembly'" class="disasm">
-          <div class="col-head"><span>ADDRESS</span><span>BYTES</span><span>INSTRUCTION</span></div>
-          <div class="ins-list">
-            <div
-              v-for="i in instructions"
-              :key="i.address"
-              class="instruction"
-              @dblclick="
-                i.jump &&
-                selectFunction(
-                  funcs.find((f) => f.address === i.jump) || {
-                    name: i.jump,
-                    address: i.jump,
-                    size: '0',
-                    bits: 0,
-                    type: 'fcn'
-                  }
-                )
-              "
-            >
-              <span class="addr">{{ i.address }}</span><span class="bytes">{{ i.bytes }}</span
-              ><span
-                ><b :class="{ branch: /^(j|b|call|bl)/i.test(i.mnemonic) }">{{ i.mnemonic }}</b>
-                <em>{{ i.operands }}</em><small v-if="i.comment"> ; {{ i.comment }}</small></span
-              >
-            </div>
-            <div v-if="!instructions.length" class="empty">Select a function to inspect</div>
-          </div>
-        </section>
-        <section v-else-if="active === 'Decompiler'" class="editor-host" />
-        <section v-else-if="active === 'Graph View'" class="graph">
-          <div v-for="b in selected ? [] : []" :key="b" class="graph-node">{{ b }}</div>
-          <div class="graph-empty">Select a function and generate its control flow graph</div>
-        </section>
-        <section v-else class="hex">
-          <div class="empty">Select an address to read bytes on demand</div>
-        </section>
-      </main>
-      <aside class="decompiler">
-        <div class="panel-title">
-          DECOMPILER <span>{{ info.decompilerAvailable ? 'GHIDRA' : 'UNAVAILABLE' }}</span>
-        </div>
-        <div v-if="!info.decompilerAvailable" class="disabled-note">
-          rz-ghidra plugin not detected.<br />Assembly analysis remains available.
-        </div>
-        <div v-else class="editor-host" />
-      </aside>
-    </div>
-    <footer>
-      <div><span class="status-dot" />{{ status }}</div>
-      <div>{{ info?.name || 'No file' }}</div>
-      <div>{{ info?.format || '—' }} · {{ info?.arch || '—' }} · {{ info?.bits || '—' }} bit</div>
-      <div>{{ selected?.address || info?.entry || '—' }}</div>
-      <div class="footer-engine">{{ engine }}</div>
-    </footer>
-    <div v-if="error" class="error-toast" @click="error = ''">{{ error }}　×</div>
   </div>
+  <Workbench
+    v-else
+    :api="analysis"
+    :session-id="sessionId"
+    :info="info"
+    :functions="functions"
+    :instructions="instructions"
+    :graph="graph"
+    :call-graph="callGraph"
+    :graph-loading="graphLoading"
+    :graph-error="graphError"
+    :call-graph-loading="callGraphLoading"
+    :call-graph-error="callGraphError"
+    :selected="selected"
+    :busy="busy"
+    :analysis-mode="analysisMode"
+    :status="status"
+    :logs="logs"
+    :engine="engine"
+    :error="error"
+    @select="selectFunction"
+    @navigate="navigate"
+    @close="closeFile"
+    @analyze="analyze"
+    @analysis-mode-change="setAnalysisMode"
+    @stop="stopAnalysis"
+    @clear-error="error = ''"
+    @open="open()"
+    @history="navigateHistory"
+    @graph-request="loadGraph"
+    @call-graph-request="loadCallGraph"
+    @command-palette="commandPaletteOpen = true"
+  />
+  <CommandPalette
+    :open="commandPaletteOpen"
+    :has-binary="Boolean(info)"
+    @close="commandPaletteOpen = false"
+    @select="runPaletteCommand"
+  />
 </template>
+<style>
+@import './assets/main.css';
+.welcome {
+  height: 100vh;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #1b1e25 0, #111318 60%);
+  color: #d7dce5;
+  font:
+    12px Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+}
+.welcome-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.14;
+  background-image:
+    linear-gradient(#323640 1px, transparent 1px),
+    linear-gradient(90deg, #323640 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse, #000, transparent 70%);
+}
+.welcome-content {
+  position: relative;
+  text-align: center;
+  margin-top: -30px;
+}
+.welcome-symbol {
+  font-size: 38px;
+  color: #d57b4c;
+  margin-bottom: 26px;
+}
+.eyebrow {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: #8b929e;
+}
+.welcome h1 {
+  font-size: 40px;
+  line-height: 1.18;
+  letter-spacing: -0.04em;
+  font-weight: 550;
+  margin: 15px 0;
+}
+.welcome h1 span {
+  color: #d57b4c;
+}
+.welcome p {
+  color: #858c98;
+  font-size: 12px;
+  margin: 0 0 30px;
+}
+.primary {
+  height: 36px;
+  padding: 0 14px;
+  background: #bd693f;
+  border: 1px solid #d08056;
+  border-radius: 3px;
+  color: white;
+}
+.drop-note {
+  color: #666d78;
+  font-size: 10px;
+  margin-top: 13px;
+}
+.welcome-foot {
+  margin-top: 36px;
+  color: #777e89;
+  font-size: 10px;
+}
+.recent-files {
+  display: grid;
+  gap: 5px;
+  margin: 20px auto 0;
+  width: min(420px, 80vw);
+  text-align: left;
+}
+.recent-files span {
+  color: #777e89;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+.recent-files button {
+  padding: 5px 8px;
+  border: 1px solid #30343e;
+  background: #181a20;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>
