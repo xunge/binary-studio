@@ -19,6 +19,7 @@ const props = withDefaults(
 )
 const emit = defineEmits<{
   'update:modelValue': [value: string]
+  viewportScroll: [ratio: number]
   lineClick: [line: number]
   sourceClick: [position: { lineNumber: number; column: number; offset: number }]
 }>()
@@ -46,6 +47,12 @@ function command(id: string): void {
 }
 defineExpose({
   command,
+  setScrollRatio: (ratio: number): void => {
+    if (editor)
+      editor.setScrollTop(
+        ratio * Math.max(0, editor.getScrollHeight() - editor.getLayoutInfo().height)
+      )
+  },
   revealLine: (line: number) => {
     editor?.revealLineInCenter(line)
     editor?.setPosition({ lineNumber: line, column: 1 })
@@ -84,6 +91,14 @@ onMounted(() => {
         offset: model?.getOffsetAt(event.target.position) ?? 0
       })
     }
+  })
+  editor.onDidScrollChange(() => {
+    if (editor)
+      emit(
+        'viewportScroll',
+        editor.getScrollTop() /
+          Math.max(1, editor.getScrollHeight() - editor.getLayoutInfo().height)
+      )
   })
   updateDecorations()
   observer = new ResizeObserver(() => editor?.layout())

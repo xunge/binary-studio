@@ -1,3 +1,4 @@
+import { binaryIdentities, type BinaryIdentity } from '../../analysis/BinaryIdentity.ts'
 import { randomUUID, createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { mkdtemp, readFile, rm, stat, open } from 'node:fs/promises'
@@ -28,6 +29,7 @@ import {
   type FunctionBundle
 } from './GhidraJsonParser.ts'
 interface Session {
+  identity?: BinaryIdentity
   id: string
   path: string
   directory: string
@@ -313,16 +315,22 @@ export class GhidraEngine implements BinaryAnalysisEngine {
       this.waitingTasks.shift()?.()
     }
   }
-  async openBinary(path?: string): Promise<{ sessionId: string; info: BinaryInfo }> {
+  async openBinary(
+    path?: string,
+    onCreated?: (sessionId: string) => void
+  ): Promise<{ sessionId: string; info: BinaryInfo }> {
     if (!path) throw new Error('Binary path is required')
     path = resolve(path)
     if (!(await stat(path)).isFile()) throw new Error('Binary path must be a regular file')
+    const identity = await binaryIdentities.capture(path)
     const installation = await findGhidra(this.config)
     const directory = await mkdtemp(join(tmpdir(), 'binary-studio-ghidra-'))
     this.projects.add(directory)
     const s = this.session(path, directory, installation)
+    s.identity = identity
     this.sessions.set(s.id, s)
     try {
+      onCreated?.(s.id)
       s.metadata = metadataSchema.parse(
         await this.enqueue(s, () => this.execute(s, 'import', 'metadata', [], false))
       )
@@ -413,6 +421,11 @@ export class GhidraEngine implements BinaryAnalysisEngine {
   }
   async getSegments(id: string): Promise<import('../../../shared/types/index.ts').BinarySegment[]> {
     return this.metadata(id).segments
+  }
+  invalidateFunction(id: string, address: string): void {
+    const s = this.get(id)
+    s.bundles.delete(`${id}:${s.revision}:${address}`)
+    s.references.delete(`${s.revision}:${address}`)
   }
   private async bundle(id: string, address: string): Promise<FunctionBundle> {
     const s = this.get(id)
@@ -674,10 +687,10 @@ export class GhidraEngine implements BinaryAnalysisEngine {
   }
   async getProvenance(id: string): Promise<AnalysisProvenance> {
     const s = this.get(id)
-    const hash = createHash('sha256')
-    for await (const chunk of createReadStream(s.path)) hash.update(chunk)
+    const identity = s.identity ?? (await binaryIdentities.capture(s.path))
+    await binaryIdentities.verify(identity)
     return {
-      binarySha256: hash.digest('hex'),
+      binarySha256: identity.binarySha256,
       engineId: 'ghidra',
       engineVersion: s.installation.version,
       decompilerId: 'ghidra',

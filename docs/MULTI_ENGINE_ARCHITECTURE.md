@@ -1,4 +1,19 @@
-# Multi-engine architecture — V0.3.1
+# Multi-engine architecture — V0.3.2
+
+`BinaryIdentityService` captures a streaming SHA256 and stat fingerprint before import; each retained session keeps that immutable identity and its configuration snapshot. Verification detects inode/size/mtime/ctime changes before and after analysis and comparison queries. Stale results are rejected rather than merged. ELF ET_REL, ET_EXEC and ET_DYN are distinguished by the real header. Unknown phase timings are omitted/null, never synthesized as zero.
+
+`EngineManager` deduplicates pending and completed imports by window scope, source identity, engine, configuration and mode. Named leases separate the ordinary workbench from each comparison task. `ensureAnalyzed` coalesces concurrent analysis and reuses the matching completed revision. The pending-import record exists before backend startup; Main-only `onCreated` hooks expose ownership before metadata returns. Cancel removes only the caller's reference and terminates an import only when its last reference disappears. Epoch and cancellation guards reject late imports during shutdown.
+
+`MultiEngineAnalysis` schedules at most two heavy comparison tasks globally, with optional serial jobs and the existing per-Ghidra-Program queue. Independent task status/logs/failure/retry are window-owned. A comparison closing releases its named leases; a shared workbench session survives. Window closure cancels comparison/export work, pending workbench imports, and all owned sessions. No Renderer command channel is introduced.
+
+Function queries are coalesced in a 64-entry LRU keyed by fixed SHA, engine/version/session, configuration, revision, function, decompiler and requested fields. Per-job export observations have a separate 128-entry LRU; renderer observations have 64 entries. Hidden comparison tabs query only their required fields. Reanalysis makes old comparison revisions fail explicitly; Analyze All rebuilds the job. Ghidra's existing function bundle remains batched to avoid multiple JVM starts for related views.
+
+`comparison.ts` is the independent matcher and range-comparison module. The Pinia comparison store owns comparison context separately from ordinary navigation. Completed metadata references remain stable across polls; selected rows reconcile as late engines finish. Polls and view requests validate both job identity and lifecycle/request generation before committing. Engine switching separately prepares target metadata and listing, then commits synchronously; failure preserves the old context.
+
+`ComparisonExport` writes one bounded record at a time to an adjacent private temporary file, verifies source identity again and renames only after success. IPC authorizes the owner and validates engine, UUID, address, field and format limits; Main's save picker chooses the only destination. Errors/cancellation remove the partial file. See [ENGINE_COMPARISON.md](ENGINE_COMPARISON.md), [COMPARISON_DATA_FORMAT.md](COMPARISON_DATA_FORMAT.md).
+
+## Prior V0.3.1 implementation
+
 
 Full Ghidra is registered as a third backend through BinaryAnalysisEngine, EngineRegistry and EngineManager. Settings v2 preserves legacy two-engine configuration and formally passes an engine configuration object. Detection exceptions are isolated per engine. See [GHIDRA_ENGINE.md](GHIDRA_ENGINE.md) for the new implementation and [ENGINE_PERFORMANCE.md](ENGINE_PERFORMANCE.md) for measured overhead.
 
@@ -24,13 +39,8 @@ Detection verifies executable identity/version, Ghidra plugin commands, a startu
 
 Settings are validated in Main and saved under Electron userData (`analysis-engines.json`) using a temporary file and rename. They include executable path, enablement, default engine and command timeout. No system installation or environment mutation is performed. Existing processes retain their own file and session identity. Child stdout is protocol data, stderr is logs routed only to the owning window.
 
-Renderer retains one session per engine for the current file. Switching opens/analyzes only a missing engine session, invalidates request versions, resets derived views and restores an exact file-offset location where it has a unique mapping. File mapping overlaps are retained as multiple candidates; addresses are not matched by proximity. Both the selected function entry and current instruction are mapped independently. An exact instruction present in the restored function is selected; if restoration is ambiguous, unmapped or outside the function, the status bar and Output explain the function-entry fallback. Workbench views are keyed by session so old tables, graph workers and pending view responses cannot appear in the new engine context. No cross-engine comparison or accuracy metric is produced. Closing the file closes all retained engine sessions. Window/quit cleanup releases all backends.
+Renderer retains one session per engine for the current file. Switching opens/analyzes only a missing engine session, invalidates request versions, resets derived views and restores an exact file-offset location where it has a unique mapping. File mapping overlaps are retained as multiple candidates; addresses are not matched by proximity. Both the selected function entry and current instruction are mapped independently. An exact instruction present in the restored function is selected; if restoration is ambiguous, unmapped or outside the function, the status bar and Output explain the function-entry fallback. Workbench views are keyed by session so old tables, graph workers and pending view responses cannot appear in the new engine context. That historical version did not provide a comparison workspace; V0.3.2 adds descriptive comparisons without accuracy claims. Closing the file closes all retained engine sessions. Window/quit cleanup releases all backends.
 
-## Future stages
+## Remaining scope
 
-- 0.3.1: full Ghidra implemented above.
-- 0.3.2: isolated angr Python Worker, CFGFast, decompiler, VEX and AIL.
-- 0.3.3: scheduling, real comparison views and dataset export.
-- 0.3.4: resource/performance optimization and full engine switching E2E coverage.
-
-Python/venv, Ghidra installation and Java settings will be introduced alongside functioning backends. Comparison provenance envelopes, binary hashes/configuration on every result and ground-truth metrics remain future work. Rizin's existing plain result types are deliberately retained for compatibility.
+angr, VEX/AIL, a resident PyGhidra worker, persistent project databases, complete Ground Truth evaluation, dynamic debugging, AI and plugin systems are not included. Existing linear disassembly remains a backend provider; no complete linear/search UI is claimed here.

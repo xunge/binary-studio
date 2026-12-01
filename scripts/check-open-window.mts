@@ -4,13 +4,22 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import assert from 'node:assert/strict'
+import { checkComparisonWorkspace } from './check-comparison-window.mts'
 
 // Observe real Main handlers; do not substitute engine responses.
 const openedSessions: { sessionId: string; path: string; engine: string }[] = []
 const analyzedSessions: string[] = []
+let failGetFunctionsOnceForSession: string | undefined
+let injectedSwitchFailures = 0
 const originalHandle = ipcMain.handle.bind(ipcMain)
 ipcMain.handle = (channel, listener): void =>
   originalHandle(channel, async (event, ...args) => {
+    // Inject one transport failure into a real target query; all successful responses remain native.
+    if (channel === 'analysis:getFunctions' && args[0] === failGetFunctionsOnceForSession) {
+      failGetFunctionsOnceForSession = undefined
+      injectedSwitchFailures++
+      throw new Error('E2E injected target function query failure')
+    }
     const result: unknown = await listener(event, ...args)
     if (
       channel === 'analysis:openBinary' &&
@@ -64,12 +73,18 @@ app.on('quit', () => clearInterval(pidObserver))
 const profile = mkdtempSync(join(tmpdir(), 'binary-studio-test-'))
 app.setPath('userData', profile)
 app.on('quit', () => rmSync(profile, { recursive: true, force: true }))
+const comparisonExportPath = join(profile, 'real-engine-comparison.jsonl')
+let saveDialogCalls = 0
+dialog.showSaveDialog = async () => {
+  saveDialogCalls++
+  return { canceled: false, filePath: comparisonExportPath }
+}
 // Exercise the real Open button, preload, IPC and Rizin. Supply only the picker result.
 dialog.showOpenDialog = async () => ({
   canceled: false,
   filePaths: [resolve('tests/samples/generated/demo_arm64_O0')]
 })
-const deadline = setTimeout(() => app.exit(1), 180000)
+const deadline = setTimeout(() => app.exit(1), 300000)
 app.once('web-contents-created', (_, contents) => {
   contents.on('console-message', (event) => console.error('renderer:', event.message))
   const evaluate = (source: string): Promise<unknown> => contents.executeJavaScript(source)
@@ -224,7 +239,7 @@ app.once('web-contents-created', (_, contents) => {
         )
       )
       // Select an interior instruction before switching, not only a function entry.
-      BrowserWindow.getFocusedWindow()?.webContents.send('app:command', 'view:disassembly')
+      contents.send('app:command', 'view:disassembly')
       await until("document.querySelectorAll('.instruction-row').length > 2")
       await evaluate("document.querySelectorAll('.instruction-row')[2].click()")
       const instructionAddress = await evaluate(
@@ -250,7 +265,7 @@ app.once('web-contents-created', (_, contents) => {
       const pids = enginePids()
       assert.equal(pids.length, 2, 'one persistent process per engine')
       for (const view of ['graph', 'decompiler', 'memorymap', 'hex']) {
-        BrowserWindow.getFocusedWindow()?.webContents.send('app:command', `view:${view}`)
+        contents.send('app:command', `view:${view}`)
         if (view === 'graph')
           await until("document.querySelectorAll('.graph-view .vue-flow__node').length > 0")
         if (view === 'callgraph')
@@ -275,7 +290,7 @@ app.once('web-contents-created', (_, contents) => {
         instructionAddress
       )
       for (const view of ['disassembly', 'graph', 'callgraph', 'decompiler', 'memorymap', 'hex']) {
-        BrowserWindow.getFocusedWindow()?.webContents.send('app:command', `view:${view}`)
+        contents.send('app:command', `view:${view}`)
         if (view === 'disassembly')
           await until("document.querySelectorAll('.instruction-row').length > 1")
         if (view === 'graph')
@@ -293,7 +308,7 @@ app.once('web-contents-created', (_, contents) => {
             "document.querySelector('.inspector')?.textContent.includes('DATA INSPECTOR')"
           )
       }
-      BrowserWindow.getFocusedWindow()?.webContents.send('app:command', 'view:decompiler')
+      contents.send('app:command', 'view:decompiler')
       await until("document.querySelector('.monaco-editor')?.textContent.includes('printf')")
       const ghidraBeforeClick = await evaluate(
         "document.querySelector('footer span:nth-child(4)').textContent"
@@ -327,7 +342,7 @@ app.once('web-contents-created', (_, contents) => {
       await evaluate(
         "Array.from(document.querySelectorAll('.function-list button')).find(button=>button.textContent.includes('renamed_print_result')).click()"
       )
-      BrowserWindow.getFocusedWindow()?.webContents.send('app:command', 'view:disassembly')
+      contents.send('app:command', 'view:disassembly')
       await until("document.querySelectorAll('.instruction-row').length > 2")
       await evaluate(
         `Array.from(document.querySelectorAll('.instruction-row')).find(row=>row.querySelector('.ins-address')?.textContent === ${JSON.stringify(instructionAddress)}).click()`
@@ -381,6 +396,32 @@ app.once('web-contents-created', (_, contents) => {
       console.log(
         'real engine switching preserved the instruction, reused sessions, and refreshed views'
       )
+      const beforeFailedSwitch = await evaluate(`JSON.stringify({
+        engine: document.querySelector('[aria-label="Analysis Engine"]')?.value,
+        tag: document.querySelector('.engine-tag')?.textContent,
+        address: document.querySelector('footer span:nth-child(4)')?.textContent,
+        function: document.querySelector('.chosen .fn-name')?.textContent,
+        instruction: document.querySelector('.instruction-row.current')?.textContent
+      })`)
+      failGetFunctionsOnceForSession = openedSessions[0].sessionId
+      await evaluate(`(() => {
+        const select = document.querySelector('[aria-label="Analysis Engine"]');
+        select.value = 'rizin'; select.dispatchEvent(new Event('change', {bubbles:true}));
+      })()`)
+      await until("document.querySelector('footer')?.textContent.includes('Engine switch failed')")
+      assert.equal(injectedSwitchFailures, 1, 'the real target getFunctions handler failed once')
+      assert.equal(
+        await evaluate(`JSON.stringify({
+        engine: document.querySelector('[aria-label="Analysis Engine"]')?.value,
+        tag: document.querySelector('.engine-tag')?.textContent,
+        address: document.querySelector('footer span:nth-child(4)')?.textContent,
+        function: document.querySelector('.chosen .fn-name')?.textContent,
+        instruction: document.querySelector('.instruction-row.current')?.textContent
+      })`),
+        beforeFailedSwitch,
+        'failed target query leaves the old workbench untouched'
+      )
+      console.log('failed real engine switch preserved engine, function, instruction and address')
       await evaluate(
         "window.prompt = () => '0x0'; Array.from(document.querySelectorAll('.navigation-actions button')).find(button=>button.textContent==='Go to address').click()"
       )
@@ -393,13 +434,23 @@ app.once('web-contents-created', (_, contents) => {
       assert.equal(analyzedSessions.length, 3)
       console.log('unmapped location reports an explicit fallback without approximate matching')
 
-      BrowserWindow.getFocusedWindow()?.webContents.send('app:command', 'close')
+      await checkComparisonWorkspace({
+        evaluate,
+        until,
+        contents,
+        exportPath: comparisonExportPath,
+        sourcePath: resolve('tests/samples/generated/demo_arm64_O0'),
+        sessions: openedSessions,
+        saveDialogCalls: () => saveDialogCalls
+      })
+
+      contents.send('app:command', 'close')
       await until("Boolean(document.querySelector('.primary'))")
       for (const pid of new Set([...pids, ...observedEnginePids]))
         assert.throws(
           () => process.kill(pid, 0),
           { code: 'ESRCH' },
-          'closed file releases both PIDs'
+          'closed file releases every observed engine PID'
         )
       assert.equal(enginePids().length, 0, 'no JVM, native decompiler or analysis process remains')
       console.log('all observed Rizin, radare2, JVM and native decompiler PIDs exited after close')
@@ -424,7 +475,7 @@ app.once('web-contents-created', (_, contents) => {
           "const data = new DataTransfer(); data.items.add(document.querySelector('#drop-test-file').files[0]); document.querySelector('.welcome').dispatchEvent(new DragEvent('drop', {dataTransfer:data, bubbles:true, cancelable:true}))"
         )
         await until("document.querySelector('footer')?.textContent.includes('demo_x86_64_O0')")
-        BrowserWindow.getFocusedWindow()?.webContents.send('app:command', 'view:disassembly')
+        contents.send('app:command', 'view:disassembly')
         await until("document.querySelector('.instruction-row')?.clientHeight > 0")
         console.log('Dropped x86-64 sample displayed disassembly')
         contents.debugger.detach()

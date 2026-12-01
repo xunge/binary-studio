@@ -1,3 +1,9 @@
+import type {
+  ComparisonJob,
+  ComparisonFunctionData,
+  ComparisonExportProgress,
+  ComparisonExportRequest
+} from '../comparison-api'
 import type { EngineId, EngineInfo, EngineSettings, IRResult, AnalysisProvenance } from '../engines'
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
@@ -181,6 +187,29 @@ export interface EngineCapabilities {
 }
 export type EngineStatus = EngineCapabilities
 export interface AnalysisApi {
+  createComparison(
+    sessionId: string,
+    engines: EngineId[],
+    concurrency?: number
+  ): Promise<ComparisonJob>
+  getComparison(id: string, sinceVersion?: number): Promise<ComparisonJob>
+  cancelComparisonTask(id: string, engine: EngineId): Promise<void>
+  retryComparisonTask(id: string, engine: EngineId): Promise<void>
+  closeComparison(id: string): Promise<void>
+  queryComparison(
+    id: string,
+    engine: EngineId,
+    address: string,
+    fields?: ('instructions' | 'graph' | 'decompile' | 'ir')[],
+    refresh?: boolean
+  ): Promise<ComparisonFunctionData>
+  exportComparison(
+    id: string,
+    request: ComparisonExportRequest
+  ): Promise<ComparisonExportProgress | null>
+  getComparisonExport(id: string, exportId: string): Promise<ComparisonExportProgress>
+  cancelComparisonExport(id: string, exportId: string): Promise<void>
+  saveAnalysisData(data: unknown, format: 'json' | 'jsonl' | 'csv'): Promise<string | null>
   getDroppedFilePath(file: File): string
   detectEngines(): Promise<EngineInfo[]>
   getEngineSettings(): Promise<EngineSettings>
@@ -189,7 +218,11 @@ export interface AnalysisApi {
   getAnalysisProvenance(sessionId: string): Promise<AnalysisProvenance>
   getIntermediateRepresentation(sessionId: string, address: string): Promise<IRResult>
   checkEngine(engineId?: EngineId): Promise<EngineStatus>
-  openBinary(path?: string, engineId?: EngineId): Promise<{ sessionId: string; info: BinaryInfo }>
+  openBinary(
+    path?: string,
+    engineId?: EngineId,
+    mode?: 'fast' | 'full'
+  ): Promise<{ sessionId: string; info: BinaryInfo }>
   closeBinary(sessionId: string): Promise<void>
   analyzeBinary(sessionId: string, mode?: 'fast' | 'full'): Promise<void>
   cancelAnalysis(sessionId: string): Promise<void>

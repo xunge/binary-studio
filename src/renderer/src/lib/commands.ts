@@ -9,6 +9,20 @@ export interface PaletteCommand {
 
 export const paletteCommands: PaletteCommand[] = [
   {
+    id: 'compare-engines',
+    label: 'Compare Engines',
+    keywords: 'rizin radare2 ghidra analysis diff',
+    group: 'Analysis',
+    requiresBinary: true
+  },
+  {
+    id: 'view-ir',
+    label: 'Show IR Viewer',
+    keywords: 'esil pcode intermediate representation',
+    group: 'Views',
+    requiresBinary: true
+  },
+  {
     id: 'open-binary',
     label: 'Open Binary',
     keywords: 'file load import',

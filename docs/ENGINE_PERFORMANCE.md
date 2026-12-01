@@ -1,6 +1,6 @@
 # Engine performance observations
 
-Measured 2026-12-01 on the local macOS Apple Silicon host with Ghidra 12.2 and JDK 25.0.5.1. These are small generated fixtures, not a large-binary benchmark. Concurrent build/test load changes wall times.
+Measured 2026-12-01 on the local macOS Apple Silicon host with Ghidra 12.2 and JDK 25.0.5.1. The first sections describe historical small fixtures; the later V0.3.2 section records a separate actual large-file benchmark. Concurrent build/test load changes wall times.
 
 The first real ARM64 O0 run measured approximately:
 
@@ -18,7 +18,7 @@ The complete initial successful matrix observed roughly 2.5–5.3 s import, 3.2�
 
 The backend batches metadata once and a function's related views together, uses bounded caches, serializes project access and defaults to a single JVM task. Repeated listing/CFG/decompile/P-code requests for the current function cause no additional import, analysis or JVM. Reanalysis invalidates those caches and reuses the Program.
 
-The measured seconds-long latency is an explicit limitation for uncached navigation. A future, separately measured PyGhidra resident worker could reduce startup overhead. This version does not ship both backend designs. No large-file latency/RSS benchmark, Windows/Linux timing, or comparative correctness score was produced.
+The measured seconds-long latency is an explicit limitation for uncached navigation. A future, separately measured PyGhidra resident worker could reduce startup overhead. This version does not ship both backend designs. That historical small-fixture run did not measure large-file RSS or Windows/Linux timing. V0.3.2 measurements follow below; no comparative correctness score is produced.
 
 
 ## Final 0.3.1 matrix measurements
@@ -35,3 +35,40 @@ The final release run recorded 18 Ghidra sample rows (16 Mach-O, two ELF objects
 | Cumulative cached promise reads in sample | 0.003 | 0.006 | 0.021 |
 
 Cache timings exclude IPC, serialization and Monaco rendering, and are accumulated over the sample's cache hits. They are not an end-to-end UI response measurement. The current function batch is computed only for the requested function; other functions are not eagerly decompiled.
+
+## Reproducible large-file benchmark
+
+`scripts/benchmark-large.mts` runs the existing `EngineManager` registry with the real Rizin, radare2 and Ghidra implementations. Run it from the repository root with Node 24 and installed dependencies. It performs static analysis only; it never executes the target binary. A required absolute `BINARY_STUDIO_BENCHMARK_PATH` must identify an existing regular file of at least 10 MiB. Small generated fixtures are rejected before engine work starts.
+
+```sh
+BINARY_STUDIO_BENCHMARK_PATH=/absolute/path/to/large/binary \
+  ANALYSIS_TIMEOUT_MS=60000 QUERY_TIMEOUT_MS=20000 FUNCTION_QUERY_LIMIT=3 \
+  node --experimental-strip-types scripts/benchmark-large.mts \
+  > /tmp/binary-studio-large-benchmark.json
+```
+
+The JSON on stdout records OS/release, CPU model/count, architecture, physical memory, Node version, exact file size in bytes, engine detection results and actual opened engine versions. Engine diagnostics go to stderr. Existing `BINARY_STUDIO_RIZIN`, `BINARY_STUDIO_RADARE2`, `BINARY_STUDIO_GHIDRA_HEADLESS`, and `GHIDRA_INSTALL_DIR` discovery overrides continue to apply. A missing engine is a reported failure, not a fabricated measurement.
+
+Each engine runs in a fresh worker and session, with a fresh Ghidra project; at most two engine workers run concurrently. All use Full analysis. “Cold” means a fresh application session, not a flushed OS page cache. The script measures detection, open/import, analysis and function enumeration separately. Open/import can contain provider initialization, hashing and metadata work. After enumeration, it selects up to three distinct non-external, non-thunk functions at deterministic positions across the provider's function list (first and middle for a two-function sample). `FUNCTION_QUERY_LIMIT` accepts 2 or 3; fewer are queried when fewer eligible functions exist. Each function query requests actual disassembly, CFG, decompilation and IR together. Ghidra coalesces these into its function bundle. Unsupported or failed operations retain their individual errors. The first selected function is then queried again. Rizin/radare2 responses are labelled as provider responses without assuming a cache. Ghidra provenance before/after each query retains actual cache counters so reuse can be checked.
+
+`ANALYSIS_TIMEOUT_MS` defaults to 60000 and bounds each detection, cold-open and analysis stage separately. `QUERY_TIMEOUT_MS` defaults to 20000 and bounds each query batch and enumeration; these limits are also configured on the engines. A worker supervisor allows three analysis-stage budgets, `FUNCTION_QUERY_LIMIT + 2` query budgets and 20 seconds overhead, then requests cancellation; it permits another 15 seconds for cleanup before terminating the current worker process tree. Failure, timeout, cancellation, missing provenance and absent metrics remain explicit, with unavailable values represented as `null`. Inspect each engine's status and individual query results even when the benchmark command exits normally.
+
+On systems supporting `ps`, the parent samples RSS every 500 ms. It discovers live descendants of each worker and attributes only recognized Rizin/radare2/Java/headless roots and their descendants. The report includes observed PIDs and phase peaks; the Node worker is excluded. These are sampled sums of process RSS, not OS high-water marks, unique physical memory, or instantaneous total machine consumption. Short-lived subprocesses can be missed. RSS remains `null` when no attributable process was observed, including unsupported sampling environments. Detection JVMs may contribute to the detection phase. Concurrent engines can compete for CPU, disk and memory, and the page cache is shared.
+
+Provenance is retained as returned by the actual engine/manager. Native decompiler/export/JVM timings can be nested inside subprocess timings and must not be summed as independent costs. This harness does not measure Electron IPC, rendering, UI interaction latency or comparative correctness.
+
+### Observed large-file run, 2026-12-01
+
+The final run used the actual Homebrew `xgettext` Mach-O ARM64 executable at `/opt/homebrew/Cellar/gettext/1.0/bin/xgettext`, exactly **13,751,632 bytes**. All three provenance records agree on SHA256 `bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb`, independently checked with `shasum -a 256`. The host reported Darwin 27.0.0, Apple M5, 10 logical CPUs, 17,179,869,184 bytes physical memory, arm64 and Node v24.11.1. The benchmark ran from 07:03:45.788 to 07:04:50.219 UTC, with Full mode, concurrency 2, 120000 ms analysis-stage budgets, 15000 ms query budgets and two distinct functions per engine. Concurrent development/test work was present; this is one observation, not a distribution.
+
+| Engine/version | Cold open ms | Full analysis ms | Functions | Distinct query 1 ms | Distinct query 2 ms | Same-function repeat ms | Sampled peak RSS bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Rizin 0.9.1 / Homebrew 0.9.1_2 | 86.616 | 5827.294 | 1344 | 527.873 | 19.527 | 550.994 | 241467392 |
+| radare2 6.2.6 / ABI 174 | 92.378 | 5843.263 | 1195 | 121.479 | 16.134 | 10.196 | 116342784 |
+| Ghidra 12.2 | 3539.765 | 40482.009 | 1196 | 5157.503 | 5227.726 | 0.191 | 1478901760 |
+
+Every engine completed its analysis and both function-query batches. Rizin's IR requests explicitly failed with `UnsupportedCapability: Rizin IL`; its disassembly, CFG and decompilation succeeded. radare2 returned real ESIL. Ghidra returned instruction and High P-code for both samples: 3459/19757 operations at `0x100003568` and 14861/5716 at `0x100074a70`, with 1267 and 4059 actual disassembly rows respectively. The same-function Ghidra batch increased `cacheHits` from 6 to 10 and measured 0.191 ms in process, excluding UI/IPC/serialization. Rizin/radare2 repeat times make no cache claim.
+
+These query times are not matched-function comparisons: providers expose different function lists, counts and ordering. Rizin sampled `0x100003568`/`0x1000a2fbc`; radare2 sampled `0x1000b8f5c`/`0x1000b2384`; Ghidra sampled the addresses above. Small wrappers can appear even after excluding provider-marked thunks. All provenance completeness values remain `partial`. Ghidra logged two `VarnodeContext: out of address spaces` warnings at `0x10007e000`; they remain in the JSON. Successful operations therefore do not establish complete analysis or comparative correctness.
+
+The complete final JSON is retained in [benchmarks/2026-12-01-xgettext.json](benchmarks/2026-12-01-xgettext.json). Raw final output and stderr were also written to `/tmp/binary-studio-large-xgettext-final-benchmark.json` and `/tmp/binary-studio-large-xgettext-final-benchmark.log` on the measurement host. An earlier first/last-function sample is retained separately as `/tmp/binary-studio-large-xgettext-benchmark.json`; its last Ghidra entry landed in EXTERNAL memory and returned zero listing rows, which motivated explicit thunk exclusion and first/middle sampling. An earlier 64,814,240-byte Node executable run with only 15000 ms budgets timed out on Rizin/radare2 analysis and Ghidra cold import; those failures remain in `/tmp/binary-studio-large-benchmark.json` and are not counted as successful latency measurements. No Windows/Linux run or end-to-end UI latency measurement was performed.

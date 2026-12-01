@@ -275,7 +275,10 @@ export class RizinEngine implements BinaryAnalysisEngine {
       error: String(failure)
     }
   }
-  async openBinary(file?: string): Promise<{ sessionId: string; info: BinaryInfo }> {
+  async openBinary(
+    file?: string,
+    onCreated?: (sessionId: string) => void
+  ): Promise<{ sessionId: string; info: BinaryInfo }> {
     if (!file) throw new Error('A binary path is required')
     const path = resolve(file)
     if (!existsSync(path)) throw new Error('Binary file does not exist')
@@ -337,6 +340,7 @@ export class RizinEngine implements BinaryAnalysisEngine {
     })
     proc.on('error', (cause) => this.failSession(s, cause))
     try {
+      onCreated?.(s.id)
       const info = parseRizinJson(await this.command(s, 'ij'))
       const infoObject = (info && typeof info === 'object' ? info : {}) as JsonObject
       const bin = (
@@ -750,8 +754,21 @@ export class RizinEngine implements BinaryAnalysisEngine {
     const session = this.get(id)
     if (!session.segmentsCache)
       session.segmentsCache = this.json(session, 'iSSj')
-        .then((value) =>
-          arr(value).map((row) => {
+        .then(async (value): Promise<BinarySegment[]> => {
+          if (!arr(value).length) {
+            // PE maps real sections; iSSj has no program headers for this format.
+            return (await this.getSections(id)).map((section) => ({
+              ...section,
+              type: 'section-mapping',
+              fileSize: section.size,
+              virtualSize: section.vsize ?? section.size,
+              mapping:
+                BigInt(section.vsize ?? section.size) > BigInt(section.size)
+                  ? 'zero-fill'
+                  : 'file-backed'
+            }))
+          }
+          return arr(value).map((row) => {
             const size = fieldString(row, 'size', '0')
             const virtualSize = fieldString(row, 'vsize', size)
             return {
@@ -770,7 +787,7 @@ export class RizinEngine implements BinaryAnalysisEngine {
                   : ('file-backed' as const)
             }
           })
-        )
+        })
         .catch((cause: unknown) => {
           session.segmentsCache = undefined
           throw cause

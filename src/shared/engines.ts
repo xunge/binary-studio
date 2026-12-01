@@ -186,6 +186,17 @@ export interface PcodeOperation {
   output?: PcodeVarnode
 }
 export interface AnalysisProvenance {
+  fileSize?: string
+  binaryFormat?: string
+  architecture?: string
+  architectureSlice?: string
+  addressSpace?: string
+  binaryType?: 'elf-executable' | 'elf-shared' | 'elf-relocatable' | 'pe' | 'mach-o' | 'unknown'
+  analysisMode?: 'fast' | 'full'
+  queryType?: string
+  operationElapsedMs?: number | null
+  decompilerVersionKnown?: boolean
+
   binarySha256: string
   engineId: EngineId
   engineVersion: string

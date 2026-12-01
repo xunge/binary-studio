@@ -9,16 +9,37 @@ import type {
   Instruction
 } from '../../shared/types'
 import Workbench from './components/Workbench.vue'
+import CompareWorkspace from './views/compare/CompareWorkspace.vue'
+const compareOpen = ref(false)
+const compareMounted = ref(false)
+const compareWorkspace = shallowRef<InstanceType<typeof CompareWorkspace>>()
+function comparisonClosed(): void {
+  compareOpen.value = false
+  compareMounted.value = false
+}
+function openCompare(): void {
+  if (!sessionId.value || busy.value) return
+  compareMounted.value = true
+  compareOpen.value = true
+}
 import EngineSettings from './components/EngineSettings.vue'
 import type { EngineId, EngineInfo } from '../../shared/engines'
-import { normalizeEngineAddress, restoreFileAddress } from '../../shared/engine-address'
+import { prepareEngineSwitch } from './lib/prepare-engine-switch'
 const engineId = ref<EngineId>('rizin')
+const analysisModes = ref<Record<EngineId, 'fast' | 'full'>>({
+  rizin: localStorage.getItem('binary-studio-mode:rizin') === 'fast' ? 'fast' : 'full',
+  radare2: localStorage.getItem('binary-studio-mode:radare2') === 'fast' ? 'fast' : 'full',
+  ghidra: 'full'
+})
 const engines = shallowRef<EngineInfo[]>([])
 const engineSettingsOpen = ref(false)
 const engineSessions = new Map<EngineId, { sessionId: string; info: BinaryInfo }>()
 async function refreshEngines(): Promise<void> {
   engines.value = await window.analysis.detectEngines()
-  if (!info.value) engineId.value = (await window.analysis.getEngineSettings()).defaultEngine
+  if (!info.value) {
+    engineId.value = (await window.analysis.getEngineSettings()).defaultEngine
+    analysisMode.value = analysisModes.value[engineId.value]
+  }
 }
 let pendingEngine: EngineId | null = null
 function drainPendingEngine(): void {
@@ -39,31 +60,16 @@ async function switchEngine(id: EngineId): Promise<void> {
   const previousSession = sessionId.value
   const previousInfo = info.value
   const previousAddress = navigation.currentAddress
-  const previousFunction = selected.value?.address
-  const previousBase = info.value.base
-  const previousSpace = info.value.addressSpace
-  request++
-  graphRequest++
-  callGraphRequest++
+  const sourceFunction = selected.value?.address
   busy.value = true
   status.value = `Switching to ${id}…`
   error.value = ''
   try {
-    const previousSegments = await window.analysis.getSegments(previousSession)
-    const normalized = previousAddress
-      ? normalizeEngineAddress(previousAddress, previousSegments, previousBase, previousSpace)
-      : []
-    const normalizedFunction = previousFunction
-      ? normalizeEngineAddress(previousFunction, previousSegments, previousBase, previousSpace)
-      : []
     let opened = engineSessions.get(id)
     if (!opened) {
-      opened = await window.analysis.openBinary(currentPath, id)
+      opened = await window.analysis.openBinary(currentPath, id, analysisModes.value[id])
       try {
-        await window.analysis.analyzeBinary(
-          opened.sessionId,
-          id === 'ghidra' ? 'full' : analysisMode.value
-        )
+        await window.analysis.analyzeBinary(opened.sessionId, analysisModes.value[id])
       } catch (cause) {
         await window.analysis.closeBinary(opened.sessionId)
         throw cause
@@ -75,48 +81,46 @@ async function switchEngine(id: EngineId): Promise<void> {
       engineSessions.delete(id)
       return
     }
+    const prepared = await prepareEngineSwitch(
+      analysis,
+      {
+        sessionId: previousSession,
+        info: previousInfo,
+        functionAddress: sourceFunction,
+        address: previousAddress
+      },
+      opened
+    )
+    if (switching !== openRequest || (pendingEngine && pendingEngine !== id)) {
+      status.value = 'Ready'
+      return
+    }
+    // Commit only after all target requests succeeded; failures leave the old workbench intact.
+    request++
+    graphRequest++
+    callGraphRequest++
     engineId.value = id
-    if (id === 'ghidra') analysisMode.value = 'full'
+    analysisMode.value = analysisModes.value[id]
     sessionId.value = opened.sessionId
-    info.value = opened.info
+    info.value = prepared.info
+    functions.value = prepared.functions
+    selected.value = prepared.fn
+    instructions.value = prepared.instructions
     navigation.setSession(opened.sessionId)
+    if (prepared.fn) navigation.navigateToFunction(prepared.fn.address)
+    if (prepared.address) navigation.selectInstruction(prepared.address)
     analysisRevision.value++
-    functions.value = await window.analysis.getFunctions(opened.sessionId)
     graph.value = null
     callGraph.value = null
     overview.value = null
-    selected.value = null
-    instructions.value = []
-    overviewLoading.value = false
-    const targetSegments = (await window.analysis.getSegments(opened.sessionId)).filter(
-      (segment) =>
-        !opened.info.addressSpace ||
-        !segment.addressSpace ||
-        segment.addressSpace === opened.info.addressSpace
-    )
-    const mapped = normalized.length === 1 ? restoreFileAddress(normalized[0]!, targetSegments) : []
-    const restoredAddress = mapped.length === 1 ? mapped[0] : undefined
-    const functionMappings =
-      normalizedFunction.length === 1
-        ? restoreFileAddress(normalizedFunction[0]!, targetSegments)
-        : []
-    const exactFunction =
-      functionMappings.length === 1
-        ? functions.value.find((item) => item.address === functionMappings[0])
-        : undefined
-    const fn = exactFunction ?? functions.value[0]
-    if (fn) await selectFunction(fn)
-    const restored =
-      exactFunction &&
-      restoredAddress &&
-      instructions.value.some((item) => item.address === restoredAddress)
-    if (restored) navigation.selectInstruction(restoredAddress)
-    const locationNotice = restored
+    graphFor = ''
+    callGraphFor = ''
+    graphLoading.value = false
+    callGraphLoading.value = false
+    const locationNotice = prepared.restored
       ? 'Ready'
-      : restoredAddress && exactFunction
-        ? 'Ready · Address is outside the selected function; showing function entry'
-        : 'Ready · Location could not be restored uniquely; showing function entry'
-    if (!restored) appendLog(locationNotice)
+      : 'Ready · Location could not be restored uniquely; showing function entry'
+    if (!prepared.restored) appendLog(locationNotice)
     overviewLoading.value = true
     const overviewSession = opened.sessionId
     const overviewRevision = analysisRevision.value
@@ -134,7 +138,7 @@ async function switchEngine(id: EngineId): Promise<void> {
         if (sessionId.value === overviewSession && analysisRevision.value === overviewRevision)
           overviewLoading.value = false
       })
-    await checkEngine()
+    engine.value = `${id === 'ghidra' ? 'Ghidra ' : ''}${opened.info.engineVersion} · ${opened.info.decompilerAvailable ? (id === 'rizin' ? 'rz-ghidra' : id === 'radare2' ? 'r2ghidra' : 'native decompiler') : 'decompiler unavailable'}`
     status.value = locationNotice
   } catch (cause) {
     if (switching !== openRequest) return
@@ -142,6 +146,7 @@ async function switchEngine(id: EngineId): Promise<void> {
     sessionId.value = previousSession
     info.value = previousInfo
     error.value = String(cause)
+    status.value = 'Ready · Engine switch failed'
   } finally {
     busy.value = false
     drainPendingEngine()
@@ -201,13 +206,19 @@ function readRecentFiles(): string[] {
 }
 async function open(path?: string): Promise<void> {
   if (busy.value) return
+  let opening = openRequest
   try {
     if (sessionId.value) await closeFile()
-    const opening = ++openRequest
+    opening = ++openRequest
     busy.value = true
+    analysisMode.value = analysisModes.value[engineId.value]
     status.value = 'Opening'
     error.value = ''
-    const opened = await window.analysis.openBinary(path, engineId.value)
+    const opened = await window.analysis.openBinary(
+      path,
+      engineId.value,
+      analysisModes.value[engineId.value]
+    )
     if (opening !== openRequest) {
       await window.analysis.closeBinary(opened.sessionId).catch(() => {})
       return
@@ -223,11 +234,15 @@ async function open(path?: string): Promise<void> {
     ].slice(0, 8)
     localStorage.setItem('binary-studio-recent', JSON.stringify(recentFiles.value))
     status.value = 'Analyzing'
-    await window.analysis.analyzeBinary(sessionId.value, analysisMode.value)
+    await window.analysis.analyzeBinary(opened.sessionId, analysisMode.value)
+    if (opening !== openRequest || sessionId.value !== opened.sessionId) return
     analysisRevision.value++
-    functions.value = await window.analysis.getFunctions(sessionId.value)
+    const openedFunctions = await window.analysis.getFunctions(opened.sessionId)
+    if (opening !== openRequest || sessionId.value !== opened.sessionId) return
+    functions.value = openedFunctions
     status.value = 'Ready'
     if (functions.value[0]) await selectFunction(functions.value[0])
+    if (opening !== openRequest || sessionId.value !== opened.sessionId) return
     overviewLoading.value = true
     const overviewSession = sessionId.value
     void window.analysis
@@ -245,13 +260,17 @@ async function open(path?: string): Promise<void> {
         if (sessionId.value === overviewSession) overviewLoading.value = false
       })
   } catch (cause) {
+    if (opening !== openRequest) return
     const message = String(cause)
     if (sessionId.value) await closeFile().catch(() => {})
     error.value = message
     status.value = 'Error'
-  } finally {
     busy.value = false
-    drainPendingEngine()
+  } finally {
+    if (opening === openRequest) {
+      busy.value = false
+      drainPendingEngine()
+    }
   }
 }
 function openDroppedFile(event: DragEvent): void {
@@ -363,12 +382,16 @@ async function navigate(address: string, record = true): Promise<void> {
 }
 async function closeFile(): Promise<void> {
   pendingEngine = null
+  busy.value = false
   openRequest++
   request++
   graphRequest++
   callGraphRequest++
   graphFor = ''
   callGraphFor = ''
+  await compareWorkspace.value?.close()
+  compareOpen.value = false
+  compareMounted.value = false
   await Promise.allSettled(
     [...engineSessions.values()].map((value) => window.analysis.closeBinary(value.sessionId))
   )
@@ -397,20 +420,34 @@ function navigateHistory(direction: 'back' | 'forward'): void {
   if (address) void navigate(address, false)
 }
 async function analyze(mode: 'fast' | 'full' = analysisMode.value): Promise<void> {
-  if (!sessionId.value) return
+  if (!sessionId.value || busy.value) return
+  const activeSession = sessionId.value,
+    activeRequest = openRequest
+  const valid = (): boolean => sessionId.value === activeSession && activeRequest === openRequest
   analysisMode.value = mode
+  analysisModes.value[engineId.value] = engineId.value === 'ghidra' ? 'full' : mode
+  localStorage.setItem(`binary-studio-mode:${engineId.value}`, analysisModes.value[engineId.value])
   localStorage.setItem('binary-studio-analysis-mode', mode)
   busy.value = true
   status.value = 'Analyzing'
   try {
-    await window.analysis.analyzeBinary(sessionId.value, mode)
+    await window.analysis.analyzeBinary(activeSession, mode)
+    if (!valid()) return
+    const updatedFunctions = await window.analysis.getFunctions(activeSession)
+    if (!valid()) return
     analysisRevision.value++
-    functions.value = await window.analysis.getFunctions(sessionId.value)
+    functions.value = updatedFunctions
     graph.value = null
     callGraph.value = null
     graphFor = ''
     callGraphFor = ''
-    if (selected.value) await selectFunction(selected.value)
+    if (selected.value)
+      await selectFunction(
+        functions.value.find((fn) => fn.address === selected.value?.address) ??
+          functions.value[0] ??
+          selected.value
+      )
+    if (!valid()) return
     overviewLoading.value = true
     overviewError.value = ''
     const overviewSession = sessionId.value
@@ -427,14 +464,18 @@ async function analyze(mode: 'fast' | 'full' = analysisMode.value): Promise<void
       })
     status.value = 'Ready'
   } catch (cause) {
-    error.value = String(cause)
+    if (valid()) error.value = String(cause)
   } finally {
-    busy.value = false
-    drainPendingEngine()
+    if (valid()) {
+      busy.value = false
+      drainPendingEngine()
+    }
   }
 }
 function setAnalysisMode(mode: 'fast' | 'full'): void {
   analysisMode.value = mode
+  analysisModes.value[engineId.value] = engineId.value === 'ghidra' ? 'full' : mode
+  localStorage.setItem(`binary-studio-mode:${engineId.value}`, analysisModes.value[engineId.value])
   localStorage.setItem('binary-studio-analysis-mode', mode)
 }
 async function stopAnalysis(): Promise<void> {
@@ -456,6 +497,7 @@ function goTo(): void {
 }
 function handleAppCommand(command: string): void {
   if (command === 'engine-settings') engineSettingsOpen.value = true
+  else if (command === 'compare-engines') openCompare()
   else if (command === 'open') void open()
   else if (command === 'close') void closeFile()
   else if (command === 'analyze') void analyze()
@@ -474,7 +516,8 @@ function handleAppCommand(command: string): void {
 }
 function runPaletteCommand(command: string): void {
   commandPaletteOpen.value = false
-  if (command === 'open-binary') void open()
+  if (command === 'compare-engines') openCompare()
+  else if (command === 'open-binary') void open()
   else if (command === 'close-binary') void closeFile()
   else if (command === 'analyze-full') void analyze('full')
   else if (command === 'analyze-fast') void analyze('fast')
@@ -524,6 +567,7 @@ function onKey(event: KeyboardEvent): void {
     commandPaletteOpen.value = true
     return
   }
+  if (compareOpen.value) return
   if (event.key.toLowerCase() === 'g') {
     event.preventDefault()
     goTo()
@@ -587,7 +631,7 @@ onUnmounted(() => {
       <div class="welcome-symbol">⬡</div>
       <div class="eyebrow">BINARY ANALYSIS WORKSPACE</div>
       <h1>Understand what<br /><span>the machine sees.</span></h1>
-      <p>Static analysis for native binaries, powered by Rizin.</p>
+      <p>Static analysis with Rizin, radare2 and Ghidra.</p>
       <button class="primary" :disabled="busy" @click="open()">
         {{ busy ? 'Opening…' : 'Open a binary' }} <kbd>⌘ O</kbd>
       </button>
@@ -604,8 +648,10 @@ onUnmounted(() => {
     </div>
   </div>
   <Workbench
-    v-else
+    v-if="info"
+    v-show="!compareOpen"
     :key="sessionId"
+    :active="!compareOpen"
     :engines="engines"
     :engine-id="engineId"
     :api="analysis"
@@ -630,6 +676,7 @@ onUnmounted(() => {
     :logs="logs"
     :engine="engine"
     :error="error"
+    @compare="openCompare"
     @engine-change="switchEngine"
     @engine-settings="engineSettingsOpen = true"
     @select="selectFunction"
@@ -644,6 +691,17 @@ onUnmounted(() => {
     @graph-request="loadGraph"
     @call-graph-request="loadCallGraph"
     @command-palette="commandPaletteOpen = true"
+  />
+  <CompareWorkspace
+    v-if="info && compareMounted"
+    v-show="compareOpen"
+    ref="compareWorkspace"
+    :api="analysis"
+    :source-session-id="sessionId"
+    :engines="engines"
+    :active="compareOpen"
+    @back="compareOpen = false"
+    @close="comparisonClosed"
   />
   <CommandPalette
     :open="commandPaletteOpen"

@@ -8,7 +8,6 @@ import type {
 } from '../../../shared/engines.ts'
 export type EngineOperations = Pick<
   AnalysisApi,
-  | 'openBinary'
   | 'closeBinary'
   | 'analyzeBinary'
   | 'cancelAnalysis'
@@ -32,6 +31,11 @@ export type EngineOperations = Pick<
   | 'decompileFunction'
 >
 export interface BinaryAnalysisEngine extends EngineOperations {
+  openBinary(
+    path?: string,
+    onCreated?: (sessionId: string) => void
+  ): ReturnType<AnalysisApi['openBinary']>
+  invalidateFunction?(id: string, address: string): void
   getProvenance?(id: string): Promise<AnalysisProvenance>
   configure(config: EngineConfiguration): void
   readonly engineId: EngineId

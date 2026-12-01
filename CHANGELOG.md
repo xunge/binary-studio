@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.2 — 2026-12-01
+
+- Added an independent Dockview/Pinia Compare workspace for actual Rizin, radare2 and full Ghidra sessions, with bounded global scheduling, lease-safe reuse, per-engine cancel/retry, logs and source metadata.
+- Fixed binary identity at import, cached streaming hashes, detected changed source files, snapshotted configuration/mode/revision and preserved unknown measurements.
+- Added unique file-offset function matching, descriptive intersection/union/Jaccard statistics, non-contiguous range evidence, boundary/ambiguity filters and virtualized comparison tables.
+- Added file-byte-aligned assembly comparisons, original C panels/tabs/Monaco Diff, real CFG range/edge/split comparisons and exact mapped navigation.
+- Added independent ESIL and Instruction/High P-code viewers in both workspaces; unsupported Rizin IL remains explicit.
+- Added Main-dialog JSON/JSONL/CSV dataset exports with streamed private temporary files, source rechecks, progress/cancellation, per-field failure states and conservative differences filtering.
+- Made ordinary engine switching commit prepared state atomically, preserved per-engine modes, reconciled late-ready candidates and guarded stale comparison polls/results.
+- Made pending imports cancellable before metadata returns, retained unrelated workbench leases, and verified actual importing Ghidra PID/project cleanup.
+- Generated true linked x86-64/AArch64 ELF and x86-64 PE alongside existing objects/Mach-O samples; corrected PE Section-backed mappings when program-header output is empty.
+- Added real three-engine comparisons/exports and Electron GUI acceptance, plus a reproducible 13.75 MB executable benchmark with actual timings/RSS and retained raw evidence. Full details and limits are in docs/TEST_REPORT.md.
+
+
 ## 0.3.1 — 2026-12-01
 
 - Integrated full Ghidra 12.2 through analyzeHeadless and a packaged Java Script, independently of rz-ghidra/r2ghidra.

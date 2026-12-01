@@ -1,5 +1,19 @@
 # Development guide
 
+## V0.3.2 development
+
+The existing three backends are retained. New code is separated into `src/main/analysis/{BinaryIdentity,MultiEngineAnalysis,ComparisonExport}.ts`, `src/shared/{comparison,comparison-api,comparison-export}.ts`, the independent `views/compare` workspace and the Pinia comparison store. `IntermediateRepresentationView.vue` and `lib/ir-format.ts` provide the same real IR UI in the ordinary and comparison workspaces. `prepare-engine-switch.ts` prepares navigation data without mutating the ordinary workbench.
+
+Use `./scripts/generate-cross-samples.sh` with actual Clang, `ld.lld` and `lld-link` (overrides `LD_LLD` and `LLD_LINK`). It retains both ELF relocatable objects and adds two linked ELF executables and x86-64 PE. Generated binaries stay under ignored `tests/samples/generated` and are never executed by the tests. A missing compiler/linker target fails explicitly. On PE, empty `iSSj` falls back to real `iSj` section mappings labelled `section-mapping`.
+
+Run the six verification commands below. The existing Node test runner is retained. Unit fixtures are explicitly synthetic and used only for state/algorithm tests; integration/Electron tests use installed engines and actual generated binaries. The Electron harness supplies only OS picker destinations and observes real Main handlers/PIDs. Its injected getFunctions exception tests state rollback without replacing engine output. `scripts/check-comparison-window.mts` drives the actual Compare workspace. Additional real tests cancel Ghidra while its loading/import PID is alive.
+
+For performance, run `scripts/benchmark-large.mts` against a required absolute regular-file path of at least 10 MiB; see [ENGINE_PERFORMANCE.md](ENGINE_PERFORMANCE.md). Small samples are rejected as performance substitutes. The raw local 13.75 MB observation is retained in `docs/benchmarks/2026-12-01-xgettext.json`.
+
+Renderer IPC payloads must be plain cloneable objects: Vue reactive selections are copied before invoking Preload, and structured view exports are serialized to plain JSON. New handlers enforce top-level trusted-window/session/job ownership, bounded parameters and Main-chosen file destinations. No target execution, shell concatenation or unrestricted Rizin command interface exists.
+
+See [MULTI_ENGINE_ARCHITECTURE.md](MULTI_ENGINE_ARCHITECTURE.md), [ENGINE_COMPARISON.md](ENGINE_COMPARISON.md) and [IR_VIEWER.md](IR_VIEWER.md) for cache bounds, lease/cancellation behavior and interpretation rules. The following older sections retain their version-specific history.
+
 ## Architecture
 
 Electron Main owns one persistent, serialized Rizin process and read-only file handle per session. `NulFrameDecoder` handles the startup frame and arbitrary output chunk boundaries. `rizinJson.ts` preserves large JSON integer tokens. Main validates typed IPC arguments, verifies that each sender is a trusted application window, scopes sessions to their owner window, and releases the window's sessions on close. Preload exposes only typed analysis methods. External links are limited to HTTPS. Vue Renderer uses Pinia navigation state, Dockview Vue panels, a searchable keyboard command palette, TanStack virtualized lists, Vue Flow CFG and function call graphs, and ELK layered layout in a Web Worker. `BinaryOverview.vue` and `MemoryMapView.vue` are independent views over engine-derived data. `analysis-data.ts` holds tested block assignment, call graph indexing/cache, address mapping, CFG edge extraction, and decompiler annotation mapping. Per-binary user annotations are stored in Renderer local storage and do not alter the target or Rizin analysis database. Monaco displays read-only C output from `pdgj` and loads its editor Worker through Vite's `?worker` mechanism.
@@ -56,7 +70,7 @@ The Main process now registers Rizin and optional radare2 through `EngineRegistr
 
 Settings use Electron userData and an atomic file replacement. External execution always uses fixed argument arrays; no shell commands are exposed to Renderer. Engines remain user-installed. Detection checks engine identity, optional plugin commands and a real framed Pipe `ij` query with a five-second timeout. Existing session plugin availability is retained separately from newly detected engines.
 
-See [MULTI_ENGINE_ARCHITECTURE.md](MULTI_ENGINE_ARCHITECTURE.md) for lifecycle and isolation details and [ENGINE_INSTALLATION.md](ENGINE_INSTALLATION.md) for detection paths and optional-engine limitations. Linear disassembly/IR currently exist as backend providers rather than new UI viewers. The stage-one radare2 adapters have not been validated against an installed radare2 release on this host.
+See [MULTI_ENGINE_ARCHITECTURE.md](MULTI_ENGINE_ARCHITECTURE.md) for lifecycle and isolation details and [ENGINE_INSTALLATION.md](ENGINE_INSTALLATION.md) for detection paths and optional-engine limitations. Linear disassembly/IR was a backend provider at that stage; V0.3.2 adds the independent viewer. The stage-one radare2 adapters have not been validated against an installed radare2 release on this host.
 
 
 ## V0.3.1 full Ghidra

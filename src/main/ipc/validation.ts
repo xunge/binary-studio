@@ -39,6 +39,8 @@ const addressChannels = new Set<AnalysisChannel>([
 ])
 export function validateAnalysisRequest(channel: AnalysisChannel, args: unknown[]): void {
   if (channel === 'openBinary') {
+    if (args[2] !== undefined && args[2] !== 'fast' && args[2] !== 'full')
+      throw new Error('Invalid analysis mode')
     if (args[1] !== undefined && !isEngineId(args[1])) throw new Error('Invalid engine ID')
     if (
       args[0] !== undefined &&

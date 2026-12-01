@@ -19,6 +19,7 @@ import DisassemblyView from '../views/DisassemblyView.vue'
 import GraphView from '../views/GraphView.vue'
 import FunctionCallGraphView from '../views/FunctionCallGraphView.vue'
 import HexView from '../views/HexView.vue'
+import IntermediateRepresentationView from '../views/IntermediateRepresentationView.vue'
 import DecompilerView from '../views/DecompilerView.vue'
 import BinaryOverviewView from '../views/BinaryOverview.vue'
 import MemoryMapView from '../views/MemoryMapView.vue'
@@ -32,6 +33,7 @@ import {
   type ProjectAnnotations
 } from '../lib/project-annotations'
 const props = defineProps<{
+  active?: boolean
   engines?: EngineInfo[]
   engineId?: EngineId
   api: AnalysisApi
@@ -58,6 +60,7 @@ const props = defineProps<{
   error: string
 }>()
 const emit = defineEmits<{
+  compare: []
   engineChange: [id: EngineId]
   engineSettings: []
   select: [fn: BinaryFunction]
@@ -303,6 +306,7 @@ function openSelectedView(id: string): void {
     return
   }
   const titles: Record<string, string> = {
+    ir: 'IR Viewer',
     overview: 'Overview',
     memorymap: 'Memory Map',
     graph: 'Graph View',
@@ -498,6 +502,16 @@ function addDefaultPanels(api: DockviewApi): void {
   api.getPanel('functions')?.api.setSize({ width: 275 })
   api.getPanel('disassembly')?.api.setActive()
 }
+async function saveIR(data: unknown): Promise<void> {
+  try {
+    await props.api.saveAnalysisData(
+      JSON.parse(JSON.stringify({ sessionId: props.sessionId, data })),
+      'json'
+    )
+  } catch (cause) {
+    alert(String(cause))
+  }
+}
 function resetLayout(): void {
   localStorage.removeItem('binary-studio-layout')
   dockApi.value?.clear()
@@ -583,6 +597,7 @@ function resetLayout(): void {
           <option value="graph">Graph</option>
           <option value="callgraph">Function Calls</option>
           <option value="hex">Hex</option>
+          <option value="ir">IR Viewer</option>
           <option value="decompiler">Decompiler</option>
           <option value="xrefs">Xrefs</option>
           <option value="output">Output</option>
@@ -590,6 +605,7 @@ function resetLayout(): void {
         <button title="Restore the default workspace layout" @click="resetLayout">
           Reset layout
         </button>
+        <button :disabled="busy" @click="emit('compare')">Compare Engines</button>
         <button title="Open command palette (⌘⇧P)" @click="emit('commandPalette')">Commands</button>
       </div>
       <div class="toolbar-spacer" />
@@ -778,9 +794,22 @@ function resetLayout(): void {
             :analysis-revision="analysisRevision"
             :display-name="displayFunctionName(selected)"
             :function-comment="selected ? annotations.functions[selected.address]?.comment : ''"
-            :enabled="activePanelId === 'decompiler'"
+            :enabled="active !== false && activePanelId === 'decompiler'"
             @navigate="emit('navigate', $event)"
         /></template>
+        <template #panel-ir>
+          <IntermediateRepresentationView
+            :api="api"
+            :session-id="sessionId"
+            :fn="selected"
+            :engine-id="engineId"
+            :current-address="navigation.currentAddress"
+            :analysis-revision="analysisRevision"
+            :enabled="active !== false && activePanelId === 'ir'"
+            @navigate="emit('navigate', $event)"
+            @export="saveIR"
+          />
+        </template>
         <template #panel-xrefs
           ><div ref="xrefViewport" class="output-panel">
             <div v-if="xrefsLoading">Loading cross references…</div>

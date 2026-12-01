@@ -5,6 +5,10 @@ import icon from '../../resources/icon.png?asset'
 import { rizinEngine } from './engines/RizinEngine'
 import { GhidraEngine } from './engines/ghidra/GhidraEngine'
 import { Radare2Engine } from './engines/radare2/Radare2Engine'
+import { csvCell } from '../shared/comparison-export'
+import { ComparisonExport } from './analysis/ComparisonExport'
+import { MultiEngineAnalysis } from './analysis/MultiEngineAnalysis'
+import { z } from 'zod'
 import { EngineManager } from './engines/core/EngineManager'
 import { readFile, writeFile, rename } from 'node:fs/promises'
 import { validateAnalysisRequest, type AnalysisChannel } from './ipc/validation'
@@ -13,6 +17,10 @@ const engineManager = new EngineManager()
 engineManager.register(rizinEngine)
 engineManager.register(new Radare2Engine())
 engineManager.register(new GhidraEngine())
+const comparisons = new MultiEngineAnalysis(engineManager, (owner, id) =>
+  ownSession(Number(owner), id)
+)
+const comparisonExports = new ComparisonExport(comparisons, engineManager)
 const channels = [
   'getIntermediateRepresentation',
   'getAnalysisProvenance',
@@ -46,6 +54,7 @@ function isTrustedRenderer(event: IpcMainInvokeEvent): boolean {
   const window = BrowserWindow.getAllWindows().find(
     (candidate) => candidate.webContents === event.sender
   )
+  if (event.senderFrame !== event.sender.mainFrame) return false
   const frameUrl = event.senderFrame?.url
   if (!window || !frameUrl) return false
   try {
@@ -70,6 +79,9 @@ function forgetSession(contentsId: number, sessionId: string): void {
   if (!sessions?.size) ownedSessions.delete(contentsId)
 }
 function releaseWindowSessions(contentsId: number): void {
+  void engineManager.cancelPending(String(contentsId), 'workbench')
+  comparisonExports.cancelWindow(String(contentsId))
+  void comparisons.closeWindow(String(contentsId))
   const sessions = ownedSessions.get(contentsId)
   ownedSessions.delete(contentsId)
   if (sessions) {
@@ -107,6 +119,104 @@ function createWindow(): void {
   else win.loadFile(join(__dirname, '../renderer/index.html'))
 }
 app.whenReady().then(async () => {
+  const uuid = z.string().uuid(),
+    engineId = z.enum(['rizin', 'radare2', 'ghidra'])
+  const owns = (contents: number, session: string): void => {
+    if (!ownedSessions.get(contents)?.has(session))
+      throw new Error('Analysis session does not belong to this window')
+  }
+  for (const channel of [
+    'createComparison',
+    'getComparison',
+    'cancelComparisonTask',
+    'retryComparisonTask',
+    'closeComparison',
+    'queryComparison',
+    'exportComparison',
+    'getComparisonExport',
+    'cancelComparisonExport',
+    'saveAnalysisData'
+  ] as const)
+    ipcMain.handle(`analysis:${channel}`, async (event, ...args: unknown[]) => {
+      if (!isTrustedRenderer(event)) throw new Error('Untrusted IPC sender')
+      const owner = String(event.sender.id)
+      if (channel === 'saveAnalysisData') {
+        const format = z.enum(['json', 'jsonl', 'csv']).parse(args[1])
+        const text =
+          format === 'jsonl'
+            ? JSON.stringify(args[0]) + '\n'
+            : format === 'csv'
+              ? 'data\n' + csvCell(args[0]) + '\n'
+              : JSON.stringify(args[0], null, 2)
+        if (Buffer.byteLength(text) > 32 * 1024 * 1024)
+          throw new Error('Analysis export exceeds 32 MiB')
+        if (args[0] && typeof args[0] === 'object' && 'sessionId' in args[0]) {
+          const id = uuid.parse(args[0].sessionId)
+          owns(event.sender.id, id)
+          await engineManager.verifySession(id)
+        }
+        const picked = await dialog.showSaveDialog({
+          defaultPath: `binary-studio-analysis.${format}`,
+          filters: [{ name: format.toUpperCase(), extensions: [format] }]
+        })
+        if (picked.canceled || !picked.filePath) return null
+        await writeFile(picked.filePath, text, { mode: 0o600 })
+        return picked.filePath
+      }
+      const id = uuid.parse(args[0])
+      if (channel === 'createComparison') {
+        owns(event.sender.id, id)
+        return comparisons.create(
+          owner,
+          id,
+          z.array(engineId).min(1).max(3).parse(args[1]),
+          z.number().int().min(1).max(2).default(2).parse(args[2])
+        )
+      }
+      if (channel === 'getComparison')
+        return comparisons.get(owner, id, z.number().int().min(-1).optional().parse(args[1]))
+      if (channel === 'closeComparison') return comparisons.close(owner, id)
+      if (channel === 'cancelComparisonTask')
+        return comparisons.cancel(owner, id, engineId.parse(args[1]))
+      if (channel === 'retryComparisonTask')
+        return comparisons.retry(owner, id, engineId.parse(args[1]))
+      if (channel === 'queryComparison')
+        return comparisons.query(
+          owner,
+          id,
+          engineId.parse(args[1]),
+          z
+            .string()
+            .regex(/^0x[\da-f]{1,16}$/i)
+            .parse(args[2]),
+          z
+            .array(z.enum(['instructions', 'graph', 'decompile', 'ir']))
+            .min(1)
+            .max(4)
+            .optional()
+            .parse(args[3]),
+          z.boolean().optional().parse(args[4])
+        )
+      if (channel === 'getComparisonExport')
+        return comparisonExports.get(owner, id, uuid.parse(args[1]))
+      if (channel === 'cancelComparisonExport')
+        return comparisonExports.cancel(owner, id, uuid.parse(args[1]))
+      const request = z
+        .object({
+          format: z.enum(['json', 'jsonl', 'csv']),
+          scope: z.enum(['queried', 'all']),
+          differencesOnly: z.boolean().optional()
+        })
+        .strict()
+        .parse(args[1])
+      comparisons.get(owner, id)
+      const picked = await dialog.showSaveDialog({
+        defaultPath: `binary-studio-comparison.${request.format}`,
+        filters: [{ name: request.format.toUpperCase(), extensions: [request.format] }]
+      })
+      if (picked.canceled || !picked.filePath) return null
+      return comparisonExports.start(owner, id, picked.filePath, request)
+    })
   const settingsPath = join(app.getPath('userData'), 'analysis-engines.json')
   try {
     engineManager.configure(JSON.parse(await readFile(settingsPath, 'utf8')))
@@ -174,6 +284,7 @@ app.whenReady().then(async () => {
         { label: 'Disassembly', click: sendCommand('view:disassembly') },
         { label: 'Control Flow Graph', click: sendCommand('view:graph') },
         { label: 'Function Call Graph', click: sendCommand('view:callgraph') },
+        { label: 'IR Viewer', click: sendCommand('view:ir') },
         { label: 'Decompiler', click: sendCommand('view:decompiler') },
         { label: 'Hex View', click: sendCommand('view:hex') },
         { label: 'Xrefs', click: sendCommand('view:xrefs') },
@@ -193,6 +304,7 @@ app.whenReady().then(async () => {
     {
       label: 'Analysis',
       submenu: [
+        { label: 'Compare Engines', click: sendCommand('compare-engines') },
         { label: 'Analyze', accelerator: 'F6', click: sendCommand('analyze') },
         { label: 'Stop Analysis', accelerator: 'Escape', click: sendCommand('stop') },
         { label: 'Bookmark Address', accelerator: 'CmdOrCtrl+D', click: sendCommand('bookmark') }
@@ -214,6 +326,7 @@ app.whenReady().then(async () => {
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
   engineManager.setLogger((sessionId, message) => {
+    comparisons.appendLog(sessionId, message)
     const owner = sessionOwners.get(sessionId)
     const window =
       owner === undefined
@@ -241,7 +354,14 @@ app.whenReady().then(async () => {
       if (c === 'openBinary' && args[0] === undefined) {
         const result = await dialog.showOpenDialog({ properties: ['openFile'] })
         if (result.canceled || !result.filePaths[0]) throw new Error('File selection cancelled')
-        const opened = await engineManager.openBinary(result.filePaths[0], args[1])
+        const opened = await engineManager.openBinary(
+          result.filePaths[0],
+          args[1],
+          String(event.sender.id),
+          'workbench',
+          args[2],
+          () => event.sender.isDestroyed()
+        )
         if (event.sender.isDestroyed()) {
           await engineManager.closeBinary(opened.sessionId)
           throw new Error('The window closed while the binary was opening')
@@ -249,16 +369,30 @@ app.whenReady().then(async () => {
         ownSession(event.sender.id, opened.sessionId)
         return opened
       }
+      if (!['closeBinary', 'cancelAnalysis', 'openBinary', 'checkEngine'].includes(c))
+        await engineManager.verifySession(String(args[0]))
       let result: unknown
       try {
         if (c === 'getAnalysisProvenance') result = await engineManager.getProvenance(args[0])
-        else if (c === 'openBinary') result = await engineManager.openBinary(args[0], args[1])
+        else if (c === 'openBinary')
+          result = await engineManager.openBinary(
+            args[0],
+            args[1],
+            String(event.sender.id),
+            'workbench',
+            args[2],
+            () => event.sender.isDestroyed()
+          )
         else if (c === 'analyzeBinary') result = await engineManager.analyzeBinary(args[0], args[1])
         else if (c === 'closeBinary' || c === 'cancelAnalysis')
-          result = await engineManager.closeBinary(args[0])
+          result = await engineManager.releaseBinary(args[0])
         else result = await Reflect.apply(handler, backend, args)
       } finally {
-        if ((c === 'closeBinary' || c === 'cancelAnalysis') && typeof args[0] === 'string')
+        if (
+          (c === 'closeBinary' || c === 'cancelAnalysis') &&
+          typeof args[0] === 'string' &&
+          !engineManager.leaseCount(args[0])
+        )
           forgetSession(event.sender.id, args[0])
       }
       if (
@@ -274,6 +408,8 @@ app.whenReady().then(async () => {
         }
         ownSession(event.sender.id, result.sessionId)
       }
+      if (!['closeBinary', 'cancelAnalysis', 'openBinary', 'checkEngine'].includes(c))
+        await engineManager.verifySession(String(args[0]))
       return result
     })
   createWindow()

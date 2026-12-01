@@ -1,7 +1,7 @@
 {
   "name": "binary-studio",
-  "version": "0.3.1",
-  "description": "Cross-platform static binary analysis workspace powered by Rizin",
+  "version": "0.3.2",
+  "description": "Cross-platform static binary analysis and comparison workspace powered by Rizin, radare2 and Ghidra",
   "main": "./out/main/index.js",
   "author": "Binary Studio",
   "scripts": {

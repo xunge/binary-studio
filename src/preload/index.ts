@@ -1,6 +1,16 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { AnalysisApi } from '../shared/types'
 const methods = [
+  'createComparison',
+  'getComparison',
+  'cancelComparisonTask',
+  'retryComparisonTask',
+  'closeComparison',
+  'queryComparison',
+  'exportComparison',
+  'getComparisonExport',
+  'cancelComparisonExport',
+  'saveAnalysisData',
   'getIntermediateRepresentation',
   'getAnalysisProvenance',
   'checkEngine',

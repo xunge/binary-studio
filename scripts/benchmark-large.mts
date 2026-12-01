@@ -1,0 +1,564 @@
+import { fork, execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { stat, realpath } from 'node:fs/promises'
+import { isAbsolute, basename } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { cpus, platform, release, totalmem, arch } from 'node:os'
+import { EngineManager } from '../src/main/engines/core/EngineManager.ts'
+import { RizinEngine } from '../src/main/engines/RizinEngine.ts'
+import { Radare2Engine } from '../src/main/engines/radare2/Radare2Engine.ts'
+import { GhidraEngine } from '../src/main/engines/ghidra/GhidraEngine.ts'
+import { defaultEngineSettings, type EngineId } from '../src/shared/engines.ts'
+
+const engines: EngineId[] = ['rizin', 'radare2', 'ghidra']
+const run = promisify(execFile)
+const inputPath = process.env.BINARY_STUDIO_BENCHMARK_PATH
+function integer(name: string, fallback: number, min: number, max: number): number {
+  const value = process.env[name] === undefined ? fallback : Number(process.env[name])
+  if (!Number.isSafeInteger(value) || value < min || value > max)
+    throw new Error(`${name} must be an integer from ${min} to ${max}`)
+  return value
+}
+const analysisTimeoutMs = integer('ANALYSIS_TIMEOUT_MS', 60000, 1000, 1800000)
+const queryTimeoutMs = integer('QUERY_TIMEOUT_MS', 20000, 1000, 1800000)
+const functionLimit = integer('FUNCTION_QUERY_LIMIT', 3, 2, 3)
+const sampleIntervalMs = 500
+const mode = 'full' as const
+type Measurement = {
+  status: 'success' | 'failed' | 'timed_out' | 'cancelled' | 'skipped'
+  elapsedMs: number | null
+  value: unknown
+  error: string | null
+}
+const skipped = (): Measurement => ({
+  status: 'skipped',
+  elapsedMs: null,
+  value: null,
+  error: null
+})
+class DeadlineError extends Error {}
+
+async function worker(engineId: EngineId): Promise<void> {
+  const manager = new EngineManager()
+  manager.register(new RizinEngine())
+  manager.register(new Radare2Engine())
+  manager.register(new GhidraEngine())
+  const settings = defaultEngineSettings()
+  for (const id of engines) {
+    settings.engines[id].enabled = true
+    settings.engines[id].timeoutMs = analysisTimeoutMs
+    settings.engines[id].analysisTimeoutMs = analysisTimeoutMs
+    settings.engines[id].startupTimeoutMs = analysisTimeoutMs
+    settings.engines[id].queryTimeoutMs = queryTimeoutMs
+    settings.engines[id].decompileTimeoutMs = queryTimeoutMs
+    settings.engines[id].maxConcurrentTasks = 1
+  }
+  manager.configure(settings)
+  let session: string | null = null
+  let cancelled = false
+  let stopRun = false
+  const cancel = (): void => {
+    cancelled = true
+    stopRun = true
+    void manager.closeAll().catch(() => {})
+  }
+  process.on('SIGTERM', cancel)
+  process.on('SIGINT', cancel)
+  process.on('message', (message) => {
+    if (message === 'cancel') cancel()
+  })
+  manager.setLogger((_session, message) => process.stderr.write(`[${engineId}] ${message}\n`))
+  const output = {
+    engineId,
+    mode,
+    version: null as string | null,
+    detected: null as unknown,
+    configuration: settings.engines[engineId],
+    detection: skipped(),
+    coldOpen: skipped(),
+    analysis: skipped(),
+    functionEnumeration: skipped(),
+    functionCount: null as number | null,
+    functionQueries: [] as unknown[],
+    repeatedFunctionQuery: null as unknown,
+    provenance: null as unknown,
+    provenanceError: null as string | null,
+    cleanup: skipped(),
+    cancelled: false,
+    status: 'failed'
+  }
+  async function measure<T>(
+    name: string,
+    timeout: number,
+    operation: () => Promise<T>,
+    summarize: (value: T) => unknown = (value) => value
+  ): Promise<{ metric: Measurement; data: T | null }> {
+    if (stopRun) return { metric: skipped(), data: null }
+    process.send?.({ phase: name })
+    const start = performance.now()
+    let timer: NodeJS.Timeout | undefined
+    try {
+      const data = await Promise.race([
+        operation(),
+        new Promise<never>((_resolve, reject) => {
+          timer = setTimeout(
+            () => reject(new DeadlineError(`${name} exceeded ${timeout} ms`)),
+            timeout
+          )
+        })
+      ])
+      return {
+        metric: {
+          status: 'success',
+          elapsedMs: performance.now() - start,
+          value: summarize(data),
+          error: null
+        },
+        data
+      }
+    } catch (cause) {
+      const timedOut = cause instanceof DeadlineError || /timeout|timed out/i.test(String(cause))
+      if (timedOut) {
+        stopRun = true
+        // A timed-out provider session must not receive additional queued queries.
+        if (session)
+          void manager
+            .backend(session)
+            .cancelAnalysis(session)
+            .catch(() => {})
+        else void manager.closeAll().catch(() => {})
+      }
+      return {
+        metric: {
+          status: cancelled ? 'cancelled' : timedOut ? 'timed_out' : 'failed',
+          elapsedMs: performance.now() - start,
+          value: null,
+          error: String(cause)
+        },
+        data: null
+      }
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  async function provenance(): Promise<unknown> {
+    if (!session || stopRun) return null
+    try {
+      return await manager.getProvenance(session)
+    } catch (cause) {
+      output.provenanceError = String(cause)
+      return null
+    }
+  }
+  async function functionQuery(address: string, name: string): Promise<unknown> {
+    const before = await provenance()
+    const backend = manager.backend(session!)
+    const request = await measure(name, queryTimeoutMs, async () => {
+      const operations = {
+        disassembly: () => backend.getDisassembly(session!, address),
+        cfg: () => backend.getControlFlowGraph(session!, address),
+        decompile: () => backend.decompileFunction(session!, address),
+        ir: () => backend.getIntermediateRepresentation(session!, address)
+      }
+      return Object.fromEntries(
+        await Promise.all(
+          Object.entries(operations).map(async ([operation, execute]) => {
+            const start = performance.now()
+            try {
+              const value = await execute()
+              const summary = Array.isArray(value)
+                ? { rows: value.length }
+                : 'blocks' in value
+                  ? { blocks: value.blocks.length, edges: value.edges.length }
+                  : 'code' in value
+                    ? { characters: value.code.length }
+                    : {
+                        language: value.language,
+                        instructions: value.instructions.length,
+                        instructionPcode: value.pcode?.length ?? null,
+                        highPcode: value.high?.length ?? null,
+                        highError: value.highError ?? null
+                      }
+              return [
+                operation,
+                {
+                  status: 'success',
+                  elapsedMs: performance.now() - start,
+                  value: summary,
+                  error: null
+                }
+              ]
+            } catch (cause) {
+              return [
+                operation,
+                {
+                  status: 'failed',
+                  elapsedMs: performance.now() - start,
+                  value: null,
+                  error: String(cause)
+                }
+              ]
+            }
+          })
+        )
+      )
+    })
+    return {
+      address,
+      ...request.metric,
+      provenanceBefore: before,
+      provenanceAfter: await provenance(),
+      cacheInterpretation:
+        engineId === 'ghidra'
+          ? 'Inspect actual cacheHits counter delta; first distinct function is not previously queried by this harness'
+          : 'Provider response; no cache assumption'
+    }
+  }
+  try {
+    const detected = await measure('detection', analysisTimeoutMs, () =>
+      manager.registry.get(engineId).detect()
+    )
+    output.detection = detected.metric
+    output.detected = detected.data
+    output.version = detected.data?.version ?? null
+    if (!detected.data?.available) return
+    const opened = await measure(
+      'cold-open',
+      analysisTimeoutMs,
+      () => manager.openBinary(inputPath!, engineId, 'large-benchmark', 'benchmark', mode),
+      (value) => value.info
+    )
+    output.coldOpen = opened.metric
+    if (!opened.data) return
+    session = opened.data.sessionId
+    output.version = opened.data.info.engineVersion
+    output.analysis = (
+      await measure(
+        'analysis',
+        analysisTimeoutMs,
+        () => manager.analyzeBinary(session!, mode),
+        () => null
+      )
+    ).metric
+    if (output.analysis.status !== 'success') return
+    const functions = await measure(
+      'function-enumeration',
+      queryTimeoutMs,
+      () => manager.backend(session!).getFunctions(session!),
+      (value) => ({ count: value.length })
+    )
+    output.functionEnumeration = functions.metric
+    output.functionCount = functions.data?.length ?? null
+    if (!functions.data || stopRun) return
+    const seen = new Set<string>()
+    const candidates = functions.data.filter((fn) => {
+      const key = `${fn.addressSpace ?? ''}:${fn.address}`
+      if (fn.external || fn.thunk || seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    // Evenly spaced deterministic addresses, rather than repeatedly querying entry stubs.
+    const count = Math.min(functionLimit, candidates.length)
+    const selected = Array.from(
+      { length: count },
+      (_, index) => candidates[Math.floor((index * candidates.length) / count)]
+    )
+    for (const fn of selected) {
+      if (stopRun) break
+      output.functionQueries.push(
+        await functionQuery(fn.address, `distinct-function-${output.functionQueries.length + 1}`)
+      )
+    }
+    if (selected.length && !stopRun)
+      output.repeatedFunctionQuery = await functionQuery(
+        selected[0].address,
+        'same-function-repeat'
+      )
+    output.status = stopRun ? (cancelled ? 'cancelled' : 'timed_out') : 'completed'
+  } finally {
+    output.provenance = await provenance()
+    output.cancelled = cancelled
+    if (cancelled) output.status = 'cancelled'
+    else if (stopRun) output.status = 'timed_out'
+    stopRun = false
+    output.cleanup = (
+      await measure(
+        'cleanup',
+        10000,
+        () => manager.closeAll(),
+        () => null
+      )
+    ).metric
+    process.stdout.write(`${JSON.stringify(output)}\n`)
+    process.disconnect?.()
+  }
+}
+
+type PsRow = { pid: number; parent: number; rssKiB: number; command: string }
+type Memory = {
+  method: string
+  intervalMs: number
+  sampledPeakRssBytes: number | null
+  samples: number
+  observedPids: number[]
+  phasePeaksBytes: Record<string, number>
+  error: string | null
+}
+async function launch(engineId: EngineId): Promise<unknown> {
+  return new Promise((resolve) => {
+    const child = fork(fileURLToPath(import.meta.url), ['--engine-worker', engineId], {
+      execArgv: ['--experimental-strip-types', '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON'],
+      stdio: ['ignore', 'pipe', 'pipe', 'ipc']
+    })
+    let stdout = '',
+      phase = 'startup',
+      busy = false,
+      done = false
+    const memory: Memory = {
+      method:
+        'ps RSS sum of recognized engine/JVM child roots and descendants; excludes Node worker; sampled, not OS high-water mark',
+      intervalMs: sampleIntervalMs,
+      sampledPeakRssBytes: null,
+      samples: 0,
+      observedPids: [],
+      phasePeaksBytes: {},
+      error: null
+    }
+    const observed = new Set<number>()
+    async function sample(): Promise<void> {
+      if (busy || done || !child.pid || process.platform === 'win32') return
+      busy = true
+      try {
+        const { stdout: table } = await run('ps', ['-axo', 'pid=,ppid=,rss=,comm='], {
+          timeout: 2000,
+          maxBuffer: 8 * 1024 * 1024
+        })
+        const rows: PsRow[] = table.split('\n').flatMap((line) => {
+          const match = line.match(/^\s*(\d+)\s+(\d+)\s+(\d+)\s+(.+)$/)
+          return match
+            ? [
+                {
+                  pid: Number(match[1]),
+                  parent: Number(match[2]),
+                  rssKiB: Number(match[3]),
+                  command: match[4]
+                }
+              ]
+            : []
+        })
+        const tree = new Set([child.pid!])
+        for (let changed = true; changed;) {
+          changed = false
+          for (const row of rows)
+            if (tree.has(row.parent) && !tree.has(row.pid)) {
+              tree.add(row.pid)
+              changed = true
+            }
+        }
+        const attributed = new Set(
+          rows
+            .filter(
+              (row) =>
+                tree.has(row.pid) &&
+                /^(?:rizin|radare2|java|java\.exe|analyzeHeadless)$/.test(basename(row.command))
+            )
+            .map((row) => row.pid)
+        )
+        for (let changed = true; changed;) {
+          changed = false
+          for (const row of rows)
+            if (attributed.has(row.parent) && !attributed.has(row.pid)) {
+              attributed.add(row.pid)
+              changed = true
+            }
+        }
+        if (attributed.size) {
+          const rss = rows
+            .filter((row) => attributed.has(row.pid))
+            .reduce((sum, row) => sum + row.rssKiB * 1024, 0)
+          memory.sampledPeakRssBytes = Math.max(memory.sampledPeakRssBytes ?? 0, rss)
+          memory.phasePeaksBytes[phase] = Math.max(memory.phasePeaksBytes[phase] ?? 0, rss)
+          memory.samples++
+          for (const pid of attributed) observed.add(pid)
+        }
+      } catch (cause) {
+        memory.error = String(cause)
+      } finally {
+        busy = false
+      }
+    }
+    if (process.platform === 'win32') memory.error = 'Unknown: ps sampling unavailable on Windows'
+    const sampling = setInterval(() => {
+      void sample()
+    }, sampleIntervalMs)
+    child.on('message', (message) => {
+      if (message && typeof message === 'object' && 'phase' in message)
+        phase = String(message.phase)
+    })
+    child.stdout!.on('data', (data: Buffer) => {
+      stdout += data.toString()
+    })
+    child.stderr!.on('data', (data: Buffer) => {
+      process.stderr.write(data)
+    })
+    // Per-operation deadlines normally finish first; this catches failed provider cleanup.
+    const supervisorMs = analysisTimeoutMs * 3 + queryTimeoutMs * (functionLimit + 2) + 20000
+    let supervisorExpired = false
+    const supervisor = setTimeout(() => {
+      supervisorExpired = true
+      if (child.connected) child.send('cancel')
+    }, supervisorMs)
+    const killer = setTimeout(() => {
+      if (!done) void killCurrentTree()
+    }, supervisorMs + 15000)
+    async function killCurrentTree(): Promise<void> {
+      // Take a fresh ancestry snapshot; historical sampled PIDs may have been reused.
+      try {
+        const { stdout: table } = await run('ps', ['-axo', 'pid=,ppid='], { timeout: 2000 })
+        const rows = table.split('\n').flatMap((line) => {
+          const match = line.match(/^\s*(\d+)\s+(\d+)\s*$/)
+          return match ? [{ pid: Number(match[1]), parent: Number(match[2]) }] : []
+        })
+        const descendants = new Set<number>(child.pid ? [child.pid] : [])
+        for (let changed = true; changed;) {
+          changed = false
+          for (const row of rows)
+            if (descendants.has(row.parent) && !descendants.has(row.pid)) {
+              descendants.add(row.pid)
+              changed = true
+            }
+        }
+        for (const pid of [...descendants].reverse()) {
+          try {
+            process.kill(pid, 'SIGKILL')
+          } catch {
+            /* Already exited. */
+          }
+        }
+      } catch {
+        child.kill('SIGKILL')
+      }
+    }
+    const cancel = (): void => {
+      if (child.connected) child.send('cancel')
+    }
+    process.on('SIGINT', cancel)
+    process.on('SIGTERM', cancel)
+    function finish(code: number | null, signal: NodeJS.Signals | null, failure?: Error): void {
+      if (done) return
+      done = true
+      clearInterval(sampling)
+      clearTimeout(supervisor)
+      clearTimeout(killer)
+      process.off('SIGINT', cancel)
+      process.off('SIGTERM', cancel)
+      memory.observedPids = [...observed].sort((a, b) => a - b)
+      let result: unknown = null,
+        parseError: string | null = null
+      try {
+        result = JSON.parse(stdout.trim())
+      } catch (cause) {
+        parseError = String(cause)
+      }
+      resolve({
+        engineId,
+        result,
+        memory,
+        process: {
+          exitCode: code,
+          signal,
+          supervisorExpired,
+          error: failure ? String(failure) : parseError
+        }
+      })
+    }
+    child.once('error', (error) => finish(null, null, error))
+    child.once('close', (code, signal) => finish(code, signal))
+  })
+}
+
+async function main(): Promise<void> {
+  if (!inputPath || !isAbsolute(inputPath))
+    throw new Error('BINARY_STUDIO_BENCHMARK_PATH must be an absolute existing binary file path')
+  const resolvedPath = await realpath(inputPath)
+  const file = await stat(resolvedPath, { bigint: true })
+  if (!file.isFile() || file.size < 10n * 1024n * 1024n)
+    throw new Error(
+      'Large benchmark requires a regular file >=10 MiB; small generated fixtures are refused'
+    )
+  const startedAt = new Date().toISOString()
+  const results: unknown[] = new Array(engines.length)
+  let next = 0,
+    interrupted = false
+  const stop = (): void => {
+    interrupted = true
+  }
+  process.on('SIGINT', stop)
+  process.on('SIGTERM', stop)
+  await Promise.all(
+    Array.from({ length: 2 }, async () => {
+      while (next < engines.length && !interrupted) {
+        const index = next++
+        results[index] = await launch(engines[index])
+      }
+    })
+  )
+  for (let index = 0; index < engines.length; index++)
+    if (!results[index])
+      results[index] = { engineId: engines[index], status: 'cancelled', result: null, memory: null }
+  process.off('SIGINT', stop)
+  process.off('SIGTERM', stop)
+  process.stdout.write(
+    `${JSON.stringify(
+      {
+        schemaVersion: 1,
+        startedAt,
+        finishedAt: new Date().toISOString(),
+        cancelled: interrupted,
+        input: { path: resolvedPath, exactFileSizeBytes: file.size.toString() },
+        machine: {
+          os: platform(),
+          release: release(),
+          architecture: arch(),
+          cpu: cpus()[0]?.model ?? null,
+          logicalCpus: cpus().length,
+          totalMemoryBytes: totalmem(),
+          nodeVersion: process.version
+        },
+        methodology: {
+          mode,
+          concurrency: 2,
+          analysisTimeoutMs,
+          queryTimeoutMs,
+          distinctFunctionLimit: functionLimit,
+          rssSampleIntervalMs: sampleIntervalMs,
+          coldDefinition: 'Fresh engine/session/project; OS page cache is not flushed',
+          executesTarget: false,
+          uiLatencyMeasured: false,
+          notes: [
+            'Full static analysis; each query batch requests disassembly, CFG, decompile and IR. Unsupported operations stay failed.',
+            'No query for another function precedes distinct samples. Function metadata enumeration may be cached by providers.',
+            'RSS is null when no engine child can be recognized and attributed. Missed short-lived processes are not zero RSS.',
+            'No cache assumption for Rizin/radare2; Ghidra counters are retained in provenance; nested timings must not be added.'
+          ]
+        },
+        engines: results
+      },
+      null,
+      2
+    )}\n`
+  )
+  if (interrupted) process.exitCode = 130
+}
+
+const workerIndex = process.argv.indexOf('--engine-worker')
+if (workerIndex >= 0) {
+  const engineId = process.argv[workerIndex + 1] as EngineId
+  if (!engines.includes(engineId)) throw new Error('Invalid worker engine')
+  await worker(engineId)
+} else {
+  await main().catch((cause) => {
+    process.stderr.write(`${String(cause)}\n`)
+    process.exitCode = 1
+  })
+}
