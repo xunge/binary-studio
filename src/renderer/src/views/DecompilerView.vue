@@ -5,6 +5,7 @@ import type { AnalysisApi, BinaryFunction, DecompileResult } from '../../../shar
 import { buildDecompileSourceIndex } from '../../../shared/analysis-data'
 import { LruCache } from '../../../shared/lru-cache'
 const props = defineProps<{
+  engineId?: string
   api: AnalysisApi
   sessionId: string
   fn: BinaryFunction | null
@@ -25,7 +26,9 @@ const code = ref(''),
 const cache = new LruCache<string, DecompileResult>(24)
 let request = 0
 const key = computed(() =>
-  props.fn ? `${props.sessionId}:${props.analysisRevision ?? 0}:${props.fn.address}:rizin` : ''
+  props.fn
+    ? `${props.sessionId}:${props.analysisRevision ?? 0}:${props.fn.address}:${props.engineId ?? 'rizin'}`
+    : ''
 )
 const sourceIndex = computed(() =>
   result.value ? buildDecompileSourceIndex(result.value.code, result.value.annotations) : null
@@ -41,7 +44,7 @@ const decorations = computed(() => {
       className: `rz-syntax-${range.annotation.syntaxHighlight!.replace(/[^a-z0-9_-]/gi, '-')}`
     }))
   const addressRanges = props.currentAddress
-    ? sourceIndex.value.rangesForAddress(props.currentAddress)
+    ? sourceIndex.value.rangesForAddress(props.currentAddress, props.fn?.addressSpace)
     : []
   return [
     ...syntax,
@@ -85,7 +88,10 @@ function copyCode(): void {
   void navigator.clipboard.writeText(code.value)
 }
 function navigateSource(position: { offset: number }): void {
-  const matching = sourceIndex.value?.annotationsAtOffset(position.offset) ?? []
+  const matching = (sourceIndex.value?.annotationsAtOffset(position.offset) ?? []).filter(
+    (range) =>
+      !range.annotation.addressSpace || range.annotation.addressSpace === props.fn?.addressSpace
+  )
   const target =
     matching.find(
       (range) => range.annotation.type === 'function_name' && range.annotation.offset
@@ -128,7 +134,10 @@ defineExpose({ decompile })
         Refresh</button
       ><button :disabled="!code" @click="copyCode">Copy</button>
     </header>
-    <div v-if="loading" class="decompile-state">Decompiling with rz-ghidra…</div>
+    <div v-if="loading" class="decompile-state">
+      Decompiling with
+      {{ engineId === 'ghidra' ? 'Ghidra' : engineId === 'radare2' ? 'r2ghidra' : 'rz-ghidra' }}…
+    </div>
     <div v-else-if="error" class="decompile-state error">{{ error }}</div>
     <div v-else-if="!fn" class="decompile-state">Select a function to decompile</div>
     <MonacoEditor

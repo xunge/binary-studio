@@ -9,7 +9,7 @@ import type {
 export interface DecompileSourceIndex {
   ranges: DecompileSourceRange[]
   byAddress: Map<Address, DecompileSourceRange[]>
-  rangesForAddress(address: Address): DecompileSourceRange[]
+  rangesForAddress(address: Address, addressSpace?: string): DecompileSourceRange[]
   annotationsAtOffset(offset: number): DecompileSourceRange[]
 }
 
@@ -51,8 +51,18 @@ export function buildDecompileSourceIndex(
       annotation.end <= annotation.start
     )
       continue
-    const startOffset = byteToUtf16.get(annotation.start)
-    const endOffset = byteToUtf16.get(annotation.end)
+    const startOffset =
+      annotation.coordinateEncoding === 'utf16'
+        ? annotation.start <= code.length
+          ? annotation.start
+          : undefined
+        : byteToUtf16.get(annotation.start)
+    const endOffset =
+      annotation.coordinateEncoding === 'utf16'
+        ? annotation.end <= code.length
+          ? annotation.end
+          : undefined
+        : byteToUtf16.get(annotation.end)
     if (startOffset === undefined || endOffset === undefined || endOffset <= startOffset) continue
     const start = positionAt(startOffset)
     const end = positionAt(endOffset)
@@ -73,9 +83,10 @@ export function buildDecompileSourceIndex(
       } catch {
         continue
       }
-      const mapped = byAddress.get(address) ?? []
+      const addressKey = annotation.addressSpace ? `${annotation.addressSpace}:${address}` : address
+      const mapped = byAddress.get(addressKey) ?? []
       mapped.push(range)
-      byAddress.set(address, mapped)
+      byAddress.set(addressKey, mapped)
     }
   }
   const sorted = [...ranges].sort(
@@ -84,9 +95,13 @@ export function buildDecompileSourceIndex(
   return {
     ranges: sorted,
     byAddress,
-    rangesForAddress: (address) => {
+    rangesForAddress: (address, addressSpace) => {
       try {
-        return byAddress.get(`0x${BigInt(address).toString(16)}`) ?? []
+        return (
+          byAddress.get(
+            `${addressSpace ? `${addressSpace}:` : ''}0x${BigInt(address).toString(16)}`
+          ) ?? []
+        )
       } catch {
         return []
       }

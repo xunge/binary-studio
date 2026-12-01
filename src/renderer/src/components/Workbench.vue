@@ -526,7 +526,6 @@ function resetLayout(): void {
         <select
           aria-label="Analysis Engine"
           :value="engineId"
-          :disabled="busy"
           @change="emit('engineChange', ($event.target as HTMLSelectElement).value as EngineId)"
         >
           <option
@@ -550,7 +549,7 @@ function resetLayout(): void {
             )
           "
         >
-          <option value="fast">Fast</option>
+          <option value="fast" :disabled="engineId === 'ghidra'">Fast</option>
           <option value="full">Full</option>
         </select>
         <button class="primary-tool" :disabled="busy" @click="emit('analyze', analysisMode)">
@@ -756,6 +755,7 @@ function resetLayout(): void {
         <template #panel-callgraph
           ><FunctionCallGraphView
             :graph="annotatedCallGraph"
+            :address-space="info.addressSpace"
             :current-address="selected?.address"
             :loading="callGraphLoading"
             :error="callGraphError"
@@ -770,6 +770,7 @@ function resetLayout(): void {
         /></template>
         <template #panel-decompiler
           ><DecompilerView
+            :engine-id="engineId"
             :api="api"
             :session-id="sessionId"
             :fn="selected"

@@ -1,5 +1,7 @@
 import { isEngineId } from '../../shared/engines.ts'
 export type AnalysisChannel =
+  | 'getIntermediateRepresentation'
+  | 'getAnalysisProvenance'
   | 'checkEngine'
   | 'openBinary'
   | 'closeBinary'
@@ -24,6 +26,7 @@ export type AnalysisChannel =
   | 'getHexData'
   | 'decompileFunction'
 const addressChannels = new Set<AnalysisChannel>([
+  'getIntermediateRepresentation',
   'getDisassembly',
   'getBasicBlocks',
   'getControlFlowGraph',

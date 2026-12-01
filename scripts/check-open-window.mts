@@ -33,15 +33,34 @@ ipcMain.handle = (channel, listener): void =>
     return result
   })
 function enginePids(): number[] {
-  return execFileSync('/bin/ps', ['-axo', 'pid=,ppid=,comm='], { encoding: 'utf8' })
+  const rows = execFileSync('/bin/ps', ['-axo', 'pid=,ppid=,comm='], { encoding: 'utf8' })
     .split('\n')
     .flatMap((line) => {
       const match = line.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/)
-      return match && Number(match[2]) === process.pid && /\/(rizin|radare2)$/.test(match[3])
-        ? [Number(match[1])]
-        : []
+      return match ? [{ pid: Number(match[1]), parent: Number(match[2]), command: match[3]! }] : []
     })
+  const descendants = new Set([process.pid])
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const row of rows)
+      if (descendants.has(row.parent) && !descendants.has(row.pid)) {
+        descendants.add(row.pid)
+        changed = true
+      }
+  }
+  return rows
+    .filter(
+      (row) => descendants.has(row.pid) && /\/(rizin|radare2|java|decompile)$/.test(row.command)
+    )
+    .map((row) => row.pid)
 }
+const observedEnginePids = new Set<number>()
+const pidObserver = setInterval(() => {
+  for (const pid of enginePids()) observedEnginePids.add(pid)
+}, 100)
+app.on('quit', () => clearInterval(pidObserver))
+
 const profile = mkdtempSync(join(tmpdir(), 'binary-studio-test-'))
 app.setPath('userData', profile)
 app.on('quit', () => rmSync(profile, { recursive: true, force: true }))
@@ -50,12 +69,12 @@ dialog.showOpenDialog = async () => ({
   canceled: false,
   filePaths: [resolve('tests/samples/generated/demo_arm64_O0')]
 })
-const deadline = setTimeout(() => app.exit(1), 60000)
+const deadline = setTimeout(() => app.exit(1), 180000)
 app.once('web-contents-created', (_, contents) => {
   contents.on('console-message', (event) => console.error('renderer:', event.message))
   const evaluate = (source: string): Promise<unknown> => contents.executeJavaScript(source)
   async function until(expression: string): Promise<void> {
-    for (let attempt = 0; attempt < 100; attempt++) {
+    for (let attempt = 0; attempt < 800; attempt++) {
       if (await evaluate(expression)) return
       await new Promise((resolve) => setTimeout(resolve, 100))
     }
@@ -69,7 +88,7 @@ app.once('web-contents-created', (_, contents) => {
       await evaluate(
         "Array.from(document.querySelectorAll('button')).find(button => button.textContent.includes('Settings · Analysis Engines')).click()"
       )
-      await until("document.querySelectorAll('.engine-settings article').length === 2")
+      await until("document.querySelectorAll('.engine-settings article').length === 3")
       await until("document.querySelector('.engine-settings')?.textContent.includes('Rizin')")
       await evaluate("document.querySelector('.engine-settings header button').click()")
       console.log('engine settings detected actual installation states')
@@ -217,7 +236,7 @@ app.once('web-contents-created', (_, contents) => {
           `(() => { const select = document.querySelector('[aria-label="Analysis Engine"]'); select.value=${JSON.stringify(id)}; select.dispatchEvent(new Event('change', {bubbles:true})); })()`
         )
         await until(
-          `document.querySelector('[aria-label="Analysis Engine"]')?.value === ${JSON.stringify(id)} && !document.querySelector('[aria-label="Analysis Engine"]').disabled && document.querySelector('.engine-tag')?.textContent.toLowerCase().includes(${JSON.stringify(id)})`
+          `document.querySelector('[aria-label="Analysis Engine"]')?.value === ${JSON.stringify(id)} && document.querySelector('.engine-tag')?.textContent.toLowerCase().includes(${JSON.stringify(id)})`
         )
       }
       await selectEngine('radare2')
@@ -234,6 +253,8 @@ app.once('web-contents-created', (_, contents) => {
         BrowserWindow.getFocusedWindow()?.webContents.send('app:command', `view:${view}`)
         if (view === 'graph')
           await until("document.querySelectorAll('.graph-view .vue-flow__node').length > 0")
+        if (view === 'callgraph')
+          await until("document.querySelectorAll('.call-graph-view .vue-flow__node').length > 1")
         if (view === 'decompiler')
           await until("document.querySelector('.monaco-editor')?.textContent.includes('printf')")
         if (view === 'memorymap')
@@ -243,9 +264,87 @@ app.once('web-contents-created', (_, contents) => {
             "document.querySelector('.inspector')?.textContent.includes('DATA INSPECTOR')"
           )
       }
+      await selectEngine('ghidra')
+      await until(
+        "document.querySelector('footer')?.textContent.includes('Ready') && document.querySelectorAll('.fn-name').length > 1"
+      )
+      assert.equal(openedSessions.length, 3)
+      assert.equal(openedSessions[2].path, openedSessions[0].path)
+      assert.equal(
+        await evaluate("document.querySelector('footer span:nth-child(4)').textContent"),
+        instructionAddress
+      )
+      for (const view of ['disassembly', 'graph', 'callgraph', 'decompiler', 'memorymap', 'hex']) {
+        BrowserWindow.getFocusedWindow()?.webContents.send('app:command', `view:${view}`)
+        if (view === 'disassembly')
+          await until("document.querySelectorAll('.instruction-row').length > 1")
+        if (view === 'graph')
+          await until("document.querySelectorAll('.graph-view .vue-flow__node').length > 0")
+        if (view === 'callgraph')
+          await until("document.querySelectorAll('.call-graph-view .vue-flow__node').length > 1")
+        if (view === 'decompiler')
+          await until("document.querySelector('.monaco-editor')?.textContent.includes('printf')")
+        if (view === 'memorymap')
+          await until(
+            "document.querySelector('.memory-map')?.textContent.includes('Ghidra Memory Blocks')"
+          )
+        if (view === 'hex')
+          await until(
+            "document.querySelector('.inspector')?.textContent.includes('DATA INSPECTOR')"
+          )
+      }
+      BrowserWindow.getFocusedWindow()?.webContents.send('app:command', 'view:decompiler')
+      await until("document.querySelector('.monaco-editor')?.textContent.includes('printf')")
+      const ghidraBeforeClick = await evaluate(
+        "document.querySelector('footer span:nth-child(4)').textContent"
+      )
+      contents.debugger.attach()
+      try {
+        const point = await evaluate(`(() => {
+          const line=[...document.querySelectorAll('.monaco-editor .view-line')].find(node=>node.textContent?.includes('printf'));
+          if(!line)return null;
+          const walker=document.createTreeWalker(line,NodeFilter.SHOW_TEXT);
+          while(walker.nextNode()){const text=walker.currentNode;const index=text.textContent?.indexOf('printf')??-1;if(index<0)continue;const range=document.createRange();range.setStart(text,index+2);range.setEnd(text,index+3);const rect=range.getBoundingClientRect();return {x:rect.left+rect.width/2,y:rect.top+rect.height/2};}return null;
+        })()`)
+        assert.ok(point && typeof point === 'object')
+        for (const type of ['mousePressed', 'mouseReleased'])
+          await contents.debugger.sendCommand('Input.dispatchMouseEvent', {
+            type,
+            x: point.x,
+            y: point.y,
+            button: 'left',
+            clickCount: 1
+          })
+        await until(
+          `document.querySelector('footer span:nth-child(4)')?.textContent !== ${JSON.stringify(ghidraBeforeClick)}`
+        )
+        console.log(
+          'native Ghidra token click navigated through its real UTF-16 address annotation'
+        )
+      } finally {
+        contents.debugger.detach()
+      }
+      await evaluate(
+        "Array.from(document.querySelectorAll('.function-list button')).find(button=>button.textContent.includes('renamed_print_result')).click()"
+      )
+      BrowserWindow.getFocusedWindow()?.webContents.send('app:command', 'view:disassembly')
+      await until("document.querySelectorAll('.instruction-row').length > 2")
+      await evaluate(
+        `Array.from(document.querySelectorAll('.instruction-row')).find(row=>row.querySelector('.ins-address')?.textContent === ${JSON.stringify(instructionAddress)}).click()`
+      )
+      const ghidraProvenance = await evaluate(
+        `window.analysis.getAnalysisProvenance(${JSON.stringify(openedSessions[2].sessionId)})`
+      )
+      assert.ok(
+        ghidraProvenance &&
+          typeof ghidraProvenance === 'object' &&
+          'engineId' in ghidraProvenance &&
+          ghidraProvenance.engineId === 'ghidra'
+      )
+      console.log('full Ghidra functions, assembly, CFG, native C, memory and provenance rendered')
       await selectEngine('rizin')
       assert.equal(openedSessions[0].sessionId, initialSession)
-      assert.equal(openedSessions.length, 2, 'switch back reuses sessions')
+      assert.equal(openedSessions.length, 3, 'switch back reuses sessions')
       assert.equal(
         analyzedSessions.filter((id) => id === initialSession).length,
         1,
@@ -256,13 +355,25 @@ app.once('web-contents-created', (_, contents) => {
         1,
         'no repeated radare2 analysis'
       )
-      await evaluate(
-        `(() => { const select = document.querySelector('[aria-label="Analysis Engine"]'); for(const id of ['radare2','rizin','radare2']) {select.value=id;select.dispatchEvent(new Event('change',{bubbles:true}));} })()`
+      await selectEngine('ghidra')
+      assert.equal(openedSessions.length, 3, 'Ghidra Program session reused')
+      assert.equal(
+        analyzedSessions.filter((id) => id === openedSessions[2].sessionId).length,
+        1,
+        'Ghidra is not analyzed again'
       )
+      await evaluate(
+        `(() => { const select = document.querySelector('[aria-label="Analysis Engine"]'); for(const id of ['radare2','ghidra','rizin']) {select.value=id;select.dispatchEvent(new Event('change',{bubbles:true}));} })()`
+      )
+      await until(
+        "document.querySelector('.engine-tag')?.textContent.includes('rizin') && document.querySelector('footer')?.textContent.includes('Ready')"
+      )
+      console.log('last engine choice retained during a busy switch')
+      await selectEngine('radare2')
       await until(
         "!document.querySelector('[aria-label=\"Analysis Engine\"]').disabled && document.querySelector('.engine-tag')?.textContent.includes('radare2')"
       )
-      assert.equal(openedSessions.length, 2, 'rapid switching does not spawn duplicate sessions')
+      assert.equal(openedSessions.length, 3, 'rapid switching does not spawn duplicate sessions')
       assert.equal(
         await evaluate("document.querySelector('footer span:nth-child(4)').textContent"),
         instructionAddress
@@ -278,19 +389,20 @@ app.once('web-contents-created', (_, contents) => {
       await until(
         "document.querySelector('footer')?.textContent.includes('Location could not be restored uniquely')"
       )
-      assert.equal(openedSessions.length, 2)
-      assert.equal(analyzedSessions.length, 2)
+      assert.equal(openedSessions.length, 3)
+      assert.equal(analyzedSessions.length, 3)
       console.log('unmapped location reports an explicit fallback without approximate matching')
 
       BrowserWindow.getFocusedWindow()?.webContents.send('app:command', 'close')
       await until("Boolean(document.querySelector('.primary'))")
-      for (const pid of pids)
+      for (const pid of new Set([...pids, ...observedEnginePids]))
         assert.throws(
           () => process.kill(pid, 0),
           { code: 'ESRCH' },
           'closed file releases both PIDs'
         )
-      console.log('both Rizin and radare2 PIDs exited after close')
+      assert.equal(enginePids().length, 0, 'no JVM, native decompiler or analysis process remains')
+      console.log('all observed Rizin, radare2, JVM and native decompiler PIDs exited after close')
 
       // Chromium supplies a disk-backed File, as it does for a Finder drop.
       contents.debugger.attach()

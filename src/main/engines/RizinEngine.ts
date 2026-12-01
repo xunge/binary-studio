@@ -1,4 +1,4 @@
-import type { EngineId, EngineInfo, IRResult } from '../../shared/engines.ts'
+import type { EngineId, EngineInfo, IRResult, EngineConfiguration } from '../../shared/engines.ts'
 import { UnsupportedCapability, type BinaryAnalysisEngine } from './core/BinaryAnalysisEngine.ts'
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
@@ -79,9 +79,10 @@ export class RizinEngine implements BinaryAnalysisEngine {
   constructor(engineId: EngineId = 'rizin') {
     this.engineId = engineId
   }
-  configure(executablePath: string, timeoutMs: number): void {
-    this.executableOverride = executablePath
-    this.analysisTimeout = timeoutMs
+  configure(config: EngineConfiguration | string, timeoutMs = 300000): void {
+    this.executableOverride = typeof config === 'string' ? config : config.executablePath
+    this.analysisTimeout =
+      typeof config === 'string' ? timeoutMs : (config.analysisTimeoutMs ?? config.timeoutMs)
     this.rizinPath = ''
     this.ghidra = false
   }

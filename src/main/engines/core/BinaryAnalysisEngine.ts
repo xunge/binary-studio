@@ -1,5 +1,11 @@
 import type { AnalysisApi, EngineStatus } from '../../../shared/types/index.ts'
-import type { EngineId, EngineInfo, IRResult } from '../../../shared/engines.ts'
+import type {
+  EngineId,
+  EngineInfo,
+  IRResult,
+  EngineConfiguration,
+  AnalysisProvenance
+} from '../../../shared/engines.ts'
 export type EngineOperations = Pick<
   AnalysisApi,
   | 'openBinary'
@@ -26,6 +32,8 @@ export type EngineOperations = Pick<
   | 'decompileFunction'
 >
 export interface BinaryAnalysisEngine extends EngineOperations {
+  getProvenance?(id: string): Promise<AnalysisProvenance>
+  configure(config: EngineConfiguration): void
   readonly engineId: EngineId
   detect(): Promise<EngineInfo>
   getVersion(): Promise<string>

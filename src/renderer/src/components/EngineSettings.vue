@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref, shallowRef } from 'vue'
-import type { EngineId, EngineInfo, EngineSettings } from '../../../shared/engines'
+import {
+  defaultEngineSettings,
+  type EngineId,
+  type EngineInfo,
+  type EngineSettings
+} from '../../../shared/engines'
 const emit = defineEmits<{ close: []; changed: [] }>()
 const engines = shallowRef<EngineInfo[]>([])
 const settings = ref<EngineSettings>()
@@ -38,8 +43,7 @@ async function browse(id: EngineId): Promise<void> {
   if (path && settings.value) settings.value.engines[id].executablePath = path
 }
 function reset(id: EngineId): void {
-  if (settings.value)
-    settings.value.engines[id] = { enabled: true, executablePath: '', timeoutMs: 300000 }
+  if (settings.value) settings.value.engines[id] = defaultEngineSettings().engines[id]
 }
 onMounted(async () => {
   try {
@@ -96,6 +100,37 @@ onMounted(async () => {
               min="1000"
               max="1800000"
           /></label>
+          <template v-if="engine.id === 'ghidra'">
+            <label
+              >Ghidra installation directory
+              <input
+                v-model="settings.engines.ghidra.installDirectory"
+                placeholder="Directory containing support/analyzeHeadless"
+            /></label>
+            <label
+              >Java home
+              <input
+                v-model="settings.engines.ghidra.javaHome"
+                placeholder="JDK home (auto-detect by default)"
+            /></label>
+            <label
+              v-for="field in [
+                'startupTimeoutMs',
+                'analysisTimeoutMs',
+                'queryTimeoutMs',
+                'decompileTimeoutMs'
+              ] as const"
+              :key="field"
+              >{{ field }}
+              <input
+                v-model.number="settings.engines.ghidra[field]"
+                type="number"
+                min="1000"
+                max="1800000"
+            /></label>
+            <p>Java: {{ engine.javaVersion || 'Unknown' }} · {{ engine.javaPath || 'Unknown' }}</p>
+          </template>
+          <p>{{ engine.status || (engine.available ? 'Available' : 'Not Installed') }}</p>
           <p>
             Architectures:
             {{ engine.architectures.join(', ') || 'Unknown · detected for each binary' }} · Formats:

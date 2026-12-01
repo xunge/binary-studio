@@ -18,6 +18,8 @@ export function normalizeEngineAddress(
   const point = parseAddress(address)
   const results: NormalizedAddress[] = []
   for (const segment of segments) {
+    if (segment.addressSpace && addressSpace !== 'unknown' && segment.addressSpace !== addressSpace)
+      continue
     const delta = point - parseAddress(segment.address)
     if (delta < 0n || delta >= BigInt(segment.virtualSize) || delta >= BigInt(segment.fileSize))
       continue

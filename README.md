@@ -1,10 +1,10 @@
 # Binary Studio
 
-Binary Studio is a compact Electron desktop workbench for static binary analysis. V0.3.0 introduces a shared engine manager with default Rizin/rz-ghidra and an optional radare2 adapter.
+Binary Studio is a compact Electron desktop workbench for static binary analysis. V0.3.1 provides Rizin/rz-ghidra, radare2/r2ghidra and a complete Ghidra Headless backend through a shared engine manager.
 
 Use **Settings · Analysis Engines** on the welcome screen, **Engines** in the toolbar, or **File → Analysis Engines…** to detect engines, set a custom executable, timeout, default engine and enablement. Settings persist under Electron userData. The toolbar selector reuses a separate persistent session for each engine on the current file, with unique file-offset mapping for position restoration. Closing the file releases all engine sessions.
 
-Rizin 0.9.1 / rz-ghidra 0.9.0 are verified on this host. V0.3.0.1 also verifies radare2 6.2.6 and r2ghidra 6.2.6 against 16 ARM64/x86-64 Mach-O samples (O0–O3, stripped and unstripped), real Unicode decompiler annotations, ESIL and Electron engine switching. No other engine's results are used as a fallback. Full Ghidra, angr and comparison/export views belong to later phases and are not implemented in V0.3.0. See [engine installation](docs/ENGINE_INSTALLATION.md), [architecture](docs/MULTI_ENGINE_ARCHITECTURE.md), and [third-party notices](THIRD_PARTY_NOTICES.md).
+Rizin 0.9.1 / rz-ghidra 0.9.0 are verified on this host. V0.3.0.1 also verifies radare2 6.2.6 and r2ghidra 6.2.6 against 16 ARM64/x86-64 Mach-O samples (O0–O3, stripped and unstripped), real Unicode decompiler annotations, ESIL and Electron engine switching. No other engine's results are used as a fallback. Full Ghidra 12.2 / JDK 25 is now integrated with persistent projects, native decompilation and Instruction/High P-code. angr and comparison/export views remain future work. See [Ghidra engine](docs/GHIDRA_ENGINE.md) and [performance observations](docs/ENGINE_PERFORMANCE.md). See [engine installation](docs/ENGINE_INSTALLATION.md), [architecture](docs/MULTI_ENGINE_ARCHITECTURE.md), and [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Requirements
 
@@ -23,6 +23,7 @@ npm run test:integration
 npm run test:electron
 npm run build
 ./scripts/generate-samples.sh
+./scripts/generate-cross-samples.sh # ELF objects; PE requires lld-link (exit 2 if missing)
 ```
 
 ## Core analysis views

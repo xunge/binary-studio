@@ -1,6 +1,8 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { AnalysisApi } from '../shared/types'
 const methods = [
+  'getIntermediateRepresentation',
+  'getAnalysisProvenance',
   'checkEngine',
   'detectEngines',
   'getEngineSettings',

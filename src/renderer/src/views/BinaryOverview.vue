@@ -102,7 +102,7 @@ function bytes(value: string): string {
         <p>{{ overview.sections.length }} sections · {{ overview.segments.length }} segments</p>
       </section>
       <section class="panel">
-        <h2>Sections</h2>
+        <h2>{{ overview.info.engineId === 'ghidra' ? 'Ghidra Memory Blocks' : 'Sections' }}</h2>
         <div class="section-head">
           <span>NAME</span><span>VIRTUAL ADDRESS</span><span>FILE OFFSET</span><span>SIZE</span
           ><span>PERMISSIONS</span><span>ENTROPY</span>
@@ -113,7 +113,7 @@ function bytes(value: string): string {
           class="section-row"
         >
           <span>{{ section.name }}</span><code>{{ section.address }}</code
-          ><code>{{ section.offset }}</code
+          ><code>{{ section.source === 'ghidra-memory-block' ? 'Unknown' : section.offset }}</code
           ><span>{{ bytes(section.size) }}</span
           ><span>{{ section.permissions || 'Unknown' }}</span
           ><span>{{
@@ -138,7 +138,21 @@ function bytes(value: string): string {
         </div>
       </section>
       <footer>
-        Rizin {{ overview.info.engineVersion }} · rz-ghidra
+        {{
+          overview.info.engineId === 'ghidra'
+            ? 'Ghidra'
+            : overview.info.engineId === 'radare2'
+              ? 'radare2'
+              : 'Rizin'
+        }}
+        {{ overview.info.engineVersion }} ·
+        {{
+          overview.info.engineId === 'ghidra'
+            ? 'native decompiler'
+            : overview.info.engineId === 'radare2'
+              ? 'r2ghidra'
+              : 'rz-ghidra'
+        }}
         {{ overview.info.decompilerAvailable ? 'available' : 'unavailable' }} · Entry
         {{ overview.info.entry }}
       </footer>

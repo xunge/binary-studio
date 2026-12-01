@@ -1,3 +1,15 @@
+# Multi-engine architecture — V0.3.1
+
+Full Ghidra is registered as a third backend through BinaryAnalysisEngine, EngineRegistry and EngineManager. Settings v2 preserves legacy two-engine configuration and formally passes an engine configuration object. Detection exceptions are isolated per engine. See [GHIDRA_ENGINE.md](GHIDRA_ENGINE.md) for the new implementation and [ENGINE_PERFORMANCE.md](ENGINE_PERFORMANCE.md) for measured overhead.
+
+Ghidra imports once without analysis, then analyzes and queries the retained Program. Session/revision-scoped LRU caches and project queues prevent repeated imports/analysis and project-lock contention. Java scripts are distributed as extraResources; the user provides Ghidra/JDK. A strict controlled-file envelope separates result JSON from stdout/stderr logs. Original-file hashing/entropy/read data is independent of all analysis backends.
+
+Address Space and real FileBytes mappings accompany Ghidra data. Native decompiler tokens are UTF-16 ranges, while rz-ghidra/r2ghidra ranges remain UTF-8 byte based. Shared navigation only restores unique file mappings; nondefault spaces are not silently treated as default-memory addresses. The latest requested engine is queued during busy switches, and retained sessions are reused. Existing UI remains shared among all three engines.
+
+The compatible provenance API exposes identity/configuration/revision/timing information without replacing all existing result types at once. Ghidra's result completeness is partial where diagnostics, raw-format section semantics or security properties remain unknown. No data is silently borrowed from another backend.
+
+## Historical V0.3.0.1 design (superseded for Ghidra)
+
 # Multi-engine architecture — V0.3.0.1
 
 Current implementation uses the existing Main → Preload → Renderer security boundary. Main registers Rizin and the optional radare2 backend in `EngineRegistry`. `EngineManager` records each UUID session's engine ID, version, revision, path and state. Session operations resolve through that mapping; window ownership is checked before engine lookup. Legacy `window.analysis` methods remain compatible, with an optional engine ID added to `openBinary` and `checkEngine`.
@@ -16,7 +28,7 @@ Renderer retains one session per engine for the current file. Switching opens/an
 
 ## Future stages
 
-- 0.3.1: full Ghidra headless import, persistent projects, metadata, functions, disassembly, CFG, decompiler and P-code.
+- 0.3.1: full Ghidra implemented above.
 - 0.3.2: isolated angr Python Worker, CFGFast, decompiler, VEX and AIL.
 - 0.3.3: scheduling, real comparison views and dataset export.
 - 0.3.4: resource/performance optimization and full engine switching E2E coverage.

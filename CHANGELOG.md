@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.1 — 2026-12-01
+
+- Integrated full Ghidra 12.2 through analyzeHeadless and a packaged Java Script, independently of rz-ghidra/r2ghidra.
+- Added preserved temporary Program projects, separate import/automatic-analysis operations, serial project access, bounded function/reference caches, process deadlines/cancellation and owned resource cleanup.
+- Added real metadata, functions/ranges, listing, CFG, calls, strings/symbols/imports/exports, explicit Memory Block/FileBytes mapping, original-file Hex and Overview support.
+- Added native C decompilation with raw C retention and PrettyPrinter-derived UTF-16 token/address ranges; added Instruction and High P-code providers.
+- Added configuration v2 migration, typed engine configuration, Java/installation detection, independent limits, analysis option validation, detector failure isolation and source/timing metadata IPC.
+- Extended existing settings/workbench views and exact file mapping; retained the final engine selection during busy switches and isolated nondefault Address Spaces.
+- Added real three-engine GUI and Ghidra matrix coverage, two reproducible Clang ELF objects, Java Script resource-location and lifecycle tests. PE remains skipped because lld-link is missing.
+- Documented measured Headless latency, DWARF diagnostics, unknown raw section/protection properties and platform/toolchain limitations.
+
+
 ## V0.3.0.1 — 2026-12-01
 
 - Verified real radare2 6.2.6 / r2ghidra 6.2.6 alongside existing Rizin 0.9.1 / rz-ghidra.

@@ -1,9 +1,12 @@
-import type { EngineId, EngineInfo, EngineSettings } from '../engines'
+import type { EngineId, EngineInfo, EngineSettings, IRResult, AnalysisProvenance } from '../engines'
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 export type Address = string
 export interface BinaryInfo {
   engineId?: EngineId
+  addressSpace?: string
+  languageId?: string
+  compilerSpec?: string
   path: string
   name: string
   format: string
@@ -17,6 +20,13 @@ export interface BinaryInfo {
   decompilerAvailable: boolean
 }
 export interface BinaryFunction {
+  addressSpace?: string
+  ranges?: { start: Address; end: Address; addressSpace: string }[]
+  namespace?: string
+  external?: boolean
+  thunk?: boolean
+  callingConvention?: string
+  signature?: string
   name: string
   address: Address
   size: string
@@ -24,6 +34,9 @@ export interface BinaryFunction {
   type: string
 }
 export interface Instruction {
+  addressSpace?: string
+  size?: number
+  flowType?: string
   address: Address
   bytes: string
   mnemonic: string
@@ -34,6 +47,8 @@ export interface Instruction {
   fail?: Address
 }
 export interface BasicBlock {
+  addressSpace?: string
+  ranges?: { start: Address; end: Address; addressSpace: string }[]
   address: Address
   size: string
   instructions: Instruction[]
@@ -47,8 +62,8 @@ export interface ControlFlowGraph {
 }
 export interface FunctionCallGraph {
   unresolved?: { source: Address; callSite?: Address; target?: Address }[]
-  nodes: { address: Address; name: string }[]
-  edges: { source: Address; target: Address }[]
+  nodes: { address: Address; name: string; addressSpace?: string }[]
+  edges: { source: Address; target: Address; sourceSpace?: string; targetSpace?: string }[]
 }
 export interface BinaryString {
   address: Address
@@ -58,6 +73,7 @@ export interface BinaryString {
   type?: string
 }
 export interface BinarySymbol {
+  addressSpace?: string
   name: string
   address: Address
   size?: string
@@ -66,6 +82,7 @@ export interface BinarySymbol {
   ordinal?: number
 }
 export interface BinaryImport {
+  addressSpace?: string
   name: string
   ordinal?: number
   plt?: Address
@@ -81,6 +98,8 @@ export interface BinaryExport {
   ordinal?: number
 }
 export interface BinarySection {
+  addressSpace?: string
+  source?: string
   name: string
   address: Address
   offset: Address
@@ -123,6 +142,8 @@ export interface DecompileAnnotation {
   offset?: Address
   name?: string
   syntaxHighlight?: string
+  addressSpace?: string
+  coordinateEncoding?: 'utf8' | 'utf16'
 }
 export interface DecompileSourceRange {
   annotation: DecompileAnnotation
@@ -134,12 +155,15 @@ export interface DecompileSourceRange {
   endColumn: number
 }
 export interface CrossReference {
+  fromSpace?: string
+  toSpace?: string
   from: Address
   to: Address
   type: string
   flag?: string
 }
 export interface DecompileResult {
+  rawCode?: string
   code: string
   annotations: DecompileAnnotation[]
   addressMap: Record<string, Address>
@@ -162,6 +186,8 @@ export interface AnalysisApi {
   getEngineSettings(): Promise<EngineSettings>
   saveEngineSettings(settings: EngineSettings): Promise<EngineSettings>
   browseEngineExecutable(): Promise<string | null>
+  getAnalysisProvenance(sessionId: string): Promise<AnalysisProvenance>
+  getIntermediateRepresentation(sessionId: string, address: string): Promise<IRResult>
   checkEngine(engineId?: EngineId): Promise<EngineStatus>
   openBinary(path?: string, engineId?: EngineId): Promise<{ sessionId: string; info: BinaryInfo }>
   closeBinary(sessionId: string): Promise<void>

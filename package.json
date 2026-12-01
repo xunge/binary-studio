@@ -1,6 +1,6 @@
 {
   "name": "binary-studio",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Cross-platform static binary analysis workspace powered by Rizin",
   "main": "./out/main/index.js",
   "author": "Binary Studio",

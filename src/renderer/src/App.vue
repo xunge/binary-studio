@@ -20,8 +20,19 @@ async function refreshEngines(): Promise<void> {
   engines.value = await window.analysis.detectEngines()
   if (!info.value) engineId.value = (await window.analysis.getEngineSettings()).defaultEngine
 }
+let pendingEngine: EngineId | null = null
+function drainPendingEngine(): void {
+  if (busy.value || !info.value) return
+  const next = pendingEngine
+  pendingEngine = null
+  if (next && next !== engineId.value) void switchEngine(next)
+}
 async function switchEngine(id: EngineId): Promise<void> {
-  if (!info.value || busy.value || id === engineId.value) return
+  if (busy.value) {
+    pendingEngine = id
+    return
+  }
+  if (!info.value || id === engineId.value) return
   const currentPath = info.value.path
   const switching = ++openRequest
   const previousEngine = engineId.value
@@ -30,6 +41,7 @@ async function switchEngine(id: EngineId): Promise<void> {
   const previousAddress = navigation.currentAddress
   const previousFunction = selected.value?.address
   const previousBase = info.value.base
+  const previousSpace = info.value.addressSpace
   request++
   graphRequest++
   callGraphRequest++
@@ -39,16 +51,19 @@ async function switchEngine(id: EngineId): Promise<void> {
   try {
     const previousSegments = await window.analysis.getSegments(previousSession)
     const normalized = previousAddress
-      ? normalizeEngineAddress(previousAddress, previousSegments, previousBase)
+      ? normalizeEngineAddress(previousAddress, previousSegments, previousBase, previousSpace)
       : []
     const normalizedFunction = previousFunction
-      ? normalizeEngineAddress(previousFunction, previousSegments, previousBase)
+      ? normalizeEngineAddress(previousFunction, previousSegments, previousBase, previousSpace)
       : []
     let opened = engineSessions.get(id)
     if (!opened) {
       opened = await window.analysis.openBinary(currentPath, id)
       try {
-        await window.analysis.analyzeBinary(opened.sessionId, analysisMode.value)
+        await window.analysis.analyzeBinary(
+          opened.sessionId,
+          id === 'ghidra' ? 'full' : analysisMode.value
+        )
       } catch (cause) {
         await window.analysis.closeBinary(opened.sessionId)
         throw cause
@@ -61,6 +76,7 @@ async function switchEngine(id: EngineId): Promise<void> {
       return
     }
     engineId.value = id
+    if (id === 'ghidra') analysisMode.value = 'full'
     sessionId.value = opened.sessionId
     info.value = opened.info
     navigation.setSession(opened.sessionId)
@@ -72,7 +88,12 @@ async function switchEngine(id: EngineId): Promise<void> {
     selected.value = null
     instructions.value = []
     overviewLoading.value = false
-    const targetSegments = await window.analysis.getSegments(opened.sessionId)
+    const targetSegments = (await window.analysis.getSegments(opened.sessionId)).filter(
+      (segment) =>
+        !opened.info.addressSpace ||
+        !segment.addressSpace ||
+        segment.addressSpace === opened.info.addressSpace
+    )
     const mapped = normalized.length === 1 ? restoreFileAddress(normalized[0]!, targetSegments) : []
     const restoredAddress = mapped.length === 1 ? mapped[0] : undefined
     const functionMappings =
@@ -123,6 +144,7 @@ async function switchEngine(id: EngineId): Promise<void> {
     error.value = String(cause)
   } finally {
     busy.value = false
+    drainPendingEngine()
   }
 }
 import CommandPalette from './components/CommandPalette.vue'
@@ -229,6 +251,7 @@ async function open(path?: string): Promise<void> {
     status.value = 'Error'
   } finally {
     busy.value = false
+    drainPendingEngine()
   }
 }
 function openDroppedFile(event: DragEvent): void {
@@ -314,7 +337,7 @@ async function loadCallGraph(): Promise<void> {
 }
 async function navigate(address: string, record = true): Promise<void> {
   if (!sessionId.value || !/^0x[\da-f]+$/i.test(address)) return
-  const fn = findContainingFunction(functions.value, address)
+  const fn = findContainingFunction(functions.value, address, info.value?.addressSpace)
   if (!fn) {
     if (record) navigation.navigateToAddress(address, 'manual')
     return
@@ -339,6 +362,7 @@ async function navigate(address: string, record = true): Promise<void> {
   }
 }
 async function closeFile(): Promise<void> {
+  pendingEngine = null
   openRequest++
   request++
   graphRequest++
@@ -406,6 +430,7 @@ async function analyze(mode: 'fast' | 'full' = analysisMode.value): Promise<void
     error.value = String(cause)
   } finally {
     busy.value = false
+    drainPendingEngine()
   }
 }
 function setAnalysisMode(mode: 'fast' | 'full'): void {
@@ -469,9 +494,14 @@ function runPaletteCommand(command: string): void {
 async function checkEngine(): Promise<void> {
   try {
     const capability = await window.analysis.checkEngine(engineId.value)
-    engine.value = capability.available
-      ? `${capability.version}${capability.pluginLoaded ? (engineId.value === 'rizin' ? ' · rz-ghidra loaded' : ' · r2ghidra loaded') : ' · decompiler unavailable'}`
-      : 'Rizin unavailable'
+    engine.value =
+      engineId.value === 'ghidra'
+        ? capability.available
+          ? `Ghidra ${capability.version} · native decompiler`
+          : `Ghidra unavailable · ${capability.error ?? capability.diagnostic ?? ''}`
+        : capability.available
+          ? `${capability.version}${capability.pluginLoaded ? (engineId.value === 'rizin' ? ' · rz-ghidra loaded' : ' · r2ghidra loaded') : ' · decompiler unavailable'}`
+          : 'Rizin unavailable'
   } catch (cause) {
     engine.value = 'Rizin check failed'
     error.value = String(cause)

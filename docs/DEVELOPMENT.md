@@ -57,3 +57,12 @@ The Main process now registers Rizin and optional radare2 through `EngineRegistr
 Settings use Electron userData and an atomic file replacement. External execution always uses fixed argument arrays; no shell commands are exposed to Renderer. Engines remain user-installed. Detection checks engine identity, optional plugin commands and a real framed Pipe `ij` query with a five-second timeout. Existing session plugin availability is retained separately from newly detected engines.
 
 See [MULTI_ENGINE_ARCHITECTURE.md](MULTI_ENGINE_ARCHITECTURE.md) for lifecycle and isolation details and [ENGINE_INSTALLATION.md](ENGINE_INSTALLATION.md) for detection paths and optional-engine limitations. Linear disassembly/IR currently exist as backend providers rather than new UI viewers. The stage-one radare2 adapters have not been validated against an installed radare2 release on this host.
+
+
+## V0.3.1 full Ghidra
+
+See [GHIDRA_ENGINE.md](GHIDRA_ENGINE.md) for the implemented Headless/Program lifecycle, Java source, validated file protocol, decompiler token semantics, P-code and resource limits. [ENGINE_PERFORMANCE.md](ENGINE_PERFORMANCE.md) distinguishes JVM/import/analysis/query/native decompile/cache measurements. Full Ghidra is registered through the existing EngineManager and uses the same secure IPC/workbench views.
+
+Settings migration upgrades versionless two-engine files to version 2 without losing prior paths/defaults/timeouts. The interface now formally declares `configure(config)`; the Rizin class retains its string/timeout overload for compatibility. Ghidra uses isolated per-session configuration snapshots. `getAnalysisProvenance` is a separate compatible metadata API; `getIntermediateRepresentation` exposes real providers through typed, address-validated IPC. Both remain subject to window session ownership checks.
+
+Use `scripts/generate-cross-samples.sh` for the independent freestanding C fixture. This host produced real x86-64/AArch64 ELF relocatable objects. PE linking was unavailable (script exit 2 for missing lld-link), so no PE executable is claimed. Existing 16 Mach-O samples and all 70 previous unit/integration cases remain covered.

@@ -22,6 +22,12 @@ No engine is installed automatically. Optional engine absence does not prevent t
 - To inspect your install: `radare2 -v`, `radare2 -q -N -c 'Lcj' malloc://1`, and `radare2 -q -N -c 'pdg?' malloc://1`. `R2_NOPLUGINS=1` intentionally disables shared plugins; the acceptance test confirms static analysis remains usable and decompilation returns Unsupported.
 - If radare2 is missing, install it yourself with `brew install radare2`. For a matching optional plugin, use the upstream r2ghidra instructions or `r2pm -ci r2ghidra` in your own environment. Binary Studio does not execute those installation commands or upgrade Rizin. Run `npm run test:integration` after installing; an unavailable engine is reported as Skipped, never Passed.
 
+## Full Ghidra
+
+[Full Ghidra](https://github.com/NationalSecurityAgency/ghidra) is now a registered independent backend. Tested Ghidra 12.2 PUBLIC requires JDK 25 according to its own application.properties; this host uses OpenJDK 25.0.5.1. Configure a compatible JDK home in Analysis Engines instead of upgrading system Java automatically.
+
+Set an installation directory containing `support/analyzeHeadless`, or its exact Headless executable. Homebrew's `libexec` layout, `GHIDRA_INSTALL_DIR`, `BINARY_STUDIO_GHIDRA_HEADLESS` and PATH are supported. Java/script/native decompiler diagnostics are visible in the engine row. Full mode uses real Ghidra defaults; Fast is explicitly unsupported. Advanced startup/analysis/query/decompile limits are separate. Details and resource/layout tests are in [GHIDRA_ENGINE.md](GHIDRA_ENGINE.md).
+
 ## Later stages
 
-[Full Ghidra](https://github.com/NationalSecurityAgency/ghidra) and [angr](https://docs.angr.io/) are not registered backends in stage one. Ghidra Java/headless paths and angr Python/venv paths are deferred to the backend implementation stages. They are different engines from rz-ghidra/r2ghidra.
+[angr](https://docs.angr.io/) and Python/venv execution remain unimplemented. Its path field is reserved configuration, not a functioning engine. Full Ghidra is distinct from rz-ghidra and r2ghidra.

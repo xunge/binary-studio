@@ -1,3 +1,73 @@
+# Binary Studio V0.3.1 Verification Report
+
+Date: 2026-12-01 · macOS Apple Silicon. Scope: full Ghidra integration and necessary configuration, samples and performance work.
+
+## Environment
+
+- Full Ghidra **12.2 PUBLIC**, detected from its installation and verified by actual Java Script execution, processor/compiler catalog enumeration and a native decompiler self-test.
+- OpenJDK **25.0.5.1**, compatible with Ghidra's declared JDK 25 minimum. No JDK installation or upgrade was performed.
+- Existing Rizin 0.9.1/rz-ghidra and radare2 6.2.6/r2ghidra continue to run independently. No results are borrowed for the full Ghidra backend.
+
+## Commands and actual results
+
+| Command | Exit | Result |
+| --- | ---: | --- |
+| `npm run typecheck` | 0 | Main and Renderer checks pass |
+| `npm run lint` | 0 | 0 errors, 0 warnings |
+| `npm test` | 0 | **61 passed**, 0 failed, 0 skipped |
+| `npm run test:integration` | 0 | **51 passed**, 0 failed, **1 skipped**; 52 total |
+| `npm run test:electron` | 0 | Real three-engine GUI flow, native token click, session reuse and cleanup pass |
+| `npm run build` | 0 | Production Main/Preload/Renderer/worker bundles pass |
+| `scripts/generate-cross-samples.sh` | 2 | Two real ELF relocatable objects generated; PE unavailable because lld-link is missing |
+
+All previous 44 unit and 26 integration cases remain exercised. New unit coverage includes migration, Java detection, independent limits, Headless argument separation, envelope identity/failure handling, lossless addresses, multiple spaces, UTF-16 ranges, detector isolation, packaged-script resolution, process timeout/exit and owned-project cleanup. New range tests preserve non-contiguous bodies/overlap candidates instead of entry-plus-size approximations.
+
+## Real Ghidra matrix
+
+| Format/architecture | Samples | Result |
+| --- | ---: | --- |
+| ARM64 Mach-O O0/O1/O2/O3, strip/unstrip | 8 | Passed |
+| x86-64 Mach-O O0/O1/O2/O3, strip/unstrip | 8 | Passed |
+| x86-64 ELF relocatable object | 1 | Passed; same fixture also passes Rizin/radare2 analysis |
+| AArch64 ELF relocatable object | 1 | Passed; same fixture also passes Rizin/radare2 analysis |
+| x86-64 PE executable | 0 generated | **Skipped: lld-link not installed** |
+
+Clang produced the ELF objects from the freestanding fixture; `file` independently identified their real format and architectures. They are **relocatable objects**, not linked ELF executables. PE was not replaced with renamed COFF or fabricated data. The generator explicitly returns a nonzero missing-target status.
+
+Every Ghidra sample validates actual format/language/space metadata, functions and body ranges, nonempty listing bytes/mnemonics, real BasicBlockModel CFG, native C code, retained raw C and UTF-16 token ranges, Instruction P-code and High P-code/varnodes, real file bytes matching assembly, explicit MemoryBlock/FileBytes source identity, symbols, known strings and calls. The unit index distinguishes equal numeric offsets in different spaces. Original UTF-8 rz-ghidra/r2ghidra tests remain intact.
+
+The additional Program-reuse case verifies actual imports/exports, incoming/outgoing call-site xrefs, linear instructions, EOF bytesRead, real file hashes/entropy and a second analysis revision. A second analysis invalidates function caches without re-importing the binary. Boolean analyzer option configuration is exercised against the actual Ghidra option registry. Native decompile errors retain their error messages; no pdc/rz-ghidra/r2ghidra fallback exists.
+
+## GUI, sessions and resources
+
+The actual production Electron build is launched with its existing sandbox/context-isolation settings. The test drives Rizin → radare2 → full Ghidra → Rizin and reuses all three sessions. It checks the same original path, exact internal instruction restoration, actual function list/listing/CFG/call graph/native C/Memory Map/Hex/provenance, native Ghidra token-click navigation, preserved local annotations, queued final engine choice during busy switching and explicit fallback for an unmapped address. Main-handler observation confirms one import/open and one automatic analysis per retained engine session.
+
+Closing the file verifies observed Rizin/radare2/JVM/native-decompiler PIDs no longer exist. The test also retains x86-64 drag/drop and window-close regressions. Separate real tests kill an opening Ghidra job and close an active detection probe, await child exit and verify owned projects are removed. Existing radare2 and Rizin lifecycle/PID tests remain passing. Only engine-owned temporary directories are removed.
+
+Java Script production layout is covered by an extraResources configuration and a simulated packaged resource-tree lookup test. A signed installer, DMG and manual packaged-app session were **not** tested.
+
+## Performance and correctness limits
+
+Final 18-sample medians were approximately **3.11 s import**, **4.18 s automatic analysis**, **3.19 s first function batch**. Native decompilation within the batch had a **24.47 ms** median. Repeated current-function views issue no JVM/import/analysis. JVM startup and native/export durations are nested metrics, not additional analysis time. See ENGINE_PERFORMANCE.md for actual ranges and interpretation.
+
+- Headless uncached navigation remains seconds long; no large-binary latency/RSS benchmark was run. No parallel PyGhidra backend was added.
+- Some debug samples trigger real Ghidra 12.2 DWARF diagnostics. Logs/warnings and partial completeness are preserved; returned code is not claimed to be a ground-truth reconstruction.
+- Raw-format Sections/Segments are not inferred from Ghidra Memory Blocks. FileBytes mappings carry their own source labels; unknown protections and per-block file entropy stay Unknown.
+- Ghidra Fast mode and numeric analyzer option mapping return explicit limitations. The full native engine uses its actual analysis defaults or validated Boolean/string option overrides.
+- The primary function list is for Program memory functions. External identities remain in imports/symbols/call nodes; external/overlay spaces are not silently navigated as default memory. Dedicated overlay binaries and deliberately non-contiguous/overlapping real function fixtures were not introduced; range/space handling has unit coverage.
+- PE, linked ELF executables, Windows/Linux launch/cleanup, signed packaging and other Ghidra/JDK combinations remain unverified.
+- P-code has a working typed backend/IPC provider. No new IR viewer, angr backend, comparison workspace, AI service, debugger or database was added.
+
+## Changed areas
+
+- `resources/engines/ghidra/scripts/BinaryStudio.java`: actual Java export/probe/analysis-option script.
+- `src/main/engines/ghidra/*`: detection, bounded process handling, envelope/business schema parsing, persistent project sessions, queries/caches, native C/P-code/Hex/Overview/provenance.
+- Shared configuration/types/address/source indexes; EngineManager/registry registration; typed Preload and ownership-validated IPC.
+- Existing App/Settings/Workbench/Decompiler/Overview/Memory Map/call graph views and range-aware navigation.
+- Unit/integration/Electron tests; freestanding fixture/cross-generation script; extraResources; 0.3.1 metadata and required development/release/third-party documentation.
+
+## Historical V0.3.0.1 report
+
 # Binary Studio V0.3.0.1 Verification Report
 
 Date: 2026-12-01 · macOS Apple Silicon. Scope: real radare2 acceptance and compatibility fixes only.

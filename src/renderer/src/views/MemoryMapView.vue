@@ -13,9 +13,12 @@ const rows = computed(() =>
     ...segments.value,
     ...sections.value.map((section) => ({
       ...section,
-      fileSize: section.size,
+      fileSize: section.source === 'ghidra-memory-block' ? '0' : section.size,
       virtualSize: section.vsize || section.size,
-      mapping: 'file-backed' as const
+      mapping:
+        section.source === 'ghidra-memory-block'
+          ? 'memory-block (see FileBytes rows)'
+          : 'file-backed'
     }))
   ].filter((row) => {
     const term = query.value.trim().toLowerCase()
@@ -69,6 +72,13 @@ function size(value: string): string {
 </script>
 <template>
   <div class="memory-map">
+    <div
+      v-if="sections.some((section) => section.source === 'ghidra-memory-block')"
+      class="memory-source"
+    >
+      Ghidra Memory Blocks and FileBytes mappings · original format sections/segments are not
+      inferred
+    </div>
     <header>
       <strong>MEMORY MAP</strong
       ><input v-model="query" placeholder="Name, address, or start-end range" /><button
@@ -92,7 +102,7 @@ function size(value: string): string {
         <span
           ><i :class="row.type" />{{ row.name }} <small>{{ row.type }}</small></span
         ><code>{{ row.address }}</code
-        ><code>{{ row.offset }}</code
+        ><code>{{ row.source === 'ghidra-memory-block' ? 'Unknown' : row.offset }}</code
         ><span>{{ size(row.fileSize) }} / {{ size(row.virtualSize) }}</span
         ><span>{{ row.permissions || 'Unknown' }}</span
         ><span>{{ row.mapping }}</span

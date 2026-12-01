@@ -7,6 +7,8 @@ import type { FunctionCallGraph } from '../../../shared/types'
 
 interface CallNodeData {
   label: string
+  address?: string
+  addressSpace?: string
 }
 
 const props = defineProps<{
@@ -14,7 +16,11 @@ const props = defineProps<{
   loading?: boolean
   error?: string
   currentAddress?: string
+  addressSpace?: string
 }>()
+function nodeKey(address: string, space?: string): string {
+  return space ? `${space}:${address}` : address
+}
 const emit = defineEmits<{ navigate: [address: string] }>()
 const nodes = shallowRef<Node<CallNodeData>[]>([])
 const edges = shallowRef<Edge[]>([])
@@ -33,26 +39,34 @@ watch(
     const id = ++generation
     worker.postMessage({
       id,
-      nodes: graph.nodes.map((node) => ({ id: node.address, width: 230, height: 58 })),
+      nodes: graph.nodes.map((node) => ({
+        id: nodeKey(node.address, node.addressSpace),
+        width: 230,
+        height: 58
+      })),
       edges: graph.edges.map((edge, index) => ({
         id: `call-${index}`,
-        sources: [edge.source],
-        targets: [edge.target]
+        sources: [nodeKey(edge.source, edge.sourceSpace)],
+        targets: [nodeKey(edge.target, edge.targetSpace)]
       }))
     })
     const pointMap = new Map<string, { x: number; y: number }>()
     const applyLayout = (): void => {
       if (id !== generation || !props.graph) return
       nodes.value = graph.nodes.map((node): Node<CallNodeData> => ({
-        id: node.address,
-        position: pointMap.get(node.address) ?? { x: 0, y: 0 },
-        data: { label: node.name },
+        id: nodeKey(node.address, node.addressSpace),
+        position: pointMap.get(nodeKey(node.address, node.addressSpace)) ?? { x: 0, y: 0 },
+        data: {
+          label: `${node.name}${node.addressSpace ? ` [${node.addressSpace}]` : ''}`,
+          address: node.address,
+          addressSpace: node.addressSpace
+        },
         class: node.address === props.currentAddress ? 'call-node focused' : 'call-node'
       }))
       edges.value = graph.edges.map((edge, index) => ({
         id: `call-${index}`,
-        source: edge.source,
-        target: edge.target,
+        source: nodeKey(edge.source, edge.sourceSpace),
+        target: nodeKey(edge.target, edge.targetSpace),
         label: '',
         markerEnd: MarkerType.ArrowClosed,
         style: { stroke: '#d28a60', strokeWidth: 1.7 }
@@ -72,7 +86,11 @@ watch(
 onUnmounted(() => worker.terminate())
 
 function navigateNode(event: { node: { id: string } }): void {
-  emit('navigate', event.node.id)
+  const node = props.graph?.nodes.find(
+    (candidate) => nodeKey(candidate.address, candidate.addressSpace) === event.node.id
+  )
+  if (node && (!node.addressSpace || node.addressSpace === props.addressSpace))
+    emit('navigate', node.address)
 }
 </script>
 

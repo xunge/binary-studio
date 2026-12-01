@@ -3,6 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { rizinEngine } from './engines/RizinEngine'
+import { GhidraEngine } from './engines/ghidra/GhidraEngine'
 import { Radare2Engine } from './engines/radare2/Radare2Engine'
 import { EngineManager } from './engines/core/EngineManager'
 import { readFile, writeFile, rename } from 'node:fs/promises'
@@ -11,7 +12,10 @@ import { releaseSessionsWhenWindowCloses } from './window-session-cleanup'
 const engineManager = new EngineManager()
 engineManager.register(rizinEngine)
 engineManager.register(new Radare2Engine())
+engineManager.register(new GhidraEngine())
 const channels = [
+  'getIntermediateRepresentation',
+  'getAnalysisProvenance',
   'checkEngine',
   'openBinary',
   'closeBinary',
@@ -233,7 +237,7 @@ app.whenReady().then(async () => {
           : engineManager.backend(
               c === 'checkEngine' || c === 'openBinary' ? undefined : String(args[0])
             )
-      const handler = backend[c]
+      const handler = c === 'getAnalysisProvenance' ? engineManager.getProvenance : backend[c]
       if (c === 'openBinary' && args[0] === undefined) {
         const result = await dialog.showOpenDialog({ properties: ['openFile'] })
         if (result.canceled || !result.filePaths[0]) throw new Error('File selection cancelled')
@@ -247,7 +251,8 @@ app.whenReady().then(async () => {
       }
       let result: unknown
       try {
-        if (c === 'openBinary') result = await engineManager.openBinary(args[0], args[1])
+        if (c === 'getAnalysisProvenance') result = await engineManager.getProvenance(args[0])
+        else if (c === 'openBinary') result = await engineManager.openBinary(args[0], args[1])
         else if (c === 'analyzeBinary') result = await engineManager.analyzeBinary(args[0], args[1])
         else if (c === 'closeBinary' || c === 'cancelAnalysis')
           result = await engineManager.closeBinary(args[0])
