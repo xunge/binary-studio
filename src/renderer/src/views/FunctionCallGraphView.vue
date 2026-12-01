@@ -86,6 +86,9 @@ function navigateNode(event: { node: { id: string } }): void {
     <template v-else>
       <div class="call-graph-tools">
         <span>CALL RELATIONSHIPS · click a function to follow it</span>
+        <span v-if="graph?.unresolved?.length" :title="JSON.stringify(graph.unresolved)"
+          >{{ graph.unresolved.length }} unresolved calls</span
+        >
         <button @click="zoomIn()">+</button><button @click="zoomOut()">−</button>
         <button @click="fitView()">Fit</button>
       </div>

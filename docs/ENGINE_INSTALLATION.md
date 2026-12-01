@@ -17,7 +17,10 @@ No engine is installed automatically. Optional engine absence does not prevent t
 - Search order: custom path, `BINARY_STUDIO_RADARE2`, PATH, Homebrew bin and opt directories.
 - Set a custom path if your executable is named only `r2`.
 - Install r2ghidra separately to enable structured `pdgj` decompilation. Static analysis remains usable without it. There is no `pdc` fallback presented as Ghidra.
-- Not installed on the validation host; actual radare2 response compatibility and cross-engine GUI switching are unverified. Run `npm run test:integration` after installation; skips must become passing real tests before treating a version as supported.
+- Verified 2026-12-01: radare2 6.2.6 (`+0 abi:174`, darwin-arm_64), r2ghidra 6.2.6 as reported by `Lcj`. Rizin and radare2 run concurrently in separate processes and use separate plugin directories.
+- Query actual paths with `radare2 -H R2_USER_PLUGINS` and `rizin -H RZ_USER_PLUGINS`. On this macOS host they resolve to `~/.local/share/radare2/plugins` and `~/.local/lib/rizin/plugins`, respectively. r2ghidra is loaded from `core_ghidra.dylib`; its help displays `pd:gj` although the executable command is `pdgj`.
+- To inspect your install: `radare2 -v`, `radare2 -q -N -c 'Lcj' malloc://1`, and `radare2 -q -N -c 'pdg?' malloc://1`. `R2_NOPLUGINS=1` intentionally disables shared plugins; the acceptance test confirms static analysis remains usable and decompilation returns Unsupported.
+- If radare2 is missing, install it yourself with `brew install radare2`. For a matching optional plugin, use the upstream r2ghidra instructions or `r2pm -ci r2ghidra` in your own environment. Binary Studio does not execute those installation commands or upgrade Rizin. Run `npm run test:integration` after installing; an unavailable engine is reported as Skipped, never Passed.
 
 ## Later stages
 

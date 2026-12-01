@@ -28,16 +28,21 @@ async function switchEngine(id: EngineId): Promise<void> {
   const previousSession = sessionId.value
   const previousInfo = info.value
   const previousAddress = navigation.currentAddress
+  const previousFunction = selected.value?.address
   const previousBase = info.value.base
   request++
   graphRequest++
   callGraphRequest++
   busy.value = true
+  status.value = `Switching to ${id}…`
   error.value = ''
   try {
     const previousSegments = await window.analysis.getSegments(previousSession)
     const normalized = previousAddress
       ? normalizeEngineAddress(previousAddress, previousSegments, previousBase)
+      : []
+    const normalizedFunction = previousFunction
+      ? normalizeEngineAddress(previousFunction, previousSegments, previousBase)
       : []
     let opened = engineSessions.get(id)
     if (!opened) {
@@ -70,9 +75,27 @@ async function switchEngine(id: EngineId): Promise<void> {
     const targetSegments = await window.analysis.getSegments(opened.sessionId)
     const mapped = normalized.length === 1 ? restoreFileAddress(normalized[0]!, targetSegments) : []
     const restoredAddress = mapped.length === 1 ? mapped[0] : undefined
-    const fn =
-      functions.value.find((item) => item.address === restoredAddress) ?? functions.value[0]
+    const functionMappings =
+      normalizedFunction.length === 1
+        ? restoreFileAddress(normalizedFunction[0]!, targetSegments)
+        : []
+    const exactFunction =
+      functionMappings.length === 1
+        ? functions.value.find((item) => item.address === functionMappings[0])
+        : undefined
+    const fn = exactFunction ?? functions.value[0]
     if (fn) await selectFunction(fn)
+    const restored =
+      exactFunction &&
+      restoredAddress &&
+      instructions.value.some((item) => item.address === restoredAddress)
+    if (restored) navigation.selectInstruction(restoredAddress)
+    const locationNotice = restored
+      ? 'Ready'
+      : restoredAddress && exactFunction
+        ? 'Ready · Address is outside the selected function; showing function entry'
+        : 'Ready · Location could not be restored uniquely; showing function entry'
+    if (!restored) appendLog(locationNotice)
     overviewLoading.value = true
     const overviewSession = opened.sessionId
     const overviewRevision = analysisRevision.value
@@ -91,6 +114,7 @@ async function switchEngine(id: EngineId): Promise<void> {
           overviewLoading.value = false
       })
     await checkEngine()
+    status.value = locationNotice
   } catch (cause) {
     if (switching !== openRequest) return
     engineId.value = previousEngine
@@ -551,6 +575,7 @@ onUnmounted(() => {
   </div>
   <Workbench
     v-else
+    :key="sessionId"
     :engines="engines"
     :engine-id="engineId"
     :api="analysis"

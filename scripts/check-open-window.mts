@@ -1,9 +1,47 @@
-import { app, dialog, BrowserWindow } from 'electron'
+import { app, dialog, BrowserWindow, ipcMain } from 'electron'
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import assert from 'node:assert/strict'
 
+// Observe real Main handlers; do not substitute engine responses.
+const openedSessions: { sessionId: string; path: string; engine: string }[] = []
+const analyzedSessions: string[] = []
+const originalHandle = ipcMain.handle.bind(ipcMain)
+ipcMain.handle = (channel, listener): void =>
+  originalHandle(channel, async (event, ...args) => {
+    const result: unknown = await listener(event, ...args)
+    if (
+      channel === 'analysis:openBinary' &&
+      result &&
+      typeof result === 'object' &&
+      'sessionId' in result &&
+      typeof result.sessionId === 'string' &&
+      'info' in result &&
+      result.info &&
+      typeof result.info === 'object' &&
+      'path' in result.info &&
+      typeof result.info.path === 'string'
+    )
+      openedSessions.push({
+        sessionId: result.sessionId,
+        path: result.info.path,
+        engine: String(args[1] ?? 'rizin')
+      })
+    if (channel === 'analysis:analyzeBinary') analyzedSessions.push(String(args[0]))
+    return result
+  })
+function enginePids(): number[] {
+  return execFileSync('/bin/ps', ['-axo', 'pid=,ppid=,comm='], { encoding: 'utf8' })
+    .split('\n')
+    .flatMap((line) => {
+      const match = line.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/)
+      return match && Number(match[2]) === process.pid && /\/(rizin|radare2)$/.test(match[3])
+        ? [Number(match[1])]
+        : []
+    })
+}
 const profile = mkdtempSync(join(tmpdir(), 'binary-studio-test-'))
 app.setPath('userData', profile)
 app.on('quit', () => rmSync(profile, { recursive: true, force: true }))
@@ -166,8 +204,94 @@ app.once('web-contents-created', (_, contents) => {
           "JSON.stringify({dockHeight:document.querySelector('.dock-host').clientHeight,functions:document.querySelectorAll('.fn-name').length,instructions:document.querySelectorAll('.instruction-row').length,selected:document.querySelector('.chosen .fn-name').textContent})"
         )
       )
+      // Select an interior instruction before switching, not only a function entry.
+      BrowserWindow.getFocusedWindow()?.webContents.send('app:command', 'view:disassembly')
+      await until("document.querySelectorAll('.instruction-row').length > 2")
+      await evaluate("document.querySelectorAll('.instruction-row')[2].click()")
+      const instructionAddress = await evaluate(
+        "document.querySelector('footer span:nth-child(4)').textContent"
+      )
+      const initialSession = openedSessions[0].sessionId
+      async function selectEngine(id: string): Promise<void> {
+        await evaluate(
+          `(() => { const select = document.querySelector('[aria-label="Analysis Engine"]'); select.value=${JSON.stringify(id)}; select.dispatchEvent(new Event('change', {bubbles:true})); })()`
+        )
+        await until(
+          `document.querySelector('[aria-label="Analysis Engine"]')?.value === ${JSON.stringify(id)} && !document.querySelector('[aria-label="Analysis Engine"]').disabled && document.querySelector('.engine-tag')?.textContent.toLowerCase().includes(${JSON.stringify(id)})`
+        )
+      }
+      await selectEngine('radare2')
+      assert.equal(
+        await evaluate("document.querySelector('footer span:nth-child(4)').textContent"),
+        instructionAddress
+      )
+      await until("document.querySelector('.instruction-row.current') !== null")
+      assert.equal(openedSessions.length, 2)
+      assert.equal(openedSessions[0].path, openedSessions[1].path)
+      const pids = enginePids()
+      assert.equal(pids.length, 2, 'one persistent process per engine')
+      for (const view of ['graph', 'decompiler', 'memorymap', 'hex']) {
+        BrowserWindow.getFocusedWindow()?.webContents.send('app:command', `view:${view}`)
+        if (view === 'graph')
+          await until("document.querySelectorAll('.graph-view .vue-flow__node').length > 0")
+        if (view === 'decompiler')
+          await until("document.querySelector('.monaco-editor')?.textContent.includes('printf')")
+        if (view === 'memorymap')
+          await until("document.querySelectorAll('.memory-map .row').length > 0")
+        if (view === 'hex')
+          await until(
+            "document.querySelector('.inspector')?.textContent.includes('DATA INSPECTOR')"
+          )
+      }
+      await selectEngine('rizin')
+      assert.equal(openedSessions[0].sessionId, initialSession)
+      assert.equal(openedSessions.length, 2, 'switch back reuses sessions')
+      assert.equal(
+        analyzedSessions.filter((id) => id === initialSession).length,
+        1,
+        'no repeated Rizin analysis'
+      )
+      assert.equal(
+        analyzedSessions.filter((id) => id === openedSessions[1].sessionId).length,
+        1,
+        'no repeated radare2 analysis'
+      )
+      await evaluate(
+        `(() => { const select = document.querySelector('[aria-label="Analysis Engine"]'); for(const id of ['radare2','rizin','radare2']) {select.value=id;select.dispatchEvent(new Event('change',{bubbles:true}));} })()`
+      )
+      await until(
+        "!document.querySelector('[aria-label=\"Analysis Engine\"]').disabled && document.querySelector('.engine-tag')?.textContent.includes('radare2')"
+      )
+      assert.equal(openedSessions.length, 2, 'rapid switching does not spawn duplicate sessions')
+      assert.equal(
+        await evaluate("document.querySelector('footer span:nth-child(4)').textContent"),
+        instructionAddress
+      )
+      console.log(
+        'real engine switching preserved the instruction, reused sessions, and refreshed views'
+      )
+      await evaluate(
+        "window.prompt = () => '0x0'; Array.from(document.querySelectorAll('.navigation-actions button')).find(button=>button.textContent==='Go to address').click()"
+      )
+      await until("document.querySelector('footer span:nth-child(4)')?.textContent === '0x0'")
+      await selectEngine('rizin')
+      await until(
+        "document.querySelector('footer')?.textContent.includes('Location could not be restored uniquely')"
+      )
+      assert.equal(openedSessions.length, 2)
+      assert.equal(analyzedSessions.length, 2)
+      console.log('unmapped location reports an explicit fallback without approximate matching')
+
       BrowserWindow.getFocusedWindow()?.webContents.send('app:command', 'close')
       await until("Boolean(document.querySelector('.primary'))")
+      for (const pid of pids)
+        assert.throws(
+          () => process.kill(pid, 0),
+          { code: 'ESRCH' },
+          'closed file releases both PIDs'
+        )
+      console.log('both Rizin and radare2 PIDs exited after close')
+
       // Chromium supplies a disk-backed File, as it does for a Finder drop.
       contents.debugger.attach()
       let debuggerAttached = true

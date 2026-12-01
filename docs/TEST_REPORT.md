@@ -1,3 +1,52 @@
+# Binary Studio V0.3.0.1 Verification Report
+
+Date: 2026-12-01 · macOS Apple Silicon. Scope: real radare2 acceptance and compatibility fixes only.
+
+## Environment
+
+- Rizin 0.9.1 (`0.9.1_2` Homebrew) and its Ghidra plugin commands load normally. The local rz-ghidra source identifies as tag v0.9.0; Rizin's `Lc` does not expose a plugin version string, so no separate runtime version is inferred.
+- radare2 6.2.6 `+0 abi:174 @ darwin-arm_64`, executable `/opt/homebrew/bin/radare2`.
+- r2ghidra is loaded; `Lcj` reports version 6.2.6. Actual `pdg` and `pdgj` return C code and annotations.
+- radare2 user plugins: `~/.local/share/radare2/plugins`. Rizin user plugins: `~/.local/lib/rizin/plugins`. Both engines coexist and retain independent sessions. No dependency installation, sudo or engine upgrade was performed.
+
+## Final commands
+
+| Command | Exit | Result |
+| --- | ---: | --- |
+| `npm run typecheck` | 0 | Main/Renderer pass |
+| `npm run lint` | 0 | 0 errors, 0 warnings |
+| `npm test` | 0 | 44 passed, including the original 40 |
+| `npm run test:integration` | 0 | 26 passed, 0 skipped |
+| `npm run test:electron` | 0 | Real Rizin/radare2 GUI switching and PID cleanup pass |
+| `npm run build` | 0 | Production bundles and workers pass |
+
+The previous missing-radare2 test now runs and passes. Added 23 real integration cases: 16 architecture/optimization/strip cases, framed queue/stderr, timeout, abnormal exit, decompiler timeout, plugin-disabled fallback, Unicode annotations and call-graph query/cache behavior.
+
+## Verified content
+
+The matrix uses project-generated ARM64 and x86-64 Mach-O, O0/O1/O2/O3, unstripped and stripped. It validates 64-bit file metadata, nonzero distinct function/instruction addresses, disassembly and linear instructions, real basic-block instruction contents and CFG edges, call relationships, known strings, symbols, imports/exports, sections/segments, incoming targets and outgoing call-site xrefs, and Hex bytes matching actual instruction bytes. Legitimate single-block optimized functions have zero CFG edges; tests compare reported edges with their real basic-block edges rather than inventing a branch.
+
+Every matrix case executes both `pdg` and `pdgj`. Decompiler annotations retain function names, real instruction offsets and syntax. A separate test writes only an in-memory Unicode comment (`café 🚀`), verifies actual Unicode `pdgj` output, and checks UTF-8 byte offsets against UTF-16 source offsets, exclusive ends and the source index. Shared Unicode unit coverage remains present. ESIL from `pdfj` is nonempty on both tested architectures and an independent test checks equality with actual `aoj` output for the same instruction; no synthetic semantics or pdc output is used.
+
+Persistent `-q0 -N -e scr.color=0` sessions pass actual startup/JSON requests, concurrent queued commands, empty responses and separate stderr INFO logs. Existing NUL unit tests retain split-chunk, multiple-frame and empty-frame coverage. Actual analysis timeout, pdgj timeout and externally killed processes reject pending/queued work; tests wait for process exit and verify `kill(pid, 0)` reports ESRCH. `R2_NOPLUGINS=1` verifies actual plugin absence while static analysis succeeds and decompilation returns Unsupported.
+
+The Electron script observes actual Main IPC responses without replacing engine output. It opens Rizin, selects an interior instruction, switches to radare2 with the same source path, checks the exact restored instruction and refreshed CFG/Decompiler/Memory Map/Hex, switches back to Rizin, checks UUID reuse and exactly one analysis per engine, sends rapid switch attempts, verifies explicit fallback for an unmapped address, closes the file, and confirms both actual child PIDs are gone. Original annotations, pseudocode reference click, call graph, x86-64 drop and window-close regression coverage is retained.
+
+Call-graph test verifies only one selected-function `pdfj` is issued and a second graph request issues zero commands. It does not benchmark a large binary. Graphs preserve unresolved direct targets and indirect call sites instead of guessing their callees.
+
+## Limitations
+
+- Tested radare2/r2ghidra release is 6.2.6 on this macOS host. Older/newer schemas, ELF/PE, Windows/Linux and other architectures are not validated here.
+- Indirect targets remain unresolved. No new indirect-call fixture was introduced; real samples exercise their compiler-generated direct call relationships.
+- The rapid-switch policy ignores changes while a switch is busy; it does not queue every selection. Unmapped/data addresses fall back with an explicit status message in Function View.
+- Cross-engine selection remounts session-scoped views to prevent stale results; Dockview restores the saved layout. Performance on very large function catalogs has not been measured.
+- npm's existing mirror configuration notices and occasional Chromium ResizeObserver notifications are separate from ESLint output.
+- Full Ghidra, angr and comparison workspaces remain unimplemented and were not added in this round.
+
+Changed files: RizinEngine adds engine-specific identity hooks; Radare2Engine implements actual field/plugin/xref normalization and demand-driven call graphs; shared call graph type and view preserve unresolved calls; App restores exact instructions and isolates workbench sessions; unit/integration/Electron tests and the requested release/installation/architecture documents are updated.
+
+## Historical V0.3.0 report
+
 # Binary Studio V0.3.0 Verification Report
 
 Date: 2026-11-30 · macOS Apple Silicon. Stage one only.

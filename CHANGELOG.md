@@ -1,5 +1,16 @@
 # Changelog
 
+## V0.3.0.1 — 2026-12-01
+
+- Verified real radare2 6.2.6 / r2ghidra 6.2.6 alongside existing Rizin 0.9.1 / rz-ghidra.
+- Fixed radare2 `addr` fields for function/instruction addresses, Base64 disassembly comments and missing incoming-reference targets in the engine-specific normalization layer.
+- Fixed r2ghidra detection for actual `pd:gj` help output; no pdc fallback.
+- Replaced global function disassembly scans with selected-function `afxj`/`axtj` references, exact function indexes and a bounded 64-result cache. Unresolved calls remain explicit.
+- Restored exact interior instruction positions on engine switches, remounted session-scoped workbench views, and reported failed/ambiguous restoration instead of guessing nearby addresses.
+- Added a 16-sample real radare2 acceptance matrix, Unicode pdgj/source mapping, ESIL/aoj agreement, queue/empty-response/stderr, timeout/exit/PID and plugin-disabled tests.
+- Extended real Electron coverage for two-engine view refresh, session reuse, single analysis per engine, rapid-switch guarding, explicit location fallback and both child PIDs exiting on file close.
+
+
 ## 0.3.0 — 2026-11-30 — stage one
 
 - Added BinaryAnalysisEngine, EngineRegistry and EngineManager with isolated engine/session routing, revisions and explicit unsupported-capability errors.

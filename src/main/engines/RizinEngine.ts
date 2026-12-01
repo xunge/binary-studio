@@ -248,7 +248,7 @@ export class RizinEngine implements BinaryAnalysisEngine {
           ['-q', '-N', '-e', 'scr.color=0', '-c', 'pdg?', 'malloc://1'],
           { timeout: 5000 }
         )
-        this.ghidra = /\bpdgj\b/.test(stdout + stderr)
+        this.ghidra = this.hasDecompilerCommand(stdout + stderr)
       } catch {
         this.ghidra = false
       }
@@ -472,7 +472,17 @@ export class RizinEngine implements BinaryAnalysisEngine {
       )
         throw new UnsupportedCapability(this.engineId, 'pdfj: incompatible JSON schema')
     }
+    return this.normalizeEngineJson(value, cmd)
+  }
+  protected hasDecompilerCommand(output: string): boolean {
+    return /\bpdgj\b/.test(output)
+  }
+  protected normalizeEngineJson(value: JsonValue, cmd: string): JsonValue {
+    void cmd
     return value
+  }
+  protected async query(id: string, cmd: string): Promise<JsonValue> {
+    return this.json(this.get(id), cmd)
   }
   private get(id: string): Session {
     const s = this.sessions.get(id)

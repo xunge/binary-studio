@@ -46,6 +46,7 @@ export interface ControlFlowGraph {
   edges: { source: Address; target?: Address; kind: string }[]
 }
 export interface FunctionCallGraph {
+  unresolved?: { source: Address; callSite?: Address; target?: Address }[]
   nodes: { address: Address; name: string }[]
   edges: { source: Address; target: Address }[]
 }
