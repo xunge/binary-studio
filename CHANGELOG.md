@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — macOS application identity
+
+- Unified Binary Studio package/product/bundle/window/About names, added the native macOS appMenu (About, Hide, Quit), and retained existing menus and shortcuts.
+- Added a signed project-local macOS development runtime with atomic cache publication, Vite HMR/devtools and unchanged installed Electron files.
+- Preserved historical userData/sessionData and explicit profiles when adding productName. Used the current black/orange PNG/ICNS/ICO brand assets for development and packaging.
+- Added identity/profile/runtime concurrency and repair regressions; verified a real ARM64 analysis from the local packaged app and final mounted DMG. Developer ID signing/notarization and native-menu/Dock visual inspection remain unverified.
+
 ## 0.3.3 — 2026-12-02
 
 - Added angr as a fourth independent backend with a persistent per-session Python Worker, retained Project/CLE/CFGFast/Knowledge Base, native C decompilation and actual file mappings.
@@ -10,7 +17,6 @@
 - Preserved original mode-bearing addresses alongside byte addresses for Thumb functions/instructions/blocks, matching, Hex and switch preparation; complete ARM32 format support remains unverified.
 - Extended JSON/JSONL and CSV provenance/field statuses and verified all three native save flows in Electron. Fixed reactive Settings payload cloning.
 - Added real Node/Python/GUI and lifecycle regression coverage, retained previous cases, and recorded matched-entry serial/concurrent xgettext measurements with raw evidence. No engine/dependency installation, target execution, symbolic exploration, AI, database or PyGhidra service was added.
-
 
 ## 0.3.2 — 2026-12-01
 
@@ -25,7 +31,6 @@
 - Generated true linked x86-64/AArch64 ELF and x86-64 PE alongside existing objects/Mach-O samples; corrected PE Section-backed mappings when program-header output is empty.
 - Added real three-engine comparisons/exports and Electron GUI acceptance, plus a reproducible 13.75 MB executable benchmark with actual timings/RSS and retained raw evidence. Full details and limits are in docs/TEST_REPORT.md.
 
-
 ## 0.3.1 — 2026-12-01
 
 - Integrated full Ghidra 12.2 through analyzeHeadless and a packaged Java Script, independently of rz-ghidra/r2ghidra.
@@ -37,7 +42,6 @@
 - Added real three-engine GUI and Ghidra matrix coverage, two reproducible Clang ELF objects, Java Script resource-location and lifecycle tests. PE remains skipped because lld-link is missing.
 - Documented measured Headless latency, DWARF diagnostics, unknown raw section/protection properties and platform/toolchain limitations.
 
-
 ## V0.3.0.1 — 2026-12-01
 
 - Verified real radare2 6.2.6 / r2ghidra 6.2.6 alongside existing Rizin 0.9.1 / rz-ghidra.
@@ -47,7 +51,6 @@
 - Restored exact interior instruction positions on engine switches, remounted session-scoped workbench views, and reported failed/ambiguous restoration instead of guessing nearby addresses.
 - Added a 16-sample real radare2 acceptance matrix, Unicode pdgj/source mapping, ESIL/aoj agreement, queue/empty-response/stderr, timeout/exit/PID and plugin-disabled tests.
 - Extended real Electron coverage for two-engine view refresh, session reuse, single analysis per engine, rapid-switch guarding, explicit location fallback and both child PIDs exiting on file close.
-
 
 ## 0.3.0 — 2026-11-30 — stage one
 

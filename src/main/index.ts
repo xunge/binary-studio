@@ -16,6 +16,8 @@ import { EngineManager } from './engines/core/EngineManager'
 import { readFile, writeFile, rename } from 'node:fs/promises'
 import { validateAnalysisRequest, type AnalysisChannel } from './ipc/validation'
 import { releaseSessionsWhenWindowCloses } from './window-session-cleanup'
+import { configureApplicationIdentity } from './app-identity'
+configureApplicationIdentity(app)
 const engineManager = new EngineManager()
 engineManager.register(rizinEngine)
 engineManager.register(new Radare2Engine())
@@ -96,13 +98,14 @@ function releaseWindowSessions(contentsId: number): void {
 }
 function createWindow(): void {
   const win = new BrowserWindow({
+    title: 'Binary Studio',
     width: 1600,
     height: 1000,
     minWidth: 1180,
     minHeight: 760,
     backgroundColor: '#14161c',
     show: false,
-    ...(process.platform === 'linux' ? { icon } : {}),
+    icon,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -124,6 +127,12 @@ function createWindow(): void {
   else win.loadFile(join(__dirname, '../renderer/index.html'))
 }
 app.whenReady().then(async () => {
+  if (process.platform === 'darwin') app.dock?.setIcon(icon)
+  app.setAboutPanelOptions({
+    applicationName: 'Binary Studio',
+    applicationVersion: app.getVersion(),
+    iconPath: icon
+  })
   const uuid = z.string().uuid(),
     engineId = z.enum(engineIds)
   const owns = (contents: number, session: string): void => {
@@ -275,6 +284,9 @@ app.whenReady().then(async () => {
       BrowserWindow.getFocusedWindow()?.webContents.send('app:command', command)
     }
   const template: Electron.MenuItemConstructorOptions[] = [
+    ...(process.platform === 'darwin'
+      ? [{ role: 'appMenu' as const, label: 'Binary Studio' }]
+      : []),
     {
       label: 'File',
       submenu: [
@@ -282,7 +294,7 @@ app.whenReady().then(async () => {
         { label: 'Close Binary', accelerator: 'CmdOrCtrl+W', click: sendCommand('close') },
         { type: 'separator' },
         { label: 'Analysis Engines…', click: sendCommand('engine-settings') },
-        { role: 'quit' }
+        ...(process.platform === 'darwin' ? [] : [{ role: 'quit' as const }])
       ]
     },
     {
@@ -309,7 +321,8 @@ app.whenReady().then(async () => {
         { label: 'Xrefs', click: sendCommand('view:xrefs') },
         { label: 'Output', click: sendCommand('view:output') },
         { type: 'separator' },
-        { label: 'Reset Layout', click: sendCommand('view:reset') }
+        { label: 'Reset Layout', click: sendCommand('view:reset') },
+        ...(is.dev ? [{ type: 'separator' as const }, { role: 'toggleDevTools' as const }] : [])
       ]
     },
     {
@@ -341,7 +354,16 @@ app.whenReady().then(async () => {
         { label: 'Check Engine', click: sendCommand('check-engine') }
       ]
     },
-    { label: 'Help', submenu: [{ role: 'about' }] }
+    {
+      label: 'Help',
+      role: 'help',
+      submenu: [
+        {
+          label: 'About Binary Studio',
+          click: () => app.showAboutPanel()
+        }
+      ]
+    }
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
   engineManager.setLogger((sessionId, message) => {

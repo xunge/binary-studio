@@ -1,5 +1,6 @@
 {
   "name": "binary-studio",
+  "productName": "Binary Studio",
   "version": "0.3.3",
   "description": "Cross-platform static binary analysis and comparison workspace powered by Rizin, radare2, Ghidra and angr",
   "main": "./out/main/index.js",
@@ -10,8 +11,10 @@
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "vue-tsc --noEmit -p tsconfig.web.json --composite false",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
-    "start": "electron-vite preview",
-    "dev": "electron-vite dev",
+    "start": "node scripts/dev.mts --preview",
+    "dev": "node scripts/dev.mts",
+    "dev:mac": "node scripts/dev.mts --mac",
+    "dev:mac:prepare": "node scripts/macos-runtime.mts",
     "build": "npm run typecheck && electron-vite build",
     "postinstall": "install-electron && electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
@@ -19,8 +22,9 @@
     "build:mac": "npm run build && electron-builder --mac",
     "build:linux": "npm run build && electron-builder --linux",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/*.test.*",
-    "test:integration": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/integration/*.test.mjs",
+    "test:integration": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/integration/*.test.*",
     "test:electron": "npm run build && electron scripts/check-open-window.mts",
+    "test:identity": "npm run build && electron scripts/check-app-identity.mts",
     "test:worker": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-angr-worker.mts"
   },
   "dependencies": {

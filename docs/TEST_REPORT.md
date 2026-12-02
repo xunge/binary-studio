@@ -12,28 +12,28 @@ Acceptance date: **2026-12-02**, Asia/Shanghai. Actual development/benchmark obs
 
 ## Final command results
 
-| Command | Exit | Passed | Failed | Skipped / details |
-| --- | ---: | ---: | ---: | --- |
-| `npm run typecheck` | 0 | Main + Renderer | 0 | — |
-| `npm run lint` | 0 | — | 0 | 0 ESLint errors and 0 warnings |
-| `npm test` | 0 | **132** | 0 | **0 skipped** |
-| `npm run test:integration` | 0 | **75** | 0 | **0 skipped**, includes all previous 60 cases |
-| `npm run test:worker` | 0 | **15** | 0 | **0 skipped**, including a matrix with 21 actual format subcases |
-| `npm run test:electron` | 0 | Complete real desktop scenario | 0 | Original three-engine + new angr/four-engine workflows |
-| `npm run build` | 0 | Main/Preload/Renderer/Workers | 0 | Production build with version 0.3.3 |
+| Command                    | Exit |                         Passed | Failed | Skipped / details                                                |
+| -------------------------- | ---: | -----------------------------: | -----: | ---------------------------------------------------------------- |
+| `npm run typecheck`        |    0 |                Main + Renderer |      0 | —                                                                |
+| `npm run lint`             |    0 |                              — |      0 | 0 ESLint errors and 0 warnings                                   |
+| `npm test`                 |    0 |                        **132** |      0 | **0 skipped**                                                    |
+| `npm run test:integration` |    0 |                         **75** |      0 | **0 skipped**, includes all previous 60 cases                    |
+| `npm run test:worker`      |    0 |                         **15** |      0 | **0 skipped**, including a matrix with 21 actual format subcases |
+| `npm run test:electron`    |    0 | Complete real desktop scenario |      0 | Original three-engine + new angr/four-engine workflows           |
+| `npm run build`            |    0 |  Main/Preload/Renderer/Workers |      0 | Production build with version 0.3.3                              |
 
 All previous 102 unit and 60 integration cases remain. Node protocol child fixtures and explicitly labelled unit data test failure mechanics; integration, Python format matrix and Electron results come from real installed engines and original binary files. The Python total is 15 tests, not 15 plus 21 inflated test counts: the 21-format matrix is a parameterized set inside that suite.
 
 ## Real format and architecture matrix
 
-| Actual sample | Count | angr load/functions/listing/CFG/calls/C/VEX/AIL | Unique original-file mapping | Four-engine comparison |
-| --- | ---: | --- | --- | --- |
-| x86-64 linked ELF | 1 | Verified nonempty real output | Verified | Verified 3 functions per engine; common entry offset `0x1a0` |
-| AArch64 linked ELF | 1 | Verified nonempty real output | Verified | Verified 3 functions per engine; common offset `0x178` |
-| x86-64 PE32+ | 1 | Verified nonempty real output | Verified | Verified 3 functions per engine; common offset `0x400` |
-| x86-64 Mach-O O0–O3 normal/stripped | 8 | All verified by Python matrix | Verified | O0 four-engine case verified, 5 functions per engine; common offset `0x4c0` |
-| ARM64 Mach-O O0–O3 normal/stripped | 8 | All verified by Python matrix | Verified | O0 four-engine case verified, 5 functions per engine; common offset `0x4b0` |
-| x86-64/AArch64 ELF ET_REL objects | 2 | Actual core results verified | **Unsupported** for reliable unique offset identity | Actual recovered functions/C retained, mapping field Unsupported; no forced match |
+| Actual sample                       | Count | angr load/functions/listing/CFG/calls/C/VEX/AIL | Unique original-file mapping                        | Four-engine comparison                                                            |
+| ----------------------------------- | ----: | ----------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------- |
+| x86-64 linked ELF                   |     1 | Verified nonempty real output                   | Verified                                            | Verified 3 functions per engine; common entry offset `0x1a0`                      |
+| AArch64 linked ELF                  |     1 | Verified nonempty real output                   | Verified                                            | Verified 3 functions per engine; common offset `0x178`                            |
+| x86-64 PE32+                        |     1 | Verified nonempty real output                   | Verified                                            | Verified 3 functions per engine; common offset `0x400`                            |
+| x86-64 Mach-O O0–O3 normal/stripped |     8 | All verified by Python matrix                   | Verified                                            | O0 four-engine case verified, 5 functions per engine; common offset `0x4c0`       |
+| ARM64 Mach-O O0–O3 normal/stripped  |     8 | All verified by Python matrix                   | Verified                                            | O0 four-engine case verified, 5 functions per engine; common offset `0x4b0`       |
+| x86-64/AArch64 ELF ET_REL objects   |     2 | Actual core results verified                    | **Unsupported** for reliable unique offset identity | Actual recovered functions/C retained, mapping field Unsupported; no forced match |
 
 There are **21 actual format samples**. Mach-O inputs were not replaced with ELF or Blob. The runtime environment self-test deliberately verifies a portable controlled AMD64 ELF; the broader table is evidence about this installed version, not a promise that all versions/architectures work. A separate controlled actual ARM Thumb decoder/CFG checks original mode addresses and loader byte addresses. Complete ARM32 ELF/PE/Mach-O support is not claimed.
 
@@ -68,10 +68,10 @@ Development caught a real Settings Vue Proxy cloning failure, corrected by plain
 
 The retained [performance report](ENGINE_PERFORMANCE.md) and raw [serial](benchmarks/2026-12-01-angr-xgettext-serial.json)/[concurrent](benchmarks/2026-12-01-angr-xgettext-concurrent.json) JSON describe the same **13,751,632-byte ARM64 Mach-O xgettext**, SHA256 `bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb`. Both runs select the same unique file entry offsets `0x3568`/`0x74a70` in every engine, with no substitutes.
 
-| Scheduling | Total four-engine wall time | angr CFGFast | angr first/second query batch | angr repeat first | angr sampled peak RSS |
-| --- | ---: | ---: | --- | ---: | ---: |
-| Serial | 91.606 s | 9.841 s | 2568.240 / 55.712 ms | 11.925 ms | 535,904,256 bytes |
-| Concurrency 2 | 75.052 s | 15.635 s | 4390.566 / 82.937 ms | 23.716 ms | 420,003,840 bytes |
+| Scheduling    | Total four-engine wall time | angr CFGFast | angr first/second query batch | angr repeat first | angr sampled peak RSS |
+| ------------- | --------------------------: | -----------: | ----------------------------- | ----------------: | --------------------: |
+| Serial        |                    91.606 s |      9.841 s | 2568.240 / 55.712 ms          |         11.925 ms |     535,904,256 bytes |
+| Concurrency 2 |                    75.052 s |     15.635 s | 4390.566 / 82.937 ms          |         23.716 ms |     420,003,840 bytes |
 
 Each engine has two distinct-function samples per run; medians are reported, P95 is withheld at n=2. These are one serial/concurrent observation, not repeated independent trials or UI latency. Native startup/load/decompile/page timings are nested, not additional costs to sum. Every selected function returned real C/listing/CFG; Rizin IL remains Unsupported. angr pages are bounded first-page VEX/AIL, not whole-function IR throughput. All eight benchmark engine runs reported successful cleanup and no sampled PID survived.
 
@@ -175,3 +175,36 @@ Matching entries do not imply matching function bodies: at `0x74a70`, Rizin/angr
 - `tests/unit/ghidra.test.ts`
 - `tests/unit/multi-engine-tasks.test.ts`
 - `docs/benchmarks/2026-12-01-angr-sample-matrix.json`
+
+## macOS identity follow-up — 2026-12-02
+
+This section records the subsequent application-name/icon fix. Analysis-engine implementations and saved-data models were not changed. See [MACOS_APP_IDENTITY.md](MACOS_APP_IDENTITY.md) for reproduction and the development/production acceptance matrix.
+
+| Command/check                                                   | Exit | Result                                                                                                                                                                                                                  |
+| --------------------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`                                             | 0    | Main, preload, Renderer and new typed launch/identity scripts                                                                                                                                                           |
+| `npm run lint`                                                  | 0    | 0 ESLint errors/warnings                                                                                                                                                                                                |
+| `npm test`                                                      | 0    | 135 passed, 0 failed/skipped; includes 3 profile-identity regressions                                                                                                                                                   |
+| `npm run test:integration`                                      | 0    | 76 passed, 0 failed/skipped; includes actual macOS copied-runtime verification                                                                                                                                          |
+| Updated runtime test after review                               | 0    | Concurrent cold-cache preparation, signatures of both copies, reuse, corruption repair and original Electron plist immutability passed                                                                                  |
+| `npm run test:worker`                                           | 0    | 15 passed; real Python format matrix retained                                                                                                                                                                           |
+| `npm run test:electron`                                         | 0    | Existing complete real multi-engine GUI/IPC/export/navigation/PID cleanup flow passed                                                                                                                                   |
+| `npm run test:identity`                                         | 0    | Real menu roles/labels, window/HTML title, exact Dock bitmap and explicit profile; updated helper additionally verified stored engine configuration through IPC, sessionData, devtools opening and About API invocation |
+| `ELECTRON_ENTRY=scripts/check-app-identity.mts npm run dev:mac` | 0    | Actual branded isolated runtime; `isPackaged=false`, Vite HTTP renderer, settings retained, menu/icon/security assertions passed                                                                                        |
+| `npm run build`                                                 | 0    | Production Main/preload/Renderer/Monaco workers built                                                                                                                                                                   |
+| Local electron-builder `--mac --dir`                            | 0    | Original production config, signing discovery disabled for local unsigned acceptance                                                                                                                                    |
+| Local electron-builder `--mac dmg --arm64 --prepackaged …`      | 0    | Final unsigned Binary Studio DMG generated and mounted; contained ICNS SHA256 matched build/icon.icns                                                                                                                   |
+| Packaged-app and mounted-DMG drag/drop assertions               | 0    | Actual ARM64 sample; 5 functions, 16 selected-function instructions, printf C pseudocode, engine settings IPC readable                                                                                                  |
+
+Additional actual observations:
+
+- NSWorkspace/NSRunningApplication reported localizedName **Binary Studio** for the isolated development Bundle, unpacked production Bundle and app launched directly from the final mounted DMG. Production Bundle ID remained `com.binarystudio.app`; the independent development ID is `com.binarystudio.app.dev`.
+- Both Bundle names, developer-tools category and `CFBundleIconFile=icon.icns` were read from actual production Info.plist. The mounted DMG ICNS SHA256 was `a0a56eae1a8df32d2030ac9e4d2c7e9e4fe15b1e50d93b4a7612b5f9309d1a0b`.
+- A temporary welcome-heading source edit reached the live development Renderer through Vite HMR without losing a page-level nonce; source was restored. The dev executable basename remains Electron intentionally, preserving Electron's development detection. Naming that executable Binary Studio initially made `isPackaged=true`; this failed approach was corrected and the helper now asserts false.
+- Review found a cache publication race. Immutable per-preparation runtime directories and atomic relative-pointer replacement fixed it; concurrent preparation is now included in the targeted real runtime regression. Existing bundles are never deleted during publication or repair.
+- The observed production Rizin PIDs exited after closing their real BrowserWindows. Existing full Electron tests additionally asserted all engine/JVM/native-decompiler/angr process cleanup.
+- Actual production acceptance used **unsigned, non-notarized local artifacts**. An earlier experimental ad-hoc + Hardened Runtime package built successfully but failed to launch with dyld library validation (exit 134, different/no Team IDs). It was replaced by the original unsigned-policy app/DMG, which launched and analyzed successfully. No production entitlement, Hardened Runtime setting or renderer security flag was weakened. Developer ID signing/notarization is not verified.
+- The native accessibility path failed with `osascript` assistive-access error -1719 and the desktop inspection tool timed out. Native menu rendering/clicks, About panel text, Dock appearance and Finder UI appearance are **not visually verified**. Menu roles/labels, real OS app name, icon payload/resources, window title and renderer analysis were checked programmatically. No claim of full native visual acceptance is made.
+- npm emits pre-existing mirror-configuration deprecation messages. Electron 44 also emitted a non-fatal Helper Resources sandbox-extension diagnostic for a development copy; the Renderer loaded, real analysis worked and its sandbox/contextIsolation/nodeIntegration assertions remained correct. These diagnostics were not silenced by disabling security.
+
+Changed files: `src/main/index.ts`, new `src/main/app-identity.ts`, `src/renderer/index.html`, `package.json`, `electron-builder.yml`, `tsconfig.node.json`, new `scripts/dev.mts`, `scripts/macos-runtime.mts`, `scripts/check-app-identity.mts`, `tests/unit/app-identity.test.ts`, `tests/integration/macos-runtime.test.ts`, brand assets `resources/icon.png` and `build/icon.{png,icns,ico}`, README, CHANGELOG, DEVELOPMENT, this report and the macOS identity/implementation notes. Root `logo.png` is the user-supplied unchanged source asset.

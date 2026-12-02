@@ -2,6 +2,9 @@
   "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
   "include": [
     "electron.vite.config.*",
+    "scripts/dev.mts",
+    "scripts/macos-runtime.mts",
+    "scripts/check-app-identity.mts",
     "src/main/**/*",
     "src/preload/**/*"
   ],

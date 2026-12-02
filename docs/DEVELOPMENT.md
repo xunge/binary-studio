@@ -50,3 +50,9 @@ Electron acceptance covers Settings detection, engine switching/reuse, four-engi
 The large-file benchmark supports four engines, concurrency 1/2, an engine subset and strict unique file-offset selections. See [ENGINE_PERFORMANCE.md](ENGINE_PERFORMANCE.md) for reproducible commands, the historical V0.3.2 dataset and actual V0.3.3 serial/concurrent observations. Different recovered function bodies and analysis modes limit performance interpretation.
 
 See [MULTI_ENGINE_ARCHITECTURE.md](MULTI_ENGINE_ARCHITECTURE.md), [ENGINE_COMPARISON.md](ENGINE_COMPARISON.md), [IR_VIEWER.md](IR_VIEWER.md) and [COMPARISON_DATA_FORMAT.md](COMPARISON_DATA_FORMAT.md). A resident PyGhidra service, persistent analysis database, dynamic debugger and AI features remain outside this implementation.
+
+## macOS application identity
+
+See [MACOS_APP_IDENTITY.md](MACOS_APP_IDENTITY.md) for the development bundle, production metadata, preserved profile, commands and exact acceptance limits. `scripts/dev.mts` launches electron-vite with its existing `ELECTRON_EXEC_PATH` override; it does not replace Vite, preload, sandboxing or production startup. `scripts/macos-runtime.mts` copies the installed runtime, preserves relative framework symlinks, sets Bundle metadata/icon, ad-hoc signs and verifies the copy, and atomically publishes a pointer to an immutable cache directory. Concurrent preparers never delete another launch's runtime. Cache invalidation includes the launcher implementation, Electron executable/plist/framework version metadata and ICNS content.
+
+The development executable intentionally remains named `Electron` inside **Binary Studio.app**: Electron uses the executable basename for `app.isPackaged`. Renaming it incorrectly selects packaged resource paths and breaks HMR. Application identity comes from the corrected Bundle fields and native appMenu. New launch scripts and the identity acceptance helper are included in the Node TypeScript check.

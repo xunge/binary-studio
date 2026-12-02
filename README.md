@@ -18,7 +18,8 @@ Verified locally: Rizin 0.9.1 / rz-ghidra 0.9.0, radare2 6.2.6 / r2ghidra 6.2.6,
 ```sh
 ./scripts/generate-samples.sh
 ./scripts/generate-cross-samples.sh # real Clang/LLD targets; LD_LLD/LLD_LINK overrides
-npm run dev
+npm run dev # automatically uses the branded isolated runtime on macOS
+npm run dev:mac # explicit macOS launcher
 npm run typecheck
 npm run lint
 npm test
@@ -27,6 +28,8 @@ npm run test:worker # actual configured/discovered angr Python
 npm run test:electron
 npm run build
 ```
+
+On macOS, `npm run dev`, `npm run dev:mac` and `npm start` use a project-local **Binary Studio.app** with the existing black/orange icon. The installed Electron.app is unchanged. The historical `binary-studio` user-data directory is retained. `npm run dev:mac:prepare` prepares/verifies the cached development runtime; `npm run test:identity` checks the native menu, title, icon, settings retention, devtools and renderer security. `npm run build:mac` builds the branded application/DMG; release signing and notarization require the appropriate Apple credentials. See [macOS identity and acceptance](docs/MACOS_APP_IDENTITY.md).
 
 ## Compare and IR Viewer
 
