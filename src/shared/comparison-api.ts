@@ -1,4 +1,4 @@
-import type { EngineId, AnalysisProvenance, IRResult } from './engines'
+import type { EngineId, AnalysisProvenance, IRResult, AnalysisFieldState } from './engines'
 import type {
   BinaryInfo,
   BinaryFunction,
@@ -15,7 +15,8 @@ export interface ComparisonEngineResult {
   functions: BinaryFunction[]
   segments: BinarySegment[]
   provenance: AnalysisProvenance
-  counts: { functions: number; strings: number; symbols: number }
+  counts: { functions: number; strings: number | null; symbols: number | null }
+  fieldStatus?: Record<'functions' | 'segments' | 'strings' | 'symbols', AnalysisFieldState>
   cacheHit: boolean
 }
 export interface ComparisonTask {
@@ -47,11 +48,15 @@ export interface ComparisonFunctionData {
   elapsedMs: number
   cacheHit: boolean
   provenance: AnalysisProvenance
+  fieldStatus?: Partial<Record<'instructions' | 'graph' | 'decompile' | 'ir', AnalysisFieldState>>
 }
+export type DifferenceDimension =
+  'function' | 'instructions' | 'cfg' | 'pseudocode' | 'ir' | 'missing' | 'unsupported'
 export interface ComparisonExportRequest {
   format: 'json' | 'jsonl' | 'csv'
   scope: 'queried' | 'all'
   differencesOnly?: boolean
+  dimensions?: DifferenceDimension[]
 }
 export interface ComparisonExportProgress {
   id: string

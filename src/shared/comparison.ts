@@ -135,7 +135,7 @@ function bodyRanges(
   space: string,
   segments: BinarySegment[]
 ): Mapping {
-  const start = integer(item.address),
+  const start = integer(item.byteAddress ?? item.address),
     size = integer(item.size)
   const source = item.ranges?.length
     ? item.ranges
@@ -258,7 +258,7 @@ export function matchFunctions(inputs: ComparisonInput[]): FunctionMatch[] {
   const items = inputs.flatMap((input) =>
     input.functions.map((func) => {
       const space = func.addressSpace ?? input.info.addressSpace ?? 'unknown',
-        entry = mapPoint(func.address, space, input.segments),
+        entry = mapPoint(func.byteAddress ?? func.address, space, input.segments),
         body = bodyRanges(func, space, input.segments)
       const candidate: FunctionCandidate = {
         engineId: input.engineId,
@@ -319,6 +319,16 @@ export function matchFunctions(inputs: ComparisonInput[]): FunctionMatch[] {
       add(group, 'Ambiguous', 'file-offset-entry', [
         'Multiple functions from one engine share this entry'
       ])
+    else if (
+      new Set(
+        group.map((item) =>
+          item.candidate.function.instructionMode === 'default'
+            ? 'unknown'
+            : (item.candidate.function.instructionMode ?? 'unknown')
+        )
+      ).size > 1
+    )
+      add(group, 'Unsupported', 'file-offset-entry', ['Instruction modes differ or are unknown'])
     else if (engines.size > 1)
       add(
         group,
@@ -478,7 +488,7 @@ export function compareInstructions(inputs: InstructionComparisonInput[]): Instr
     for (const instruction of input.instructions) {
       const bytes = decodedBytes(instruction.bytes),
         size = instruction.size ?? (bytes ? bytes.length / 2 : 0),
-        start = integer(instruction.address),
+        start = integer(instruction.byteAddress ?? instruction.address),
         space = instruction.addressSpace ?? input.info.addressSpace ?? 'unknown'
       const mapping =
         start !== undefined && Number.isSafeInteger(size) && size > 0
@@ -644,7 +654,7 @@ export function compareControlFlowGraphs(inputs: CFGComparisonInput[]): CFGCompa
           ]
         if (spaces.length > 1) return undefined
         const m = mapPoint(
-          address,
+          local[0]?.byteAddress ?? address,
           spaces[0] ?? input.info.addressSpace ?? 'unknown',
           input.segments
         )

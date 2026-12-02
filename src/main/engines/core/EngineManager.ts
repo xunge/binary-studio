@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import type { AnalysisProvenance } from '../../../shared/engines.ts'
 import {
   defaultEngineSettings,
+  builtinEngines,
   validateEngineSettings,
   type EngineSettings,
   type EngineInfo,
@@ -84,7 +85,7 @@ export class EngineManager {
             },
             decompiler: null,
             diagnostic: String(cause),
-            projectUrl: 'https://github.com/NationalSecurityAgency/ghidra',
+            projectUrl: builtinEngines.find((item) => item.id === engine.engineId)!.projectUrl,
             status: 'Failed' as const
           }
         }
@@ -107,7 +108,8 @@ export class EngineManager {
     engineId = this.settings.defaultEngine,
     scope = 'default',
     lease = 'workbench',
-    mode: 'fast' | 'full' = 'full',
+    mode: 'fast' | 'full' = builtinEngines.find((engine) => engine.id === engineId)!
+      .defaultAnalysisMode,
     isCancelled: () => boolean = () => false
   ): Promise<{ sessionId: string; info: BinaryInfo }> {
     if (!this.settings.engines[engineId].enabled) throw new Error('Selected engine is disabled')
@@ -121,7 +123,8 @@ export class EngineManager {
     let existing = this.keys.get(key)
     if (existing && this.modes.get(existing) && this.modes.get(existing) !== mode)
       existing = undefined
-    if (existing && this.sessions.get(existing)?.state === 'failed') {
+    if (existing && this.getSession(existing).state === 'failed') {
+      await this.closeBinary(existing)
       this.keys.delete(key)
       existing = undefined
     }
@@ -199,6 +202,8 @@ export class EngineManager {
     )
   }
   async verifySession(id: string): Promise<void> {
+    if (this.getSession(id).state === 'failed')
+      throw new Error('Analysis session invalidated; reopen and analyze the file')
     const identity = this.identities.get(id)
     if (!identity) throw new Error('Invalid analysis session')
     await binaryIdentities.verify(identity)
@@ -222,7 +227,12 @@ export class EngineManager {
     refs.delete(lease)
     if (!refs.size) await this.closeBinary(id)
   }
-  async ensureAnalyzed(id: string, mode: 'fast' | 'full' = 'full'): Promise<boolean> {
+  async ensureAnalyzed(
+    id: string,
+    mode: 'fast' | 'full' = builtinEngines.find(
+      (engine) => engine.id === this.getSession(id).engineId
+    )!.defaultAnalysisMode
+  ): Promise<boolean> {
     const key = `${id}:${mode}`,
       pending = this.ensured.get(key)
     if (pending) {
@@ -244,7 +254,12 @@ export class EngineManager {
       if (this.ensured.get(key) === request) this.ensured.delete(key)
     }
   }
-  async analyzeBinary(id: string, mode?: 'fast' | 'full'): Promise<void> {
+  async analyzeBinary(
+    id: string,
+    mode: 'fast' | 'full' = builtinEngines.find(
+      (engine) => engine.id === this.getSession(id).engineId
+    )!.defaultAnalysisMode
+  ): Promise<void> {
     await this.verifySession(id)
     const session = this.sessions.get(id)
     if (!session) throw new Error('Invalid analysis session')
@@ -269,6 +284,7 @@ export class EngineManager {
   getSession(id: string): AnalysisSession {
     const session = this.sessions.get(id)
     if (!session) throw new Error('Invalid analysis session')
+    if (this.registry.get(session.engineId).isSessionValid?.(id) === false) session.state = 'failed'
     return { ...session }
   }
   async getProvenance(id: string): Promise<AnalysisProvenance> {

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, ref, shallowRef } from 'vue'
 import {
   defaultEngineSettings,
+  builtinEngines,
   type EngineId,
   type EngineInfo,
   type EngineSettings
@@ -9,6 +10,42 @@ import {
 const emit = defineEmits<{ close: []; changed: [] }>()
 const engines = shallowRef<EngineInfo[]>([])
 const settings = ref<EngineSettings>()
+const catalog = computed<EngineInfo[]>(() =>
+  builtinEngines.map(
+    (entry) =>
+      engines.value.find((engine) => engine.id === entry.id) ?? {
+        id: entry.id,
+        name: entry.name,
+        version: 'Unknown',
+        executablePath: '',
+        available: false,
+        enabled: settings.value?.engines[entry.id].enabled ?? false,
+        architectures: [],
+        formats: [],
+        status: undefined,
+        javaVersion: undefined,
+        javaPath: undefined,
+        capabilities: {
+          disassembly: false,
+          linearDisassembly: false,
+          cfg: false,
+          decompiler: false,
+          ir: false
+        },
+        decompiler: null,
+        diagnostic: 'Run Detect to inspect this engine.',
+        projectUrl: entry.projectUrl
+      }
+  )
+)
+const cfgOptions = [
+  'normalize',
+  'data_references',
+  'resolve_indirect_jumps',
+  'force_complete_scan',
+  'function_prologues',
+  'start_at_entry'
+] as const
 const busy = ref(false)
 const error = ref('')
 const message = ref('')
@@ -28,7 +65,9 @@ async function save(): Promise<void> {
   busy.value = true
   error.value = ''
   try {
-    settings.value = await window.analysis.saveEngineSettings(settings.value)
+    settings.value = await window.analysis.saveEngineSettings(
+      JSON.parse(JSON.stringify(settings.value))
+    )
     message.value = 'Settings saved. Existing sessions retain their engine process.'
     await detect()
     emit('changed')
@@ -38,9 +77,12 @@ async function save(): Promise<void> {
     busy.value = false
   }
 }
-async function browse(id: EngineId): Promise<void> {
+async function browse(
+  id: EngineId,
+  field: 'executablePath' | 'pythonPath' = 'executablePath'
+): Promise<void> {
   const path = await window.analysis.browseEngineExecutable()
-  if (path && settings.value) settings.value.engines[id].executablePath = path
+  if (path && settings.value) settings.value.engines[id][field] = path
 }
 function reset(id: EngineId): void {
   if (settings.value) settings.value.engines[id] = defaultEngineSettings().engines[id]
@@ -67,7 +109,7 @@ onMounted(async () => {
           >Default engine
           <select v-model="settings.defaultEngine">
             <option
-              v-for="engine in engines"
+              v-for="engine in catalog"
               :key="engine.id"
               :value="engine.id"
               :disabled="!settings.engines[engine.id].enabled"
@@ -76,7 +118,7 @@ onMounted(async () => {
             </option>
           </select></label
         >
-        <article v-for="engine in engines" :key="engine.id">
+        <article v-for="engine in catalog" :key="engine.id">
           <header>
             <strong>{{ engine.name }} · {{ engine.version }}</strong
             ><span>{{ engine.available ? 'Installed' : 'Unavailable' }}</span
@@ -85,7 +127,7 @@ onMounted(async () => {
               Enabled</label
             >
           </header>
-          <label
+          <label v-if="engine.id !== 'angr'"
             >Executable
             <input
               v-model="settings.engines[engine.id].executablePath"
@@ -100,6 +142,83 @@ onMounted(async () => {
               min="1000"
               max="1800000"
           /></label>
+          <template v-if="engine.id === 'angr'">
+            <label
+              >Python interpreter
+              <input
+                v-model="settings.engines.angr.pythonPath"
+                placeholder="Auto detect configured venv / BINARY_STUDIO_ANGR_PYTHON / PATH"
+              />
+              <button :disabled="busy" @click="browse('angr', 'pythonPath')">Browse</button>
+            </label>
+            <p>Detected interpreter: {{ engine.executablePath || 'Unavailable' }}</p>
+            <p>
+              Python {{ engine.pythonVersion || 'Unknown' }} ·
+              {{ engine.pythonArchitecture || 'Unknown architecture' }}
+            </p>
+            <div class="capabilities">
+              <span v-for="(version, dependency) in engine.dependencies" :key="dependency"
+                >{{ dependency }}: {{ version || 'Unknown' }}</span
+              >
+            </div>
+            <p>
+              Use an existing Python environment with angr installed. Detection checks real imports
+              and capabilities; saving does not install dependencies.
+            </p>
+            <label
+              >Worker memory budget (MiB)
+              <input
+                v-model.number="settings.engines.angr.maxWorkerMemory"
+                type="number"
+                min="256"
+                max="16384"
+              />
+            </label>
+            <label
+              >Maximum response (bytes)
+              <input
+                v-model.number="settings.engines.angr.maxResponseBytes"
+                type="number"
+                min="65536"
+                max="33554432"
+              />
+            </label>
+            <label
+              >Concurrent tasks
+              <input
+                v-model.number="settings.engines.angr.maxConcurrentTasks"
+                type="number"
+                min="1"
+                max="4"
+              />
+            </label>
+            <fieldset v-if="settings.engines.angr.cfgFastOptions">
+              <legend>CFGFast options (Fast analysis)</legend>
+              <label v-for="field in cfgOptions" :key="field"
+                ><input v-model="settings.engines.angr.cfgFastOptions[field]" type="checkbox" />{{
+                  field
+                }}</label
+              >
+            </fieldset>
+            <template v-if="settings.engines.angr.decompilerOptions">
+              <label
+                >Decompiler optimization preset
+                <select v-model="settings.engines.angr.decompilerOptions.optimizationPreset">
+                  <option value="default">Default</option>
+                  <option value="fast">Fast</option>
+                </select>
+              </label>
+              <label
+                >Maximum function size for decompilation (bytes)
+                <input
+                  v-model.number="settings.engines.angr.decompilerOptions.maxFunctionBytes"
+                  type="number"
+                  min="64"
+                  max="16777216"
+                />
+              </label>
+            </template>
+          </template>
           <template v-if="engine.id === 'ghidra'">
             <label
               >Ghidra installation directory
@@ -113,6 +232,9 @@ onMounted(async () => {
                 v-model="settings.engines.ghidra.javaHome"
                 placeholder="JDK home (auto-detect by default)"
             /></label>
+            <p>Java: {{ engine.javaVersion || 'Unknown' }} · {{ engine.javaPath || 'Unknown' }}</p>
+          </template>
+          <template v-if="engine.id === 'ghidra' || engine.id === 'angr'">
             <label
               v-for="field in [
                 'startupTimeoutMs',
@@ -123,12 +245,11 @@ onMounted(async () => {
               :key="field"
               >{{ field }}
               <input
-                v-model.number="settings.engines.ghidra[field]"
+                v-model.number="settings.engines[engine.id][field]"
                 type="number"
                 min="1000"
                 max="1800000"
             /></label>
-            <p>Java: {{ engine.javaVersion || 'Unknown' }} · {{ engine.javaPath || 'Unknown' }}</p>
           </template>
           <p>{{ engine.status || (engine.available ? 'Available' : 'Not Installed') }}</p>
           <p>

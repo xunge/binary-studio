@@ -3,8 +3,11 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { rizinEngine } from './engines/RizinEngine'
+import { AngrEngine } from './engines/angr/AngrEngine'
 import { GhidraEngine } from './engines/ghidra/GhidraEngine'
 import { Radare2Engine } from './engines/radare2/Radare2Engine'
+import { engineIds } from '../shared/engines'
+import { UnsupportedCapability } from './engines/core/BinaryAnalysisEngine'
 import { csvCell } from '../shared/comparison-export'
 import { ComparisonExport } from './analysis/ComparisonExport'
 import { MultiEngineAnalysis } from './analysis/MultiEngineAnalysis'
@@ -17,11 +20,13 @@ const engineManager = new EngineManager()
 engineManager.register(rizinEngine)
 engineManager.register(new Radare2Engine())
 engineManager.register(new GhidraEngine())
+engineManager.register(new AngrEngine())
 const comparisons = new MultiEngineAnalysis(engineManager, (owner, id) =>
   ownSession(Number(owner), id)
 )
 const comparisonExports = new ComparisonExport(comparisons, engineManager)
 const channels = [
+  'getIRPage',
   'getIntermediateRepresentation',
   'getAnalysisProvenance',
   'checkEngine',
@@ -120,7 +125,7 @@ function createWindow(): void {
 }
 app.whenReady().then(async () => {
   const uuid = z.string().uuid(),
-    engineId = z.enum(['rizin', 'radare2', 'ghidra'])
+    engineId = z.enum(engineIds)
   const owns = (contents: number, session: string): void => {
     if (!ownedSessions.get(contents)?.has(session))
       throw new Error('Analysis session does not belong to this window')
@@ -169,7 +174,7 @@ app.whenReady().then(async () => {
         return comparisons.create(
           owner,
           id,
-          z.array(engineId).min(1).max(3).parse(args[1]),
+          z.array(engineId).min(1).max(engineIds.length).parse(args[1]),
           z.number().int().min(1).max(2).default(2).parse(args[2])
         )
       }
@@ -205,7 +210,21 @@ app.whenReady().then(async () => {
         .object({
           format: z.enum(['json', 'jsonl', 'csv']),
           scope: z.enum(['queried', 'all']),
-          differencesOnly: z.boolean().optional()
+          differencesOnly: z.boolean().optional(),
+          dimensions: z
+            .array(
+              z.enum([
+                'function',
+                'instructions',
+                'cfg',
+                'pseudocode',
+                'ir',
+                'missing',
+                'unsupported'
+              ])
+            )
+            .max(7)
+            .optional()
         })
         .strict()
         .parse(args[1])
@@ -386,7 +405,10 @@ app.whenReady().then(async () => {
         else if (c === 'analyzeBinary') result = await engineManager.analyzeBinary(args[0], args[1])
         else if (c === 'closeBinary' || c === 'cancelAnalysis')
           result = await engineManager.releaseBinary(args[0])
-        else result = await Reflect.apply(handler, backend, args)
+        else if (c === 'getIRPage') {
+          if (!backend.getIRPage) throw new UnsupportedCapability(backend.engineId, 'paged VEX/AIL')
+          result = await backend.getIRPage(args[0], args[1], args[2], args[3], args[4])
+        } else result = await Reflect.apply(handler!, backend, args)
       } finally {
         if (
           (c === 'closeBinary' || c === 'cancelAnalysis') &&

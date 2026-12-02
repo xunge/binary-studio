@@ -1,4 +1,4 @@
-# Comparison dataset format — schema 1
+# Comparison dataset format — schema 1 (V0.3.3 additive extension)
 
 Choose a comparison job, output format and scope, then **Export Dataset**. Main validates the owning window/job and opens the OS save picker. Renderer cannot supply an arbitrary destination path or command. Export writes private adjacent temporary data and renames only after successful completion and final source-identity checks. Cancellation/failure removes the partial output; an existing destination is not replaced with a partial dataset.
 
@@ -20,11 +20,19 @@ Each actual engine/function produces a record. Failed or cancelled engine tasks 
 | `function_ranges` | Original provider ranges when supplied; never inferred to exist |
 | `match_status`, `match_basis` | Descriptive match classification and evidence |
 | `assembly`, `cfg`, `decompile`, `pseudocode`, `intermediate_representation` | Actual queried results; annotations and raw C are preserved |
-| `field_status` | Per field: `fetched`, `not-fetched`, `failed` or `unsupported` |
+| `field_status` | Per field: `fetched`, `partial`, `not-fetched`, `failed` or `unsupported` |
 | `analysis_time_ms`, `query_time_ms` | Actual scoped wall time, or null |
 | `completeness`, `warnings`, `status`, `error` | Partial/failed/unsupported evidence is retained |
 
 All addresses/offsets/ranges remain exact strings. No absent `addressMap` is synthesized. rz-ghidra/r2ghidra annotations retain UTF-8 byte coordinates; full Ghidra tokens retain UTF-16 coordinates, with explicit encoding metadata. Unknown version or timing fields stay absent/null. Nested JVM/native/export timings must not be added to enclosing wall times.
+
+## V0.3.3 provenance and CSV extension
+
+The JSON envelope/record version remains 1 with additive fields. Older readers should ignore unknown keys. New fields include `session_id`, `analysis_revision`, `configuration_hash`, `decompiler_version`, `analysis_mode`, `python_version`, `dependencies`, `metadata_field_status`, `ir_stage` and per-dimension `differences`. angr provenance retains actual Python/angr/CLE/PyVEX versions, CFGFast/decompiler configuration, Worker startup/load/CFG/query/decompile times, cache observations, representation stage and completeness. Timings are scoped/nested and must not be double-counted.
+
+CSV has expanded named columns for session/revision/configuration, analysis mode, dependency versions, address space/body ranges, per-field and metadata status, completeness, IR stage and differences. It remains a summary rather than full C/CFG/IR serialization. Consumers must read the header instead of assuming the previous 14-column order. JSON-encoded cells preserve structured statuses and exact address strings. Leading formula characters, including those preceded by whitespace, are escaped.
+
+VEX/AIL export preserves the actual bounded page, statement/expression metadata, raw text, unmapped nodes, stage and continuation. A continuation or explicit detail truncation is Partial. It does not silently expand every function's IR. Failed/unsupported mapping preserves actual functions/C while normalized offsets remain null; an ET_REL match remains Unsupported. Optional metadata errors remain in `metadata_field_status` and warnings alongside core results.
 
 ## Scope, limits and filters
 
@@ -32,6 +40,6 @@ All addresses/offsets/ranges remain exact strings. No absent `addressMap` is syn
 
 **Explicit full export** deliberately queries each recognized function, preserves errors/unsupported fields, reports completed/total function records and supports cancellation between queries. An already-running provider command follows its own timeout/lease lifecycle. No function body from a failed provider is filled with another provider's output. Each serialized record is capped at 32 MiB to avoid unbounded transient allocation.
 
-**Differences / unknown results** is conservative: entry matching alone never suppresses a row. A row is excluded only if all participating engines have complete, successful already-observed fields, matching machine-byte/instruction intervals and CFG structure, identical raw C and identical raw IR. Missing queries, errors, unsupported operations, unresolved mappings and differences remain in the export. The decision is stable per match for that export. This filter describes observed agreement, not functional equivalence or a correctness score; an unknown result may be retained even if a later explicit query succeeds.
+**Differences / unknown results** and the independent Function/Instruction/CFG/Pseudocode/IR/Missing/Unsupported dimensions retain failures and unknown observations. A function-entry match alone never establishes output agreement. Each result records same/different/unknown/Not Comparable with its evidence. Different IR languages, versions or stages are Not Comparable; they are not assigned a semantic-difference score. Missing pages or fields remain unknown/partial. Decisions are made per function match from actual observed or explicitly requested results; full export groups matched providers to avoid repeated whole-file decompilation passes.
 
-Streaming does not hold the entire dataset in memory. Real tests parse every JSONL record, verify source SHA/session/revision, actual C/listing/CFG/IR, preserved failure states, cancellation cleanup and destination errors. Electron verifies Main-picker JSONL writing from the real comparison UI.
+Streaming does not hold the entire dataset in memory. Real tests parse every JSONL record, verify source SHA/session/revision, actual C/listing/CFG/IR, preserved failure states, cancellation cleanup and destination errors. Electron verifies Main-picker JSON, JSONL and CSV writing from the real comparison UI.

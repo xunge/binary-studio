@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { DockviewVue, themeDark, type DockviewApi, type DockviewReadyEvent } from 'dockview-vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import 'dockview-vue/dist/styles/dockview.css'
-import type { EngineId, EngineInfo } from '../../../shared/engines'
+import { builtinEngines, type EngineId, type EngineInfo } from '../../../shared/engines'
 import type {
   AnalysisApi,
   BinaryFunction,
@@ -123,6 +123,15 @@ const functionVirtualizer = useVirtualizer(
   }))
 )
 const functionRows = computed(() => functionVirtualizer.value.getVirtualItems())
+const hexAddress = computed(() => {
+  const selectedAddress = navigation.currentAddress
+  const op = props.instructions.find((op) => op.address === selectedAddress)
+  return (
+    op?.byteAddress ??
+    (selectedAddress === props.selected?.address ? props.selected?.byteAddress : undefined) ??
+    selectedAddress
+  )
+})
 const navigationSegments = computed(() => props.overview?.segments ?? [])
 const navigationRange = computed(() => {
   if (!navigationSegments.value.length) return null
@@ -563,8 +572,26 @@ function resetLayout(): void {
             )
           "
         >
-          <option value="fast" :disabled="engineId === 'ghidra'">Fast</option>
-          <option value="full">Full</option>
+          <option
+            value="fast"
+            :disabled="
+              !builtinEngines
+                .find((engine) => engine.id === engineId)
+                ?.analysisModes.some((mode) => mode === 'fast')
+            "
+          >
+            Fast
+          </option>
+          <option
+            value="full"
+            :disabled="
+              !builtinEngines
+                .find((engine) => engine.id === engineId)
+                ?.analysisModes.some((mode) => mode === 'full')
+            "
+          >
+            Full
+          </option>
         </select>
         <button class="primary-tool" :disabled="busy" @click="emit('analyze', analysisMode)">
           {{ busy ? 'Analyzing…' : 'Analyze' }}
@@ -781,7 +808,7 @@ function resetLayout(): void {
           ><HexView
             :api="api"
             :session-id="sessionId"
-            :address="navigation.currentAddress"
+            :address="hexAddress"
             @navigate="emit('navigate', $event)"
         /></template>
         <template #panel-decompiler

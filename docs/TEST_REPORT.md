@@ -1,107 +1,149 @@
-# Binary Studio V0.3.2 Verification Report
+# Binary Studio V0.3.3 Verification Report
 
-Date: 2026-12-01 · macOS ARM64, Apple M5, 10 logical CPUs, 16 GiB RAM. This report concerns the final working tree, not only the previous release's tests.
+Acceptance date: **2026-12-02**, Asia/Shanghai. Actual development/benchmark observations were made across December 1–2 on macOS ARM64, Apple M5, 10 logical CPUs and 16 GiB RAM. Counts below describe the current changes; earlier failed runs are not counted as passed.
 
-## Environment and samples
+## Environment and Worker architecture
 
-Rizin **0.9.1** / rz-ghidra **0.9.0**, radare2 **6.2.6** / r2ghidra **6.2.6**, full Ghidra **12.2 PUBLIC** and OpenJDK **25.0.5.1** are available and exercised independently. This round did not install/upgrade an analysis engine. Actual `ld.lld` and `lld-link` **23.1.6** are now available. The cross-sample generator returned exit **0** and `file` independently confirmed linked x86-64/AArch64 ELF64 ET_EXEC and x86-64 PE32+ console executable. The two ET_REL objects and all 16 Mach-O O0–O3/strip variants are retained. Targets are never executed.
+- Existing independent Rizin **0.9.1** / rz-ghidra **0.9.0**, radare2 **6.2.6** / r2ghidra **6.2.6**, full Ghidra **12.2 PUBLIC** / OpenJDK **25.0.5.1** remain available.
+- angr uses the actual isolated venv at `~/.binary-studio/engines/angr/bin/python`: **Python 3.12.16 arm64**, angr/CLE/archinfo/PyVEX **10.0.7**, Capstone **5.0.9**. This version embeds Claripy and AIL as `angr.claripy` and `angr.ailment`; missing standalone distributions are not installation failures. Optional Unicorn native support is unavailable here and unused by the static workflow.
+- No analysis engine or Python/npm dependency was installed, downgraded or upgraded. Existing Clang/LLD-generated files are retained and never executed.
+- One persistent fixed-script Python Worker owns each session's Project/CLE main object, CFGFast, Knowledge Base and bounded query/decompiler caches. Open and analyze are separate operations. Fast is the sole implemented angr analysis mode; Full is explicitly unsupported. No CFGEmulated, symbolic/path exploration, HTTP service, arbitrary Python script interface or target execution is enabled.
+- Node validates JSONL envelopes/business data, limits frames/RSS/time, serializes requests and cleans owned process trees. Worker stdout/native fd1 pollution is redirected away from protocol output. Typed Preload/IPC ownership and Electron context isolation/sandbox/no Node integration remain enabled.
 
-## Final verification commands
+## Final command results
 
-| Command | Exit | Passed | Failed | Skipped / detail |
+| Command | Exit | Passed | Failed | Skipped / details |
 | --- | ---: | ---: | ---: | --- |
-| `npm run typecheck` | 0 | — | 0 | Main and Renderer pass |
-| `npm run lint` | 0 | — | 0 | 0 ESLint errors, 0 warnings |
-| `npm test` | 0 | **102** | 0 | **0 skipped** |
-| `npm run test:integration` | 0 | **60** | 0 | **0 skipped** |
-| `npm run test:electron` | 0 | Complete scenario | 0 | Real desktop scenario, not Node subtest count |
-| `npm run build` | 0 | — | 0 | Main/Preload/Renderer/Workers pass |
+| `npm run typecheck` | 0 | Main + Renderer | 0 | — |
+| `npm run lint` | 0 | — | 0 | 0 ESLint errors and 0 warnings |
+| `npm test` | 0 | **132** | 0 | **0 skipped** |
+| `npm run test:integration` | 0 | **75** | 0 | **0 skipped**, includes all previous 60 cases |
+| `npm run test:worker` | 0 | **15** | 0 | **0 skipped**, including a matrix with 21 actual format subcases |
+| `npm run test:electron` | 0 | Complete real desktop scenario | 0 | Original three-engine + new angr/four-engine workflows |
+| `npm run build` | 0 | Main/Preload/Renderer/Workers | 0 | Production build with version 0.3.3 |
 
-All previous 61 unit and 52 integration cases remain, including the formerly skipped PE case, which now executes. Added 41 unit and eight real comparison integration tests. Existing npm mirror configuration notices are npm notices, not suppressed ESLint diagnostics.
+All previous 102 unit and 60 integration cases remain. Node protocol child fixtures and explicitly labelled unit data test failure mechanics; integration, Python format matrix and Electron results come from real installed engines and original binary files. The Python total is 15 tests, not 15 plus 21 inflated test counts: the 21-format matrix is a parameterized set inside that suite.
 
-During development, a real PE mapping failure exposed empty Rizin/radare2 `iSSj`; the fix uses actual `iSj` file-backed sections. Electron exposed a non-cloneable reactive engine-selection array; the IPC payload is now plain. Review exposed import-time cancellation, early-selected late-engine data and closed-job polling races; all were corrected. The return-to-workbench GUI assertion was synchronized with virtual-list geometry restoration; it still requires the identical complete engine/function/address snapshot. A differences-only regression first failed with zero records and now preserves both exact-entry but different/failed outputs. Final checking also caught an accidental Ghidra-detection edit and an unused template helper; both were fixed and their failed/skipped runs were discarded, not reported as successful acceptance.
+## Real format and architecture matrix
 
-## Real comparison matrix
+| Actual sample | Count | angr load/functions/listing/CFG/calls/C/VEX/AIL | Unique original-file mapping | Four-engine comparison |
+| --- | ---: | --- | --- | --- |
+| x86-64 linked ELF | 1 | Verified nonempty real output | Verified | Verified 3 functions per engine; common entry offset `0x1a0` |
+| AArch64 linked ELF | 1 | Verified nonempty real output | Verified | Verified 3 functions per engine; common offset `0x178` |
+| x86-64 PE32+ | 1 | Verified nonempty real output | Verified | Verified 3 functions per engine; common offset `0x400` |
+| x86-64 Mach-O O0–O3 normal/stripped | 8 | All verified by Python matrix | Verified | O0 four-engine case verified, 5 functions per engine; common offset `0x4c0` |
+| ARM64 Mach-O O0–O3 normal/stripped | 8 | All verified by Python matrix | Verified | O0 four-engine case verified, 5 functions per engine; common offset `0x4b0` |
+| x86-64/AArch64 ELF ET_REL objects | 2 | Actual core results verified | **Unsupported** for reliable unique offset identity | Actual recovered functions/C retained, mapping field Unsupported; no forced match |
 
-| Same original binary in all three engines | Function counts Rizin/radare2/Ghidra | Unique-entry intersection / union | JSONL records |
-| --- | --- | --- | ---: |
-| ARM64 Mach-O O0 | 5 / 5 / 5 | 5 / 5 | 15 |
-| x86-64 Mach-O O0 | 5 / 5 / 5 | 5 / 5 | 15 |
-| x86-64 linked ELF | 3 / 3 / 3 | 3 / 3 | 9 |
-| AArch64 linked ELF | 3 / 3 / 3 | 3 / 3 | 9 |
-| x86-64 PE | 3 / 3 / 3 | 3 / 3 | 9 |
+There are **21 actual format samples**. Mach-O inputs were not replaced with ELF or Blob. The runtime environment self-test deliberately verifies a portable controlled AMD64 ELF; the broader table is evidence about this installed version, not a promise that all versions/architectures work. A separate controlled actual ARM Thumb decoder/CFG checks original mode addresses and loader byte addresses. Complete ARM32 ELF/PE/Mach-O support is not claimed.
 
-These fixture counts describe consistency, not accuracy. Tests select actual matching file-offset entries, compare nonempty real listing bytes and CFG ranges/edges, retrieve actual C from all three supported decompilers, validate native UTF-16/token mappings and radare2 ESIL/Ghidra P-code, and parse source SHA/session/revision/status/data from every JSONL record. Rizin IR requests must fail explicitly as unsupported; no invented IR passes the tests. Original real Unicode/UTF-8, queue, stderr, timeout/exit and plugin-disabled tests remain.
+The five four-engine integration cases assert a genuinely common unique file-backed entry, source SHA equality, nonempty real instructions/CFG/C, native VEX and AIL, representation Not Comparable status, session reuse without repeated analysis and parsed JSON/JSONL/CSV contents. Original optimization/strip/Unicode/plugin-disabled/queue/timeout tests remain exercised.
 
-Real lifecycle tests isolate an intentionally invalid engine executable, verify unaffected peers and retry, preserve workbench leases, check session reuse without duplicate analysis, reject a foreign owner, cancel queued/active jobs, remove owned Ghidra projects and verify actual child PIDs reach ESRCH. Two additional tests cancel/close **during import**, after checking a live child PID while the task still says loading and has not returned a session ID. Cleanup completed in approximately 1 ms in the focused run; the assertions permit eight seconds. Export tests also verify actual cancellation and invalid destination failure, without treating skipped fields as success.
+## Correctness, paging and failure regressions
 
-## Unit coverage
+- Settings version-3 migration preserves prior paths, enablement, timeouts, analysis options and default engine; unsafe options, invalid paths/budgets and unknown engine IDs are rejected.
+- JSONL tests exercise split/coalesced/empty frames, stdout pollution, mismatched request/session/schema, oversized data, serial queueing, timeouts, abnormal exits and actual PID cleanup. Native and Python dependency stdout contamination is deliberately injected and proven isolated from protocol frames.
+- Real default-mode regression first reproduced an unsupported Full request from `ensureAnalyzed(id)`; default selection now follows each engine's actual descriptor and angr repeats reuse revision 1.
+- A real killed Worker initially left a reusable manager session. The regression now checks failed state, refusal to reuse a completed invalid revision, a fresh session on reopen, successful new analysis and old PID ESRCH. Protocol/RSS failure invalidates synchronously through the same liveness mechanism.
+- Real ET_REL analysis initially lost its three recovered functions when segment mapping returned Unsupported. The comparison now retains core functions/C, empty unavailable mappings with explicit field status and Unsupported matching classification. Strings/symbols/mappings are independently optional; unknown counts are null rather than fabricated zeroes.
+- VEX/AIL pages bind authenticated cursors to session/revision/function/language/stage. Tests inspect real IMark mappings, AIL statements/expressions, continuation and stale-cursor rejection. Only actual codegen positions/instruction tags create Unicode-to-UTF-16 annotations.
+- The giant-AIL regression reproduced a single statement exceeding the valid 64 KiB frame even at page size 1. Exact envelope/UTF-8 accounting now budgets the first statement, structured details, duplicated raw text, warnings and continuation. A real AIL expression tree and Unicode node verify bounded nonempty output, explicit truncation/Partial warnings and cursor progress. Original backend objects are preserved.
+- Thumb function/instruction/block addresses retain mode identity and separate validated byte addresses. Matching/CFG/Hex/switch tests use explicit byte mappings, never an unconditional mask on arbitrary odd data addresses.
+- Different IR languages, versions or stages are Not Comparable, not a semantic disagreement score. Raw compatible IR, C, CFG and instruction differences remain descriptive and preserve unknown/failed/missing fields.
+- CSV now includes session/revision/configuration/completeness/dependency/field-status/IR-stage columns. Unit and actual exports verify quoted structured cells, 64-bit strings and formula-prefix escaping.
 
-New units cover fixed binary identity and same-size modification; real-header ET_REL/ET_EXEC distinction; matching across bases/aliases, architecture/endian/slice/space isolation, overlaps/zero-fill/non-contiguous ranges; instruction boundaries/missing/byte/text differences; CFG splits/merges/edges/unresolved data; task concurrency (including two simultaneous jobs), independent cancellation/failure/retry/coalescing and cached export observations; failure-aware differences export; atomic switch staging, failures and asynchronous preparation; late-ready selected-row reconciliation, stable polling references and bounded renderer observations; IR formatting, widths/spaces, ESIL retention, missing High retention and search; JSONL and CSV safety.
+## Actual Electron GUI and exports
 
-Synthetic data is limited to explicitly labelled unit fixtures. Real engine integrations and Electron do not substitute mock analysis results.
+The harness launches the real production Electron application with its existing security settings, drives actual controls and invokes the real Main/Preload/backend interfaces. It supplies only OS picker paths/destinations and retains the existing one-shot getFunctions failure injection; no engine results are mocked.
 
-## Electron GUI acceptance
+The original ARM64 Mach-O flow still validates Overview, Memory Map, Hex/Data Inspector, functions/listing, bookmarks/rename/comments, call graph, actual pseudocode reference clicks, Rizin/radare2/Ghidra switching, exact instruction restoration, session reuse, failure rollback, explicit unmappable fallback, three-engine C/Diff/CFG/IR/JSONL, return context and process cleanup.
 
-The existing Electron/debugger harness launches the real production app with `contextIsolation=true`, `nodeIntegration=false`, `sandbox=true`. It drives actual DOM/UI actions and typed Main/Preload IPC. OS file/save pickers are supplied paths by the harness; analysis output remains from real installed backends. No Playwright dependency or mock engine was introduced.
+The new linked x86-64 ELF flow opens Settings, detects/enables angr and saves a plain cloneable configuration. It switches Rizin → angr, displays real functions/assembly/CFG/C, VEX raw/structured and actual Clinic AIL, switches back and confirms the same angr session and a single CFGFast revision. Four-engine Compare uses real uniquely matched functions, four native C results, Ghidra/angr Monaco Diff and tabs, CFG and paged VEX/AIL.
 
-The scenario opens the real ARM64 fixture; verifies existing Overview, Memory Map, Hex/Data Inspector, functions, assembly, annotations/bookmarks/call graph and real source-token navigation; switches through Rizin/radare2/Ghidra and back using the same original file and retained sessions; verifies one analysis per retained session, queued latest switching and explicit unmappable fallback. A one-shot Main getFunctions exception verifies failed switch preparation preserves the old engine, selected function and instruction.
+Main save dialogs produce actual **JSON, JSONL and CSV** files. Tests parse them and validate source SHA, engine/session/revision, status and real assembly/CFG/C/IR. Close Compare, file and window checks verify all observed Python/Rizin/radare2/JVM/native-decompiler PIDs exit. Finder-style x86-64 drag/drop remains tested.
 
-Compare acceptance enters the actual workspace, selects all three engines and Analyze All, verifies ready tasks/reused original sessions, selects `print_result` by real matching evidence, opens aligned assembly, three actual C results, Monaco Text Diff and tabs, three actual CFGs, ESIL/Instruction/High P-code and explicit Rizin Unsupported. JSONL is saved via the Main picker and parsed as 15 records with original session IDs, analysis revision 1, exact original SHA and actual queried data; unqueried functions remain not-fetched. Returning to the ordinary workbench preserves its context. Closing the file verifies all observed Rizin/radare2/JVM/native-decompiler PIDs exit. x86-64 drag/drop and window-close regressions remain exercised.
+Development caught a real Settings Vue Proxy cloning failure, corrected by plain IPC serialization. Test synchronization was also corrected for footer scoping and separate checkbox event/render turns. One final-run single-`ps` PID-count observation failed; independent native-session probes and subsequent full GUI runs did not reproduce a dead source session. The gate now requires two consecutive exact process-count observations, performs no reopen/retry in between, and keeps failure diagnostics. The original process-count assertion and PID exit checks are preserved; failed attempts are not included as successful acceptance.
 
-## Actual large-file observation
+## Actual performance observations
 
-The independent benchmark used **13,751,632-byte ARM64 Mach-O xgettext**, not a small generated fixture. Full analysis: Rizin **5.827 s**, radare2 **5.843 s**, Ghidra **40.482 s**; observed function counts **1344 / 1195 / 1196**. Ghidra's two distinct uncached function bundles took **5.158 / 5.228 s**; repeated in-process batch **0.191 ms** with actual cache counter increase. Sampled peak engine RSS: **241,467,392 / 116,342,784 / 1,478,901,760 bytes**. Concurrent benchmark wall time was **64.431 s** with concurrency two.
+The retained [performance report](ENGINE_PERFORMANCE.md) and raw [serial](benchmarks/2026-12-01-angr-xgettext-serial.json)/[concurrent](benchmarks/2026-12-01-angr-xgettext-concurrent.json) JSON describe the same **13,751,632-byte ARM64 Mach-O xgettext**, SHA256 `bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb`. Both runs select the same unique file entry offsets `0x3568`/`0x74a70` in every engine, with no substitutes.
 
-These are scoped observations under concurrent load, not matched-function correctness comparisons or UI latency. JVM/native/export timings are nested. Rizin IR is unsupported and Ghidra logged VarnodeContext warnings; provenance remains partial. An earlier 64.8 MB Node executable run with only 15-second budgets timed out and is explicitly not a successful latency measurement. See [ENGINE_PERFORMANCE.md](ENGINE_PERFORMANCE.md) and the retained [raw JSON](benchmarks/2026-12-01-xgettext.json).
+| Scheduling | Total four-engine wall time | angr CFGFast | angr first/second query batch | angr repeat first | angr sampled peak RSS |
+| --- | ---: | ---: | --- | ---: | ---: |
+| Serial | 91.606 s | 9.841 s | 2568.240 / 55.712 ms | 11.925 ms | 535,904,256 bytes |
+| Concurrency 2 | 75.052 s | 15.635 s | 4390.566 / 82.937 ms | 23.716 ms | 420,003,840 bytes |
 
-## Limits and unverified items
+Each engine has two distinct-function samples per run; medians are reported, P95 is withheld at n=2. These are one serial/concurrent observation, not repeated independent trials or UI latency. Native startup/load/decompile/page timings are nested, not additional costs to sum. Every selected function returned real C/listing/CFG; Rizin IL remains Unsupported. angr pages are bounded first-page VEX/AIL, not whole-function IR throughput. All eight benchmark engine runs reported successful cleanup and no sampled PID survived.
 
-- No Ground Truth or semantic-equivalence accuracy claims; assembly syntax/register/symbol naming and raw C formatting may account for differences.
-- Cross-engine matching of ET_REL, external/unbacked/overlay addresses without unique bytes, arbitrary fat-binary slice selection and manual ambiguous-candidate disambiguation are unsupported.
-- Rizin IL, LLVM IR, angr/VEX/AIL/SIR, PyGhidra resident service, database, dynamic debugging, AI and plugin systems are not implemented.
-- Full linear-disassembly/global-search UI and Overview Worker Thread tasks from earlier rounds remain outside this release; existing backend providers remain.
-- Ghidra uncached navigation still launches Headless and can take seconds. Query results are bounded by function bundles/record caps; arbitrary giant single-function IR does not have backend continuation pagination. UI rows are virtualized, and export is streamed/cancellable.
-- Compare full export can query all recognized functions only on explicit request. Cancellation is checked between function queries; an in-flight shared backend command uses its normal timeout/lease lifecycle. Known-results observations may be evicted and then are not-fetched.
-- ESIL/P-code operations do not share an artificial common IR. Different engines can identify different valid function ranges. Some Ghidra debug/analysis diagnostics are preserved as warnings.
-- macOS desktop only was tested. Signed installers, DMG, packaged-app manual acceptance, Windows/Linux GUI, UI latency/RSS distributions and universal/fat binary comparison were not verified.
+Matching entries do not imply matching function bodies: at `0x74a70`, Rizin/angr return 30 disassembly rows while radare2/Ghidra return 4059. angr identifies 5811 functions versus 1344/1195/1196 for Rizin/radare2/Ghidra. No count/latency is described as accuracy or correctness. Real CLE/Ghidra/angr diagnostics remain in evidence and provenance is partial.
+
+## Known limits and unverified work
+
+- angr currently implements **Fast CFGFast only**. Native defaults/configurations and recovered boundaries differ across engines. No Ground Truth, semantic-equivalence or accuracy ranking is provided.
+- Rizin IL, angr Full, raw unoptimized/final region AIL variants, LLVM IR/SIR, symbolic exploration, dynamic debugger, AI/database/plugin systems and a PyGhidra resident service are not implemented.
+- ET_REL unique file mapping, arbitrary fat-binary slice selection, unresolved/ambiguous/extern/overlay matching and manual disambiguation remain unsupported where no reliable identity exists. Existing real core results survive optional mapping failures.
+- Strings/xrefs and other recovery are partial; absence is not proof of no data. CFG/IR expose actual provider recovery, without fabricating unknown targets or semantic correspondence.
+- Single very large IR statements/details can be explicitly truncated to stay within response/structure budgets. The backend preserves originals, but no separate unlimited-detail download is implemented. The viewer exports its bounded retained subset, not unseen continuations.
+- Native Ghidra uncached queries still launch Headless and can take seconds. Export cancellation is checked between requests; an in-flight shared provider operation follows its deadline/lease lifecycle.
+- Complete ARM32 format workflows are unverified beyond controlled Thumb decoder/normalization. Windows/Linux desktop, signed installers/DMG, manual packaged-app operation, universal/fat binary comparison and repeated performance/UI-latency distributions are not verified.
+- Earlier linear/global-search UI and Overview Worker Thread projects remain outside this release; functioning existing providers are retained.
 
 ## Changed files
 
 - `CHANGELOG.md`
 - `README.md`
+- `THIRD_PARTY_NOTICES.md`
+- `docs/ANGR_ENGINE.md`
+- `docs/ANGR_WORKER_PROTOCOL.md`
 - `docs/COMPARISON_DATA_FORMAT.md`
 - `docs/DEVELOPMENT.md`
 - `docs/ENGINE_COMPARISON.md`
+- `docs/ENGINE_INSTALLATION.md`
 - `docs/ENGINE_PERFORMANCE.md`
 - `docs/IR_VIEWER.md`
 - `docs/MULTI_ENGINE_ARCHITECTURE.md`
 - `docs/TEST_REPORT.md`
-- `docs/benchmarks/2026-12-01-xgettext.json`
+- `docs/benchmarks/2026-12-01-angr-xgettext-concurrent.json`
+- `docs/benchmarks/2026-12-01-angr-xgettext-serial.json`
+- `docs/superpowers/plans/2026-12-01-angr-engine.md`
 - `package-lock.json`
 - `package.json`
+- `resources/engines/angr/.gitignore`
+- `resources/engines/angr/README.md`
+- `resources/engines/angr/analysis.py`
+- `resources/engines/angr/decompiler.py`
+- `resources/engines/angr/detection.py`
+- `resources/engines/angr/fixture.py`
+- `resources/engines/angr/ir.py`
+- `resources/engines/angr/loader.py`
+- `resources/engines/angr/protocol.py`
+- `resources/engines/angr/requirements.txt`
+- `resources/engines/angr/worker.py`
 - `scripts/benchmark-large.mts`
+- `scripts/check-angr-window.mts`
 - `scripts/check-comparison-window.mts`
 - `scripts/check-open-window.mts`
-- `scripts/generate-cross-samples.sh`
-- `src/main/analysis/BinaryIdentity.ts`
+- `scripts/test-angr-worker.mts`
 - `src/main/analysis/ComparisonExport.ts`
 - `src/main/analysis/MultiEngineAnalysis.ts`
-- `src/main/engines/RizinEngine.ts`
+- `src/main/engines/angr/AngrAdapter.ts`
+- `src/main/engines/angr/AngrDetector.ts`
+- `src/main/engines/angr/AngrEngine.ts`
+- `src/main/engines/angr/AngrProcess.ts`
+- `src/main/engines/angr/AngrProtocol.ts`
+- `src/main/engines/angr/AngrSession.ts`
 - `src/main/engines/core/BinaryAnalysisEngine.ts`
 - `src/main/engines/core/EngineManager.ts`
-- `src/main/engines/ghidra/GhidraEngine.ts`
+- `src/main/engines/core/EngineRegistry.ts`
 - `src/main/index.ts`
 - `src/main/ipc/validation.ts`
 - `src/preload/index.ts`
 - `src/renderer/src/App.vue`
-- `src/renderer/src/components/MonacoDiffEditor.vue`
-- `src/renderer/src/components/MonacoEditor.vue`
+- `src/renderer/src/components/EngineSettings.vue`
 - `src/renderer/src/components/Workbench.vue`
 - `src/renderer/src/lib/commands.ts`
 - `src/renderer/src/lib/ir-format.ts`
 - `src/renderer/src/lib/prepare-engine-switch.ts`
-- `src/renderer/src/stores/comparison.ts`
 - `src/renderer/src/views/IntermediateRepresentationView.vue`
 - `src/renderer/src/views/compare/CFGComparisonView.vue`
 - `src/renderer/src/views/compare/CompareWorkspace.vue`
@@ -109,17 +151,27 @@ These are scoped observations under concurrent load, not matched-function correc
 - `src/renderer/src/views/compare/DecompileComparisonView.vue`
 - `src/renderer/src/views/compare/DisassemblyComparisonView.vue`
 - `src/renderer/src/views/compare/FunctionComparisonView.vue`
-- `src/renderer/src/views/compare/types.ts`
 - `src/shared/comparison-api.ts`
+- `src/shared/comparison-differences.ts`
 - `src/shared/comparison-export.ts`
 - `src/shared/comparison.ts`
 - `src/shared/engines.ts`
+- `src/shared/ir.ts`
 - `src/shared/types/index.ts`
-- `tests/integration/comparison.test.mjs`
-- `tests/unit/binary-identity.test.ts`
+- `tests/integration/angr-engine.test.mjs`
+- `tests/integration/four-engine.test.mjs`
+- `tests/python/.gitignore`
+- `tests/python/test_matrix.py`
+- `tests/python/test_worker.py`
+- `tests/unit/angr-adapter.test.ts`
+- `tests/unit/angr-process.test.ts`
+- `tests/unit/angr-protocol.test.ts`
+- `tests/unit/angr-ui-ir.test.ts`
+- `tests/unit/comparison-differences.test.ts`
 - `tests/unit/comparison-export.test.ts`
-- `tests/unit/comparison-state.test.ts`
 - `tests/unit/comparison.test.ts`
+- `tests/unit/engine-catalog.test.ts`
 - `tests/unit/engine-switch.test.ts`
-- `tests/unit/ir-format.test.ts`
+- `tests/unit/ghidra.test.ts`
 - `tests/unit/multi-engine-tasks.test.ts`
+- `docs/benchmarks/2026-12-01-angr-sample-matrix.json`

@@ -77,6 +77,20 @@ const emit = defineEmits<{ cancel: [engine: string]; retry: [engine: string] }>(
             Retry
           </button></span
         >
+        <details v-if="task.result?.fieldStatus" class="log">
+          <summary>Field availability</summary>
+          <p v-for="(field, name) in task.result.fieldStatus" :key="name">
+            {{ name }}: {{ field.status }}<span v-if="field.error"> · {{ field.error }}</span
+            ><span v-if="field.warnings?.length"> · {{ field.warnings.join('; ') }}</span>
+          </p>
+        </details>
+        <details v-if="lastQuery(task.engineId)?.fieldStatus" class="log">
+          <summary>Latest query fields</summary>
+          <p v-for="(field, name) in lastQuery(task.engineId)?.fieldStatus" :key="name">
+            {{ name }}: {{ field?.status }}<span v-if="field?.error"> · {{ field.error }}</span
+            ><span v-if="field?.warnings?.length"> · {{ field.warnings.join('; ') }}</span>
+          </p>
+        </details>
         <pre v-if="task.error" class="error">{{ task.error }}</pre>
         <details class="log">
           <summary>Task log</summary>

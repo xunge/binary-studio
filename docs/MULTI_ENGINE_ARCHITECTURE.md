@@ -1,4 +1,19 @@
-# Multi-engine architecture — V0.3.2
+# Multi-engine architecture — V0.3.3
+
+The shared `builtinEngines` tuple defines four stable IDs, names, upstream URLs and actual analysis modes. Version-3 settings migrate prior configurations without discarding Rizin/radare2/Ghidra paths, options, limits or default selection. Registry, settings, IPC, workbench, comparison and benchmark tooling consume this catalog. angr supports actual CFGFast Fast only; default open/analyze/ensure operations honor that capability. No engine is started for analysis merely because its entry is installed.
+
+Each angr session owns a fixed-script persistent Python worker over bounded, validated JSON Lines. Its Project/CLE loader is created at open; CFGFast/Knowledge Base are retained at analyze. Related queries reuse this state and bounded native decompiler/query caches. No target execution, HTTP server, shell command channel, arbitrary Python script configuration, CFGEmulated or path exploration is enabled. Node enforces deadlines, RSS, request serialization and owned process-tree termination. Worker native/Python stdout is isolated from protocol frames.
+
+`isSessionValid` exposes worker exit/protocol/RSS failure before a cached manager revision can be reused. Invalid sessions report failure, their key is evicted on reopen, and a fresh worker/revision is created. Cancellation uses pending-import ownership plus leases: removing one consumer cannot kill a worker retained by another consumer. Terminating a shared worker invalidates all consumers of that worker, not other engines. Real SIGKILL/reopen and PID tests cover this path.
+
+Only function recovery is critical to comparison metadata. Section/segment mapping, strings and symbols retain independent fetched/partial/failed/unsupported states and errors. Unknown counts are null. ET_REL retains actual functions, C and IR even when unique file mapping is unsupported; cross-engine rows remain Unsupported, with no guessed offsets. Thumb mode identity is separate from validated byte addresses across functions, instructions, blocks, matching, Hex and switch preparation.
+
+`src/shared/ir.ts` preserves ESIL, Rizin IL, P-code, VEX and AIL as distinct result types. VEX/AIL continuation cursors authenticate session/revision/function/language/stage. Backend pages enforce exact UTF-8 envelope limits before emission, including single oversized statements and duplicated raw text. Explicit truncation warnings/partial fields accompany bounded details; backend IR objects remain unchanged. The viewer keeps at most eight pages and uses native mapped addresses, not inferred semantic instructions.
+
+Difference observations distinguish raw same/different, unknown and Not Comparable. Cross-language/version/stage IR is never scored as equivalent or semantically different. Export schema 1 remains additive; JSON/JSONL retain original outputs, annotations, field status and dependency/configuration metadata. CSV now retains session/revision/configuration/completeness/IR-stage fields rather than dropping those columns. See [ANGR_WORKER_PROTOCOL.md](ANGR_WORKER_PROTOCOL.md), [ENGINE_COMPARISON.md](ENGINE_COMPARISON.md) and [COMPARISON_DATA_FORMAT.md](COMPARISON_DATA_FORMAT.md).
+
+## Retained V0.3.2 foundations
+
 
 `BinaryIdentityService` captures a streaming SHA256 and stat fingerprint before import; each retained session keeps that immutable identity and its configuration snapshot. Verification detects inode/size/mtime/ctime changes before and after analysis and comparison queries. Stale results are rejected rather than merged. ELF ET_REL, ET_EXEC and ET_DYN are distinguished by the real header. Unknown phase timings are omitted/null, never synthesized as zero.
 
@@ -6,7 +21,7 @@
 
 `MultiEngineAnalysis` schedules at most two heavy comparison tasks globally, with optional serial jobs and the existing per-Ghidra-Program queue. Independent task status/logs/failure/retry are window-owned. A comparison closing releases its named leases; a shared workbench session survives. Window closure cancels comparison/export work, pending workbench imports, and all owned sessions. No Renderer command channel is introduced.
 
-Function queries are coalesced in a 64-entry LRU keyed by fixed SHA, engine/version/session, configuration, revision, function, decompiler and requested fields. Per-job export observations have a separate 128-entry LRU; renderer observations have 64 entries. Hidden comparison tabs query only their required fields. Reanalysis makes old comparison revisions fail explicitly; Analyze All rebuilds the job. Ghidra's existing function bundle remains batched to avoid multiple JVM starts for related views.
+Function queries are coalesced in a 64-entry LRU keyed by fixed SHA, engine/version/session, configuration, revision, function, decompiler and requested fields. Per-job export observations have a separate 128-entry LRU; renderer observations have 64 entries. Hidden comparison tabs query only their required fields. Reanalysis makes old comparison revisions fail explicitly; Analyze selected rebuilds the job. Ghidra's existing function bundle remains batched to avoid multiple JVM starts for related views.
 
 `comparison.ts` is the independent matcher and range-comparison module. The Pinia comparison store owns comparison context separately from ordinary navigation. Completed metadata references remain stable across polls; selected rows reconcile as late engines finish. Polls and view requests validate both job identity and lifecycle/request generation before committing. Engine switching separately prepares target metadata and listing, then commits synchronously; failure preserves the old context.
 

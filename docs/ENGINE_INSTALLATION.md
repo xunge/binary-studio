@@ -28,6 +28,23 @@ No engine is installed automatically. Optional engine absence does not prevent t
 
 Set an installation directory containing `support/analyzeHeadless`, or its exact Headless executable. Homebrew's `libexec` layout, `GHIDRA_INSTALL_DIR`, `BINARY_STUDIO_GHIDRA_HEADLESS` and PATH are supported. Java/script/native decompiler diagnostics are visible in the engine row. Full mode uses real Ghidra defaults; Fast is explicitly unsupported. Advanced startup/analysis/query/decompile limits are separate. Details and resource/layout tests are in [GHIDRA_ENGINE.md](GHIDRA_ENGINE.md).
 
-## Later stages
+## angr / Python
 
-[angr](https://docs.angr.io/) and Python/venv execution remain unimplemented. Its path field is reserved configuration, not a functioning engine. Full Ghidra is distinct from rz-ghidra and r2ghidra.
+[angr](https://angr.io/) is an independent static analysis/decompiler backend. Configure its **Python executable**, not an angr CLI or arbitrary script. Detection searches, in order:
+
+1. The configured Python path, which is authoritative if supplied.
+2. `BINARY_STUDIO_ANGR_PYTHON`.
+3. `~/.binary-studio/engines/angr/bin/python` (`Scripts/python.exe` on Windows).
+4. Available system Python candidates.
+
+A dedicated Python 3.12 venv is the recommended layout. Binary Studio does not create it, use Conda, install requirements, upgrade packages or change the user's environment. Point Settings to an existing interpreter, or set `BINARY_STUDIO_ANGR_PYTHON` before starting the application. The checked-in `resources/engines/angr/requirements.txt` records the versions actually verified in this release; it is not executed automatically.
+
+The observed installation is **Python 3.12.16 arm64; angr, CLE, archinfo and PyVEX 10.0.7; Capstone 5.0.9**. This angr version integrates Claripy and AIL as `angr.claripy` and `angr.ailment`. Do not add old standalone packages merely to satisfy legacy import names. The detector checks real imports, installed dependency versions, Python architecture and a controlled ELF CFGFast/native decompiler self-test. Optional Unicorn is not needed for this workflow.
+
+Settings show Available, Not Installed, Misconfigured, Disabled, Unsupported, Timeout or Failed with real diagnostics. A successful dependency probe verifies its controlled AMD64 ELF sample; it does not claim that every target architecture/format works. The real target matrix includes linked x86-64/AArch64 ELF, x86-64 PE, ARM64/x86-64 Mach-O and ELF objects, with per-capability limits retained. Thumb byte-address handling has a real controlled decoder test; a complete ARM32 format workflow remains unverified. Consult [ANGR_ENGINE.md](ANGR_ENGINE.md) and [TEST_REPORT.md](TEST_REPORT.md) for the actual matrix.
+
+angr supports **Fast (CFGFast)** only; Full is explicitly unsupported. Startup/analysis/query/decompiler timeouts are independent. `maxConcurrentTasks` is bounded to 1–4, `maxWorkerMemory` to 256–16384 MiB (default 2048), and `maxResponseBytes` to 64 KiB–32 MiB (default 8 MiB). CFGFast options are an allowlisted set of booleans. Decompiler configuration accepts the supported optimization preset and function-size budget; arbitrary Python is not accepted. Settings version 3 migrates prior configurations without discarding existing engine paths, options, timeouts or the default.
+
+Each session owns a persistent Python worker. Cancelling or timing out active work terminates that worker and invalidates the session; reopening creates a fresh session and analysis. Window/file/application close cleans up owned process trees. Worker startup/resource problems are reported rather than silently switching providers.
+
+Run `npm run test:worker` to test the discovered actual interpreter and `npm run test:integration` for real Node-to-worker interfaces. See [ANGR_WORKER_PROTOCOL.md](ANGR_WORKER_PROTOCOL.md) for framing and [ENGINE_PERFORMANCE.md](ENGINE_PERFORMANCE.md) for measured resource use. Full Ghidra remains a separate engine from both plugins and angr.

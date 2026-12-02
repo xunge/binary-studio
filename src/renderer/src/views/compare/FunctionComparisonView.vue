@@ -2,10 +2,10 @@
 import { computed, ref, watch } from 'vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import type { FunctionMatch } from '../../../../shared/comparison'
-import type { EngineId } from '../../../../shared/engines'
+import { engineIds, type EngineId } from '../../../../shared/engines'
 const props = withDefaults(
   defineProps<{ rows: FunctionMatch[]; engines?: EngineId[]; selectedId?: string }>(),
-  { engines: () => ['rizin', 'radare2', 'ghidra'] }
+  { engines: () => [...engineIds] }
 )
 const emit = defineEmits<{ select: [row: FunctionMatch]; export: [value: unknown] }>()
 const query = ref(''),

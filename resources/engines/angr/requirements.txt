@@ -1,0 +1,8 @@
+# Reproducible versions validated by Binary Studio V0.3.3; never installed automatically.
+# angr 10 incorporates claripy and AIL. Do not install legacy standalone packages
+# into this environment to satisfy their old module names.
+angr==10.0.7
+cle==10.0.7
+archinfo==10.0.7
+pyvex==10.0.7
+capstone==5.0.9

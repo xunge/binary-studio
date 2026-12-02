@@ -1,7 +1,7 @@
 {
   "name": "binary-studio",
-  "version": "0.3.2",
-  "description": "Cross-platform static binary analysis and comparison workspace powered by Rizin, radare2 and Ghidra",
+  "version": "0.3.3",
+  "description": "Cross-platform static binary analysis and comparison workspace powered by Rizin, radare2, Ghidra and angr",
   "main": "./out/main/index.js",
   "author": "Binary Studio",
   "scripts": {
@@ -20,7 +20,8 @@
     "build:linux": "npm run build && electron-builder --linux",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/*.test.*",
     "test:integration": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/integration/*.test.mjs",
-    "test:electron": "npm run build && electron scripts/check-open-window.mts"
+    "test:electron": "npm run build && electron scripts/check-open-window.mts",
+    "test:worker": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-angr-worker.mts"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",

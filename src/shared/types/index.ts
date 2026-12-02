@@ -9,6 +9,9 @@ export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 export type Address = string
 export interface BinaryInfo {
+  linkedBase?: Address
+  mappedBase?: Address
+  loaderObject?: string
   engineId?: EngineId
   addressSpace?: string
   languageId?: string
@@ -26,6 +29,9 @@ export interface BinaryInfo {
   decompilerAvailable: boolean
 }
 export interface BinaryFunction {
+  byteAddress?: Address
+  instructionMode?: string
+  analysisSource?: string
   addressSpace?: string
   ranges?: { start: Address; end: Address; addressSpace: string }[]
   namespace?: string
@@ -40,6 +46,8 @@ export interface BinaryFunction {
   type: string
 }
 export interface Instruction {
+  byteAddress?: Address
+  instructionMode?: string
   addressSpace?: string
   size?: number
   flowType?: string
@@ -53,6 +61,8 @@ export interface Instruction {
   fail?: Address
 }
 export interface BasicBlock {
+  byteAddress?: Address
+  instructionMode?: string
   addressSpace?: string
   ranges?: { start: Address; end: Address; addressSpace: string }[]
   address: Address
@@ -216,6 +226,13 @@ export interface AnalysisApi {
   saveEngineSettings(settings: EngineSettings): Promise<EngineSettings>
   browseEngineExecutable(): Promise<string | null>
   getAnalysisProvenance(sessionId: string): Promise<AnalysisProvenance>
+  getIRPage(
+    sessionId: string,
+    address: string,
+    language: 'vex' | 'ail',
+    cursor?: string,
+    limit?: number
+  ): Promise<import('../ir').PagedIRResult>
   getIntermediateRepresentation(sessionId: string, address: string): Promise<IRResult>
   checkEngine(engineId?: EngineId): Promise<EngineStatus>
   openBinary(

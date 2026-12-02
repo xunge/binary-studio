@@ -11,7 +11,7 @@ export const paletteCommands: PaletteCommand[] = [
   {
     id: 'compare-engines',
     label: 'Compare Engines',
-    keywords: 'rizin radare2 ghidra analysis diff',
+    keywords: 'rizin radare2 ghidra angr analysis diff',
     group: 'Analysis',
     requiresBinary: true
   },

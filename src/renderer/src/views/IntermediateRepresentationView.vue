@@ -2,9 +2,13 @@
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import type { AnalysisApi, BinaryFunction, Instruction } from '../../../shared/types'
-import type { IRResult } from '../../../shared/engines'
+import type { IRResult, PagedIRResult } from '../../../shared/ir'
 import {
   filterIRRows,
+  scopeIRRows,
+  appendIRPage,
+  mergeIRPages,
+  type IRScope,
   normalizeIR,
   sameIRAddress,
   formatVarnode,
@@ -29,7 +33,26 @@ const error = ref('')
 const assemblyError = ref('')
 const actionMessage = ref('')
 const level = ref<IRLevel>('instruction')
-const scope = ref<'function' | 'instruction'>('function')
+const scope = ref<IRScope>('function')
+const language = ref<'vex' | 'ail'>('vex')
+const presentation = ref<'structured' | 'text'>('structured')
+const selectedBlock = ref('')
+const pages = shallowRef<PagedIRResult[]>([])
+const loadingMore = ref(false)
+const discardedPages = ref(0)
+const isAngr = computed(() => props.engineId === 'angr')
+const pagedResult = computed(() => {
+  const value = result.value
+  return value?.language === 'vex' || value?.language === 'ail' ? value : null
+})
+const blockAddresses = computed(() => [
+  ...new Set(normalized.value.flatMap((row) => (row.basicBlock ? [row.basicBlock] : [])))
+])
+const rawBlocks = computed(() =>
+  (pagedResult.value?.blocks ?? []).filter(
+    (block) => scope.value !== 'block' || sameIRAddress(block.address, selectedBlock.value)
+  )
+)
 const query = ref('')
 const groupBlocks = ref(true)
 const viewport = ref<HTMLElement | null>(null)
@@ -41,7 +64,8 @@ const key = computed(() =>
     props.fn?.address,
     props.fn?.addressSpace,
     props.engineId,
-    props.analysisRevision
+    props.analysisRevision,
+    language.value
   ])
 )
 const normalized = computed(() =>
@@ -50,7 +74,14 @@ const normalized = computed(() =>
 const filtered = computed(() => {
   if (scope.value === 'instruction' && !props.currentAddress) return []
   return filterIRRows(
-    normalized.value,
+    scopeIRRows(
+      normalized.value,
+      scope.value,
+      props.currentAddress
+        ? { address: props.currentAddress, addressSpace: props.fn?.addressSpace }
+        : undefined,
+      selectedBlock.value
+    ),
     query.value,
     scope.value === 'instruction' && props.currentAddress
       ? { address: props.currentAddress, addressSpace: props.fn?.addressSpace }
@@ -98,7 +129,9 @@ const label = computed(() =>
       ? 'ESIL'
       : result.value?.language === 'rizin-il'
         ? 'Rizin IL'
-        : 'Intermediate representation'
+        : pagedResult.value
+          ? `${pagedResult.value.language.toUpperCase()} · ${pagedResult.value.stage}`
+          : 'Intermediate representation'
 )
 
 async function refresh(): Promise<void> {
@@ -106,6 +139,10 @@ async function refresh(): Promise<void> {
   const session = props.sessionId
   const requestKey = key.value
   result.value = null
+  pages.value = []
+  loadingMore.value = false
+  discardedPages.value = 0
+  selectedBlock.value = ''
   assembly.value = []
   loading.value = false
   error.value = ''
@@ -115,19 +152,54 @@ async function refresh(): Promise<void> {
   loading.value = true
   // Ghidra coalesces these requests for the same function in the engine.
   const responses = await Promise.allSettled([
-    props.api.getIntermediateRepresentation(session, props.fn.address),
+    isAngr.value
+      ? props.api.getIRPage(session, props.fn.address, language.value, undefined, 500)
+      : props.api.getIntermediateRepresentation(session, props.fn.address),
     props.api.getDisassembly(session, props.fn.address)
   ])
   if (id !== generation || session !== props.sessionId || requestKey !== key.value || !isEnabled())
     return
   const [ir, disassembly] = responses
-  if (ir.status === 'fulfilled') result.value = ir.value
-  else error.value = String(ir.reason)
+  if (ir.status === 'fulfilled') {
+    result.value = ir.value
+    if (ir.value.language === 'vex' || ir.value.language === 'ail') pages.value = [ir.value]
+  } else error.value = String(ir.reason)
   if (disassembly.status === 'fulfilled') assembly.value = disassembly.value
   else assemblyError.value = `Assembly unavailable: ${String(disassembly.reason)}`
   loading.value = false
 }
 
+async function loadMore(): Promise<void> {
+  const cursor = pagedResult.value?.nextCursor
+  if (!cursor || !props.fn || loadingMore.value || loading.value) return
+  const epoch = generation
+  const requestKey = key.value
+  loadingMore.value = true
+  error.value = ''
+  try {
+    const page = await props.api.getIRPage(
+      props.sessionId,
+      props.fn.address,
+      language.value,
+      cursor,
+      500
+    )
+    if (epoch !== generation || requestKey !== key.value || !isEnabled()) return
+    const retained = appendIRPage(pages.value, page)
+    discardedPages.value += pages.value.length + 1 - retained.length
+    pages.value = retained
+    result.value = mergeIRPages(retained)
+  } catch (cause) {
+    if (epoch !== generation || requestKey !== key.value) return
+    // A worker/session invalidation must never leave stale IR beside an error.
+    result.value = null
+    pages.value = []
+    assembly.value = []
+    error.value = String(cause)
+  } finally {
+    if (epoch === generation) loadingMore.value = false
+  }
+}
 function isEnabled(): boolean {
   return props.enabled !== false
 }
@@ -148,17 +220,29 @@ function esilTokens(text: string): { text: string; kind: string }[] {
 function isCurrent(row: IRRow): boolean {
   return (
     !!props.currentAddress &&
+    !!row.address &&
     sameIRAddress(row.address, props.currentAddress) &&
     (!row.addressSpace || !props.fn?.addressSpace || row.addressSpace === props.fn.addressSpace)
   )
 }
 async function copy(): Promise<void> {
-  const text = filtered.value
-    .map(
-      (row) =>
-        `${row.addressSpace ? `${row.addressSpace}:` : ''}${row.address}${row.sequence !== undefined ? ` #${row.sequence}` : ''}\t${row.text}`
-    )
-    .join('\n')
+  const text =
+    presentation.value === 'text' &&
+    pagedResult.value &&
+    scope.value !== 'instruction' &&
+    !query.value
+      ? rawBlocks.value
+          .map(
+            (block) =>
+              `Block ${block.address}\n${block.rawText ?? ''}${block.next ? `\nNEXT: ${block.next}` : ''}${block.jumpkind ? `\n${block.jumpkind}` : ''}`
+          )
+          .join('\n\n')
+      : filtered.value
+          .map(
+            (row) =>
+              `${row.addressSpace ? `${row.addressSpace}:` : ''}${row.address ?? 'Unmapped'}${row.sequence !== undefined ? ` #${row.sequence}` : ''}\t${row.text}`
+          )
+          .join('\n')
   try {
     await navigator.clipboard.writeText(text)
     actionMessage.value = 'Copied visible IR'
@@ -169,12 +253,19 @@ async function copy(): Promise<void> {
 function exportJSON(): void {
   if (!result.value || !props.fn) return
   emit('export', {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    retainedPages: pages.value.length,
+    discardedPages: discardedPages.value,
+    nextCursor: pagedResult.value?.nextCursor,
+    exportCompleteness:
+      pagedResult.value?.nextCursor || discardedPages.value ? 'partial' : 'complete',
     sessionId: props.sessionId,
     engineId: props.engineId,
     function: { ...props.fn },
     level: level.value,
     scope: scope.value,
+    selectedBlock: selectedBlock.value || undefined,
+    presentation: presentation.value,
     currentAddress: props.currentAddress,
     query: query.value,
     result: result.value,
@@ -190,9 +281,12 @@ watch(
   },
   { immediate: true }
 )
-watch([query, scope, level, groupBlocks, () => props.currentAddress], () => {
-  viewport.value?.scrollTo({ top: 0 })
-})
+watch(
+  [query, scope, level, groupBlocks, selectedBlock, presentation, () => props.currentAddress],
+  () => {
+    viewport.value?.scrollTo({ top: 0 })
+  }
+)
 onUnmounted(() => {
   generation++
 })
@@ -209,6 +303,14 @@ defineExpose({ refresh })
       <button :disabled="!result || loading" @click="exportJSON">Export JSON</button>
     </header>
     <div class="ir-filters">
+      <select v-if="isAngr" v-model="language" aria-label="angr IR language">
+        <option value="vex">VEX</option>
+        <option value="ail">AIL</option>
+      </select>
+      <select v-if="isAngr" v-model="presentation" aria-label="IR presentation">
+        <option value="structured">Structured IR</option>
+        <option value="text">Raw text</option>
+      </select>
       <template v-if="result?.language === 'pcode'">
         <button :aria-pressed="level === 'instruction'" @click="level = 'instruction'">
           Instruction P-code
@@ -217,7 +319,14 @@ defineExpose({ refresh })
       </template>
       <select v-model="scope" aria-label="IR scope">
         <option value="function">Current function</option>
-        <option value="instruction">Current instruction</option>
+        <option value="block">Selected block</option>
+        <option value="instruction">Current instruction (mapped only)</option>
+      </select>
+      <select v-if="scope === 'block'" v-model="selectedBlock" aria-label="IR block">
+        <option value="">Select a block</option>
+        <option v-for="address in blockAddresses" :key="address" :value="address">
+          {{ address }}
+        </option>
       </select>
       <label class="group"><input v-model="groupBlocks" type="checkbox" /> Group blocks</label>
       <input
@@ -230,6 +339,18 @@ defineExpose({ refresh })
       <span class="count">{{ filtered.length }} operations</span>
     </div>
     <div v-if="actionMessage" class="notice" role="status">{{ actionMessage }}</div>
+    <div v-if="pagedResult" class="notice">
+      {{ pages.length }} retained pages · search, copy and export cover loaded operations.
+      <span v-if="discardedPages"
+        >{{ discardedPages }} earlier pages released to bound memory. Refresh to restart.</span
+      >
+      <span v-if="scope === 'instruction'"
+        >Only statements with engine-provided instruction mappings appear.</span
+      >
+    </div>
+    <div v-for="warning in pagedResult?.warnings" :key="warning" class="notice warning">
+      {{ warning }}
+    </div>
     <div v-if="result?.highError" class="notice warning" role="status">
       High P-code unavailable: {{ result.highError }}. Instruction P-code remains available.
     </div>
@@ -243,6 +364,18 @@ defineExpose({ refresh })
     <div v-else-if="loading" class="state" role="status">Loading intermediate representation…</div>
     <div v-else-if="error" class="state error" role="alert">
       {{ unsupported ? 'Unsupported: ' : 'Unable to load IR: ' }}{{ error }}
+    </div>
+    <div v-else-if="presentation === 'text' && pagedResult" class="raw-text">
+      <template v-if="scope !== 'instruction' && !query">
+        <article v-for="block in rawBlocks" :key="`${block.addressSpace}:${block.address}`">
+          <h4>
+            Block {{ block.address }} <span v-if="block.jumpkind">· {{ block.jumpkind }}</span>
+          </h4>
+          <pre>{{ block.rawText || 'Raw block text unavailable' }}</pre>
+          <p v-if="block.next">Next: {{ block.next }}</p>
+        </article>
+      </template>
+      <pre v-else>{{ filtered.map((row) => row.text).join('\n') }}</pre>
     </div>
     <div v-else-if="!filtered.length" class="state">
       {{
@@ -277,12 +410,16 @@ defineExpose({ refresh })
             >
               <div class="source-line">
                 <button
+                  v-if="row.address"
                   class="address"
                   :title="`Navigate to ${row.addressSpace ?? ''}:${row.address}`"
-                  @click="emit('navigate', row.address)"
+                  @click="row.address && emit('navigate', row.address)"
                 >
                   {{ row.address }}
                 </button>
+                <span v-else class="muted">Unmapped statement</span>
+                <span v-if="row.kind" class="opcode">{{ row.kind }}</span>
+                <span v-if="row.type" class="space">{{ row.type }}</span>
                 <span v-if="row.addressSpace" class="space">{{ row.addressSpace }}</span>
                 <span v-if="row.sequence !== undefined" class="sequence">#{{ row.sequence }}</span>
                 <span v-if="row.basicBlock !== undefined" class="space"
@@ -291,7 +428,7 @@ defineExpose({ refresh })
                 <code v-if="row.assembly" class="assembly"
                   ><b>{{ row.assembly.mnemonic }}</b> {{ row.assembly.operands }}</code
                 >
-                <span v-else class="muted">No assembly at this address</span>
+                <span v-else-if="row.address" class="muted">No assembly at this address</span>
               </div>
               <code v-if="row.language === 'pcode'" class="ir-code">
                 <template v-if="row.output"
@@ -315,7 +452,17 @@ defineExpose({ refresh })
                   ></template
                 >
               </code>
-              <code v-else class="ir-code"
+              <code v-else-if="row.language === 'vex' || row.language === 'ail'" class="ir-code">{{
+                row.text
+              }}</code>
+              <details
+                v-if="row.details && Object.keys(row.details).length"
+                class="statement-details"
+              >
+                <summary>Structured fields</summary>
+                <pre>{{ JSON.stringify(row.details, null, 2) }}</pre>
+              </details>
+              <code v-if="row.language === 'esil' || row.language === 'rizin-il'" class="ir-code"
                 ><span
                   v-for="(token, index) in esilTokens(row.text)"
                   :key="index"
@@ -330,6 +477,12 @@ defineExpose({ refresh })
         </div>
       </div>
     </div>
+    <footer v-if="pagedResult" class="ir-toolbar">
+      <button v-if="pagedResult.nextCursor" :disabled="loadingMore || loading" @click="loadMore">
+        {{ loadingMore ? 'Loading…' : 'Load more IR' }}
+      </button>
+      <span v-else>End of representation</span>
+    </footer>
   </section>
 </template>
 
@@ -423,6 +576,24 @@ button[aria-pressed='true'] {
 }
 .error {
   color: #dc9588;
+}
+.raw-text {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px;
+}
+.raw-text pre,
+.statement-details pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    11px/1.6 ui-monospace,
+    monospace;
+}
+.statement-details {
+  color: #8f9bac;
+  padding: 5px 12px;
 }
 .ir-viewport {
   flex: 1;

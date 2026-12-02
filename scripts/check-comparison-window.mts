@@ -65,15 +65,17 @@ export async function checkComparisonWorkspace(check: ComparisonCheck): Promise<
   })()`)
   await until("document.querySelector('.compare-workspace')?.clientHeight > 100")
   await until(
-    "document.querySelectorAll('.compare-toolbar input[type=checkbox]:not(:disabled)').length === 3"
+    "document.querySelectorAll('.compare-toolbar input[type=checkbox]:not(:disabled)').length >= 3"
   )
-  await evaluate(`(() => {
+  await evaluate(`(async () => {
     for (const checkbox of document.querySelectorAll('.compare-toolbar input[type=checkbox]')) {
-      if (!checkbox.checked) checkbox.click();
+      const selected = ['rizin', 'radare2', 'ghidra'].includes(checkbox.value);
+      if (checkbox.checked !== selected) checkbox.click();
+      await new Promise(resolve => requestAnimationFrame(resolve));
     }
     const concurrency = document.querySelector('.compare-toolbar select');
     concurrency.value = '2'; concurrency.dispatchEvent(new Event('change', {bubbles:true}));
-    [...document.querySelectorAll('.compare-toolbar button')].find(node => node.textContent.trim() === 'Analyze All').click();
+    [...document.querySelectorAll('.compare-toolbar button')].find(node => node.textContent.trim() === 'Analyze selected').click();
   })()`)
   await until(
     "document.querySelectorAll('.comparison-overview .row:not(.head)').length === 3 && [...document.querySelectorAll('.comparison-overview .row:not(.head) > span:first-child small')].every(node => node.textContent.startsWith('ready'))"
@@ -105,6 +107,9 @@ export async function checkComparisonWorkspace(check: ComparisonCheck): Promise<
   console.log('Compare: matched real function and synchronized three instruction addresses')
 
   await tab('Decompiler')
+  await evaluate(
+    "[...document.querySelectorAll('.comparison .toolbar button')].find(node => node.textContent.trim() === 'Three panels').click()"
+  )
   await until(
     "document.querySelectorAll('.comparison .panels .panel').length === 3 && [...document.querySelectorAll('.comparison .panels .panel')].every(panel => panel.querySelector('.monaco-editor')?.textContent.includes('printf'))"
   )
@@ -127,7 +132,7 @@ export async function checkComparisonWorkspace(check: ComparisonCheck): Promise<
     "document.querySelector('.comparison .tabs') !== null && document.querySelectorAll('.comparison .panels .panel').length === 1"
   )
   await evaluate(
-    "[...document.querySelectorAll('.comparison .toolbar button')].find(node => node.textContent.trim() === 'All panels').click()"
+    "[...document.querySelectorAll('.comparison .toolbar button')].find(node => node.textContent.trim() === 'Three panels').click()"
   )
   await until("document.querySelectorAll('.comparison .panels .panel .monaco-editor').length === 3")
   console.log(
@@ -146,22 +151,32 @@ export async function checkComparisonWorkspace(check: ComparisonCheck): Promise<
   console.log('Compare: three independently laid-out real CFGs and range comparison')
 
   await tab('IR')
-  await until("document.querySelectorAll('.compare-ir > article').length === 3")
+  await until("document.querySelectorAll('.compare-ir .ir-engine-tabs button').length === 3")
+  async function irEngine(name: string): Promise<void> {
+    await evaluate(`(() => {
+      const button = [...document.querySelectorAll('.compare-ir .ir-engine-tabs button')].find(node => node.textContent.trim().startsWith(${JSON.stringify(name)} + ' ·'));
+      if (!button) throw new Error('IR engine tab missing');
+      button.click();
+    })()`)
+    await until("document.querySelectorAll('.compare-ir > article').length === 1")
+  }
+  await irEngine('radare2')
   await until(
-    "[...document.querySelectorAll('.compare-ir > article')].some(panel => panel.querySelector(':scope > header')?.textContent.includes('radare2') && panel.querySelector('.language')?.textContent === 'ESIL' && panel.querySelectorAll('.ir-operation').length > 0)"
+    "document.querySelector('.compare-ir .language')?.textContent === 'ESIL' && document.querySelectorAll('.compare-ir .ir-operation').length > 0"
+  )
+  await irEngine('Ghidra')
+  await until(
+    "document.querySelector('.compare-ir .language')?.textContent === 'Instruction P-code' && document.querySelectorAll('.compare-ir .ir-operation .opcode').length > 0"
+  )
+  await evaluate(
+    "[...document.querySelectorAll('.compare-ir .ir-filters button')].find(node => node.textContent.trim() === 'High P-code').click()"
   )
   await until(
-    "[...document.querySelectorAll('.compare-ir > article')].some(panel => panel.querySelector(':scope > header')?.textContent.includes('Ghidra') && panel.querySelector('.language')?.textContent === 'Instruction P-code' && panel.querySelectorAll('.ir-operation .opcode').length > 0)"
+    "document.querySelector('.compare-ir .language')?.textContent === 'High P-code' && document.querySelectorAll('.compare-ir .ir-operation .opcode').length > 0"
   )
+  await irEngine('Rizin')
   await until(
-    "[...document.querySelectorAll('.compare-ir > article')].some(panel => panel.querySelector(':scope > header')?.textContent.includes('Rizin') && panel.querySelector('.state.error')?.textContent.includes('Unsupported'))"
-  )
-  await evaluate(`(() => {
-    const panel = [...document.querySelectorAll('.compare-ir > article')].find(node => node.querySelector(':scope > header')?.textContent.includes('Ghidra'));
-    [...panel.querySelectorAll('.ir-filters button')].find(node => node.textContent.trim() === 'High P-code').click();
-  })()`)
-  await until(
-    "[...document.querySelectorAll('.compare-ir > article')].some(panel => panel.querySelector(':scope > header')?.textContent.includes('Ghidra') && panel.querySelector('.language')?.textContent === 'High P-code' && panel.querySelectorAll('.ir-operation .opcode').length > 0)"
+    "document.querySelector('.compare-ir .state.error')?.textContent.includes('Unsupported')"
   )
   console.log('Compare: actual ESIL, instruction/high P-code, and explicit Rizin unsupported IR')
 

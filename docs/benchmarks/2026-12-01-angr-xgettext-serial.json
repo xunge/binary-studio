@@ -1,0 +1,3531 @@
+{
+  "schemaVersion": 2,
+  "startedAt": "2026-12-01T13:41:23.084Z",
+  "finishedAt": "2026-12-01T13:42:54.690Z",
+  "cancelled": false,
+  "input": {
+    "path": "/opt/homebrew/Cellar/gettext/1.0/bin/xgettext",
+    "exactFileSizeBytes": "13751632"
+  },
+  "machine": {
+    "os": "darwin",
+    "release": "27.0.0",
+    "architecture": "arm64",
+    "cpu": "Apple M5",
+    "logicalCpus": 10,
+    "totalMemoryBytes": 17179869184,
+    "nodeVersion": "v24.11.1"
+  },
+  "methodology": {
+    "modes": {
+      "rizin": "full",
+      "radare2": "full",
+      "ghidra": "full",
+      "angr": "fast"
+    },
+    "concurrency": 1,
+    "requestedFileOffsets": [
+      "0x3568",
+      "0x74a70"
+    ],
+    "analysisTimeoutMs": 120000,
+    "queryTimeoutMs": 30000,
+    "distinctFunctionLimit": 3,
+    "rssSampleIntervalMs": 500,
+    "coldDefinition": "Fresh engine/session/project; OS page cache is not flushed",
+    "executesTarget": false,
+    "uiLatencyMeasured": false,
+    "notes": [
+      "Full static analysis for Rizin/radare2/Ghidra; actual CFGFast fast mode for angr. Each batch requests disassembly, CFG, decompile and IR; angr adds AIL. Unsupported operations stay failed.",
+      "Fixed-offset mode requires exactly one eligible function entry and exactly one real file mapping; missing/ambiguous selections have no fallback. Without requested offsets, deterministic provider-list sampling is not matched across engines.",
+      "RSS is null when no engine child can be recognized and attributed. Missed short-lived processes are not zero RSS.",
+      "No cache assumption for Rizin/radare2; Ghidra counters are retained in provenance; nested timings must not be added."
+    ]
+  },
+  "engines": [
+    {
+      "engineId": "rizin",
+      "result": {
+        "engineId": "rizin",
+        "mode": "full",
+        "version": "rizin 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)",
+        "detected": {
+          "id": "rizin",
+          "name": "Rizin",
+          "version": "rizin 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)",
+          "executablePath": "/opt/homebrew/bin/rizin",
+          "available": true,
+          "enabled": true,
+          "architectures": [],
+          "formats": [],
+          "capabilities": {
+            "disassembly": true,
+            "linearDisassembly": true,
+            "cfg": true,
+            "decompiler": true,
+            "ir": false
+          },
+          "decompiler": "rz-ghidra",
+          "diagnostic": "Ghidra plugin loaded; decompilation is verified per function",
+          "projectUrl": "https://github.com/rizinorg/rizin"
+        },
+        "configuration": {
+          "enabled": true,
+          "executablePath": "",
+          "timeoutMs": 120000,
+          "analysisTimeoutMs": 120000,
+          "startupTimeoutMs": 120000,
+          "queryTimeoutMs": 30000,
+          "decompileTimeoutMs": 30000,
+          "maxConcurrentTasks": 1
+        },
+        "detection": {
+          "status": "success",
+          "elapsedMs": 115.60029099999998,
+          "value": {
+            "id": "rizin",
+            "name": "Rizin",
+            "version": "rizin 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)",
+            "executablePath": "/opt/homebrew/bin/rizin",
+            "available": true,
+            "enabled": true,
+            "architectures": [],
+            "formats": [],
+            "capabilities": {
+              "disassembly": true,
+              "linearDisassembly": true,
+              "cfg": true,
+              "decompiler": true,
+              "ir": false
+            },
+            "decompiler": "rz-ghidra",
+            "diagnostic": "Ghidra plugin loaded; decompilation is verified per function",
+            "projectUrl": "https://github.com/rizinorg/rizin"
+          },
+          "error": null
+        },
+        "coldOpen": {
+          "status": "success",
+          "elapsedMs": 48.490667,
+          "value": {
+            "path": "/opt/homebrew/Cellar/gettext/1.0/bin/xgettext",
+            "name": "xgettext",
+            "format": "MACH064",
+            "arch": "arm",
+            "bits": 64,
+            "entry": "0x100000000",
+            "size": "13751632",
+            "engineVersion": "rizin 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)",
+            "engineId": "rizin",
+            "decompilerAvailable": true,
+            "base": "0x100000000",
+            "endian": "LE"
+          },
+          "error": null
+        },
+        "analysis": {
+          "status": "success",
+          "elapsedMs": 4819.772209,
+          "value": null,
+          "error": null
+        },
+        "functionEnumeration": {
+          "status": "success",
+          "elapsedMs": 128.8467499999997,
+          "value": {
+            "count": 1344
+          },
+          "error": null
+        },
+        "functionCount": 1344,
+        "functionQueries": [
+          {
+            "address": "0x100003568",
+            "status": "success",
+            "elapsedMs": 446.72800000000007,
+            "value": {
+              "disassembly": {
+                "status": "success",
+                "elapsedMs": 20.63483300000007,
+                "value": {
+                  "rows": 842
+                },
+                "error": null
+              },
+              "cfg": {
+                "status": "success",
+                "elapsedMs": 446.6147920000003,
+                "value": {
+                  "blocks": 166,
+                  "edges": 253
+                },
+                "error": null
+              },
+              "decompile": {
+                "status": "success",
+                "elapsedMs": 428.34970799999974,
+                "value": {
+                  "characters": 37066
+                },
+                "error": null
+              },
+              "ir": {
+                "status": "failed",
+                "elapsedMs": 0.06337499999972351,
+                "value": null,
+                "error": "UnsupportedCapability: rizin: unsupported capability: Rizin IL"
+              }
+            },
+            "error": null,
+            "provenanceBefore": {
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "fileSize": "13751632",
+              "binaryFormat": "MACH064",
+              "architecture": "arm",
+              "architectureSlice": "arm:64:LE",
+              "binaryType": "mach-o",
+              "analysisMode": "full",
+              "engineId": "rizin",
+              "engineVersion": "rizin 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)",
+              "decompilerId": "rz-ghidra",
+              "decompilerVersionKnown": false,
+              "sessionId": "c49b3248-e6c7-4d58-83c2-4505bdfe7a86",
+              "analysisRevision": 1,
+              "analysisConfigHash": "6ec92350a90248988d6f8e3ded974b45c1c38a575ae44837c583e9b4163cbec2",
+              "elapsedMs": 4860.4524169999995,
+              "cacheHit": false,
+              "completeness": "partial",
+              "warnings": [
+                "Only import and analysis timings available; unmeasured metrics are Unknown"
+              ],
+              "timings": {
+                "import": 40.763542,
+                "analysis": 4819.688875
+              },
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "provenanceAfter": {
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "fileSize": "13751632",
+              "binaryFormat": "MACH064",
+              "architecture": "arm",
+              "architectureSlice": "arm:64:LE",
+              "binaryType": "mach-o",
+              "analysisMode": "full",
+              "engineId": "rizin",
+              "engineVersion": "rizin 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)",
+              "decompilerId": "rz-ghidra",
+              "decompilerVersionKnown": false,
+              "sessionId": "c49b3248-e6c7-4d58-83c2-4505bdfe7a86",
+              "analysisRevision": 1,
+              "analysisConfigHash": "6ec92350a90248988d6f8e3ded974b45c1c38a575ae44837c583e9b4163cbec2",
+              "elapsedMs": 4860.4524169999995,
+              "cacheHit": false,
+              "completeness": "partial",
+              "warnings": [
+                "Only import and analysis timings available; unmeasured metrics are Unknown"
+              ],
+              "timings": {
+                "import": 40.763542,
+                "analysis": 4819.688875
+              },
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "cacheInterpretation": "Provider response; no cache assumption"
+          },
+          {
+            "address": "0x100074a70",
+            "status": "success",
+            "elapsedMs": 395.02737499999967,
+            "value": {
+              "disassembly": {
+                "status": "success",
+                "elapsedMs": 0.7858329999999114,
+                "value": {
+                  "rows": 30
+                },
+                "error": null
+              },
+              "cfg": {
+                "status": "success",
+                "elapsedMs": 395.0124589999996,
+                "value": {
+                  "blocks": 5,
+                  "edges": 4
+                },
+                "error": null
+              },
+              "decompile": {
+                "status": "success",
+                "elapsedMs": 394.8329169999997,
+                "value": {
+                  "characters": 109269
+                },
+                "error": null
+              },
+              "ir": {
+                "status": "failed",
+                "elapsedMs": 0.04066599999987375,
+                "value": null,
+                "error": "UnsupportedCapability: rizin: unsupported capability: Rizin IL"
+              }
+            },
+            "error": null,
+            "provenanceBefore": {
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "fileSize": "13751632",
+              "binaryFormat": "MACH064",
+              "architecture": "arm",
+              "architectureSlice": "arm:64:LE",
+              "binaryType": "mach-o",
+              "analysisMode": "full",
+              "engineId": "rizin",
+              "engineVersion": "rizin 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)",
+              "decompilerId": "rz-ghidra",
+              "decompilerVersionKnown": false,
+              "sessionId": "c49b3248-e6c7-4d58-83c2-4505bdfe7a86",
+              "analysisRevision": 1,
+              "analysisConfigHash": "6ec92350a90248988d6f8e3ded974b45c1c38a575ae44837c583e9b4163cbec2",
+              "elapsedMs": 4860.4524169999995,
+              "cacheHit": false,
+              "completeness": "partial",
+              "warnings": [
+                "Only import and analysis timings available; unmeasured metrics are Unknown"
+              ],
+              "timings": {
+                "import": 40.763542,
+                "analysis": 4819.688875
+              },
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "provenanceAfter": {
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "fileSize": "13751632",
+              "binaryFormat": "MACH064",
+              "architecture": "arm",
+              "architectureSlice": "arm:64:LE",
+              "binaryType": "mach-o",
+              "analysisMode": "full",
+              "engineId": "rizin",
+              "engineVersion": "rizin 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)",
+              "decompilerId": "rz-ghidra",
+              "decompilerVersionKnown": false,
+              "sessionId": "c49b3248-e6c7-4d58-83c2-4505bdfe7a86",
+              "analysisRevision": 1,
+              "analysisConfigHash": "6ec92350a90248988d6f8e3ded974b45c1c38a575ae44837c583e9b4163cbec2",
+              "elapsedMs": 4860.4524169999995,
+              "cacheHit": false,
+              "completeness": "partial",
+              "warnings": [
+                "Only import and analysis timings available; unmeasured metrics are Unknown"
+              ],
+              "timings": {
+                "import": 40.763542,
+                "analysis": 4819.688875
+              },
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "cacheInterpretation": "Provider response; no cache assumption"
+          }
+        ],
+        "requestedOffsets": [
+          "0x3568",
+          "0x74a70"
+        ],
+        "selectionErrors": [],
+        "selectedFunctions": [
+          {
+            "name": "entry0",
+            "address": "0x100003568",
+            "fileOffset": "0x3568"
+          },
+          {
+            "name": "sym._ts_lex_0x100074a70",
+            "address": "0x100074a70",
+            "fileOffset": "0x74a70"
+          }
+        ],
+        "queryStatistics": {
+          "samples": 2,
+          "medianMs": 420.87768749999987,
+          "p95Ms": null,
+          "interpretation": "Distinct function batch wall times only; nested provider/phase timings are not summed"
+        },
+        "repeatedFunctionQuery": {
+          "address": "0x100003568",
+          "status": "success",
+          "elapsedMs": 413.25224999999955,
+          "value": {
+            "disassembly": {
+              "status": "success",
+              "elapsedMs": 18.599749999999403,
+              "value": {
+                "rows": 842
+              },
+              "error": null
+            },
+            "cfg": {
+              "status": "success",
+              "elapsedMs": 413.23804199999995,
+              "value": {
+                "blocks": 166,
+                "edges": 253
+              },
+              "error": null
+            },
+            "decompile": {
+              "status": "success",
+              "elapsedMs": 395.1059580000001,
+              "value": {
+                "characters": 37066
+              },
+              "error": null
+            },
+            "ir": {
+              "status": "failed",
+              "elapsedMs": 0.03204100000039034,
+              "value": null,
+              "error": "UnsupportedCapability: rizin: unsupported capability: Rizin IL"
+            }
+          },
+          "error": null,
+          "provenanceBefore": {
+            "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+            "fileSize": "13751632",
+            "binaryFormat": "MACH064",
+            "architecture": "arm",
+            "architectureSlice": "arm:64:LE",
+            "binaryType": "mach-o",
+            "analysisMode": "full",
+            "engineId": "rizin",
+            "engineVersion": "rizin 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)",
+            "decompilerId": "rz-ghidra",
+            "decompilerVersionKnown": false,
+            "sessionId": "c49b3248-e6c7-4d58-83c2-4505bdfe7a86",
+            "analysisRevision": 1,
+            "analysisConfigHash": "6ec92350a90248988d6f8e3ded974b45c1c38a575ae44837c583e9b4163cbec2",
+            "elapsedMs": 4860.4524169999995,
+            "cacheHit": false,
+            "completeness": "partial",
+            "warnings": [
+              "Only import and analysis timings available; unmeasured metrics are Unknown"
+            ],
+            "timings": {
+              "import": 40.763542,
+              "analysis": 4819.688875
+            },
+            "queryType": "session",
+            "operationElapsedMs": null
+          },
+          "provenanceAfter": {
+            "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+            "fileSize": "13751632",
+            "binaryFormat": "MACH064",
+            "architecture": "arm",
+            "architectureSlice": "arm:64:LE",
+            "binaryType": "mach-o",
+            "analysisMode": "full",
+            "engineId": "rizin",
+            "engineVersion": "rizin 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)",
+            "decompilerId": "rz-ghidra",
+            "decompilerVersionKnown": false,
+            "sessionId": "c49b3248-e6c7-4d58-83c2-4505bdfe7a86",
+            "analysisRevision": 1,
+            "analysisConfigHash": "6ec92350a90248988d6f8e3ded974b45c1c38a575ae44837c583e9b4163cbec2",
+            "elapsedMs": 4860.4524169999995,
+            "cacheHit": false,
+            "completeness": "partial",
+            "warnings": [
+              "Only import and analysis timings available; unmeasured metrics are Unknown"
+            ],
+            "timings": {
+              "import": 40.763542,
+              "analysis": 4819.688875
+            },
+            "queryType": "session",
+            "operationElapsedMs": null
+          },
+          "cacheInterpretation": "Provider response; no cache assumption"
+        },
+        "provenance": {
+          "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+          "fileSize": "13751632",
+          "binaryFormat": "MACH064",
+          "architecture": "arm",
+          "architectureSlice": "arm:64:LE",
+          "binaryType": "mach-o",
+          "analysisMode": "full",
+          "engineId": "rizin",
+          "engineVersion": "rizin 0.9.1 @ darwin-arm-64, package: 0.9.1_2 (Homebrew)",
+          "decompilerId": "rz-ghidra",
+          "decompilerVersionKnown": false,
+          "sessionId": "c49b3248-e6c7-4d58-83c2-4505bdfe7a86",
+          "analysisRevision": 1,
+          "analysisConfigHash": "6ec92350a90248988d6f8e3ded974b45c1c38a575ae44837c583e9b4163cbec2",
+          "elapsedMs": 4860.4524169999995,
+          "cacheHit": false,
+          "completeness": "partial",
+          "warnings": [
+            "Only import and analysis timings available; unmeasured metrics are Unknown"
+          ],
+          "timings": {
+            "import": 40.763542,
+            "analysis": 4819.688875
+          },
+          "queryType": "session",
+          "operationElapsedMs": null
+        },
+        "provenanceError": null,
+        "cleanup": {
+          "status": "success",
+          "elapsedMs": 3.2073330000002898,
+          "value": null,
+          "error": null
+        },
+        "cancelled": false,
+        "status": "completed"
+      },
+      "memory": {
+        "method": "ps RSS sum of recognized engine/JVM/Python child roots and descendants; excludes Node worker; sampled, not OS high-water mark",
+        "intervalMs": 500,
+        "sampledPeakRssBytes": 252002304,
+        "samples": 12,
+        "observedPids": [
+          44850
+        ],
+        "phasePeaksBytes": {
+          "analysis": 143179776,
+          "distinct-function-1": 220921856,
+          "distinct-function-2": 252002304
+        },
+        "error": null
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "supervisorExpired": false,
+        "error": null
+      }
+    },
+    {
+      "engineId": "radare2",
+      "result": {
+        "engineId": "radare2",
+        "mode": "full",
+        "version": "radare2 6.2.6 +0 abi:174 @ darwin-arm_64",
+        "detected": {
+          "id": "radare2",
+          "name": "radare2",
+          "version": "radare2 6.2.6 +0 abi:174 @ darwin-arm_64",
+          "executablePath": "/opt/homebrew/bin/radare2",
+          "available": true,
+          "enabled": true,
+          "architectures": [],
+          "formats": [],
+          "capabilities": {
+            "disassembly": true,
+            "linearDisassembly": true,
+            "cfg": true,
+            "decompiler": true,
+            "ir": true
+          },
+          "decompiler": "r2ghidra",
+          "diagnostic": "Ghidra plugin loaded; decompilation is verified per function",
+          "projectUrl": "https://github.com/radareorg/radare2"
+        },
+        "configuration": {
+          "enabled": true,
+          "executablePath": "",
+          "timeoutMs": 120000,
+          "analysisTimeoutMs": 120000,
+          "startupTimeoutMs": 120000,
+          "queryTimeoutMs": 30000,
+          "decompileTimeoutMs": 30000,
+          "maxConcurrentTasks": 1
+        },
+        "detection": {
+          "status": "success",
+          "elapsedMs": 95.469917,
+          "value": {
+            "id": "radare2",
+            "name": "radare2",
+            "version": "radare2 6.2.6 +0 abi:174 @ darwin-arm_64",
+            "executablePath": "/opt/homebrew/bin/radare2",
+            "available": true,
+            "enabled": true,
+            "architectures": [],
+            "formats": [],
+            "capabilities": {
+              "disassembly": true,
+              "linearDisassembly": true,
+              "cfg": true,
+              "decompiler": true,
+              "ir": true
+            },
+            "decompiler": "r2ghidra",
+            "diagnostic": "Ghidra plugin loaded; decompilation is verified per function",
+            "projectUrl": "https://github.com/radareorg/radare2"
+          },
+          "error": null
+        },
+        "coldOpen": {
+          "status": "success",
+          "elapsedMs": 54.274416,
+          "value": {
+            "path": "/opt/homebrew/Cellar/gettext/1.0/bin/xgettext",
+            "name": "xgettext",
+            "format": "MACH064",
+            "arch": "arm",
+            "bits": 64,
+            "entry": "0x100000000",
+            "size": "13751632",
+            "engineVersion": "radare2 6.2.6 +0 abi:174 @ darwin-arm_64",
+            "engineId": "radare2",
+            "decompilerAvailable": true,
+            "base": "0x100000000",
+            "endian": "little"
+          },
+          "error": null
+        },
+        "analysis": {
+          "status": "success",
+          "elapsedMs": 6001.915416999999,
+          "value": null,
+          "error": null
+        },
+        "functionEnumeration": {
+          "status": "success",
+          "elapsedMs": 236.2015419999998,
+          "value": {
+            "count": 1195
+          },
+          "error": null
+        },
+        "functionCount": 1195,
+        "functionQueries": [
+          {
+            "address": "0x100003568",
+            "status": "success",
+            "elapsedMs": 1817.2854580000003,
+            "value": {
+              "disassembly": {
+                "status": "success",
+                "elapsedMs": 21.10570800000005,
+                "value": {
+                  "rows": 1267
+                },
+                "error": null
+              },
+              "cfg": {
+                "status": "success",
+                "elapsedMs": 1816.9968340000005,
+                "value": {
+                  "blocks": 252,
+                  "edges": 408
+                },
+                "error": null
+              },
+              "decompile": {
+                "status": "success",
+                "elapsedMs": 1788.587458,
+                "value": {
+                  "characters": 35444
+                },
+                "error": null
+              },
+              "ir": {
+                "status": "success",
+                "elapsedMs": 1801.630459,
+                "value": {
+                  "language": "esil",
+                  "instructions": 1267,
+                  "instructionPcode": null,
+                  "highPcode": null,
+                  "highError": null,
+                  "statements": null,
+                  "stage": null,
+                  "hasContinuation": false
+                },
+                "error": null
+              }
+            },
+            "error": null,
+            "provenanceBefore": {
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "fileSize": "13751632",
+              "binaryFormat": "MACH064",
+              "architecture": "arm",
+              "architectureSlice": "arm:64:little",
+              "binaryType": "mach-o",
+              "analysisMode": "full",
+              "engineId": "radare2",
+              "engineVersion": "radare2 6.2.6 +0 abi:174 @ darwin-arm_64",
+              "decompilerId": "r2ghidra",
+              "decompilerVersionKnown": false,
+              "sessionId": "e5c48cad-7950-4824-bc12-6395b5833c6c",
+              "analysisRevision": 1,
+              "analysisConfigHash": "6ec92350a90248988d6f8e3ded974b45c1c38a575ae44837c583e9b4163cbec2",
+              "elapsedMs": 6048.461375,
+              "cacheHit": false,
+              "completeness": "partial",
+              "warnings": [
+                "Only import and analysis timings available; unmeasured metrics are Unknown"
+              ],
+              "timings": {
+                "import": 46.64587499999999,
+                "analysis": 6001.8155
+              },
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "provenanceAfter": {
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "fileSize": "13751632",
+              "binaryFormat": "MACH064",
+              "architecture": "arm",
+              "architectureSlice": "arm:64:little",
+              "binaryType": "mach-o",
+              "analysisMode": "full",
+              "engineId": "radare2",
+              "engineVersion": "radare2 6.2.6 +0 abi:174 @ darwin-arm_64",
+              "decompilerId": "r2ghidra",
+              "decompilerVersionKnown": false,
+              "sessionId": "e5c48cad-7950-4824-bc12-6395b5833c6c",
+              "analysisRevision": 1,
+              "analysisConfigHash": "6ec92350a90248988d6f8e3ded974b45c1c38a575ae44837c583e9b4163cbec2",
+              "elapsedMs": 6048.461375,
+              "cacheHit": false,
+              "completeness": "partial",
+              "warnings": [
+                "Only import and analysis timings available; unmeasured metrics are Unknown"
+              ],
+              "timings": {
+                "import": 46.64587499999999,
+                "analysis": 6001.8155
+              },
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "cacheInterpretation": "Provider response; no cache assumption"
+          },
+          {
+            "address": "0x100074a70",
+            "status": "success",
+            "elapsedMs": 3137.3285410000008,
+            "value": {
+              "disassembly": {
+                "status": "success",
+                "elapsedMs": 41.44354200000089,
+                "value": {
+                  "rows": 4059
+                },
+                "error": null
+              },
+              "cfg": {
+                "status": "success",
+                "elapsedMs": 3137.3113749999993,
+                "value": {
+                  "blocks": 1230,
+                  "edges": 2238
+                },
+                "error": null
+              },
+              "decompile": {
+                "status": "success",
+                "elapsedMs": 3052.107166,
+                "value": {
+                  "characters": 101301
+                },
+                "error": null
+              },
+              "ir": {
+                "status": "success",
+                "elapsedMs": 3091.186167,
+                "value": {
+                  "language": "esil",
+                  "instructions": 4059,
+                  "instructionPcode": null,
+                  "highPcode": null,
+                  "highError": null,
+                  "statements": null,
+                  "stage": null,
+                  "hasContinuation": false
+                },
+                "error": null
+              }
+            },
+            "error": null,
+            "provenanceBefore": {
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "fileSize": "13751632",
+              "binaryFormat": "MACH064",
+              "architecture": "arm",
+              "architectureSlice": "arm:64:little",
+              "binaryType": "mach-o",
+              "analysisMode": "full",
+              "engineId": "radare2",
+              "engineVersion": "radare2 6.2.6 +0 abi:174 @ darwin-arm_64",
+              "decompilerId": "r2ghidra",
+              "decompilerVersionKnown": false,
+              "sessionId": "e5c48cad-7950-4824-bc12-6395b5833c6c",
+              "analysisRevision": 1,
+              "analysisConfigHash": "6ec92350a90248988d6f8e3ded974b45c1c38a575ae44837c583e9b4163cbec2",
+              "elapsedMs": 6048.461375,
+              "cacheHit": false,
+              "completeness": "partial",
+              "warnings": [
+                "Only import and analysis timings available; unmeasured metrics are Unknown"
+              ],
+              "timings": {
+                "import": 46.64587499999999,
+                "analysis": 6001.8155
+              },
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "provenanceAfter": {
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "fileSize": "13751632",
+              "binaryFormat": "MACH064",
+              "architecture": "arm",
+              "architectureSlice": "arm:64:little",
+              "binaryType": "mach-o",
+              "analysisMode": "full",
+              "engineId": "radare2",
+              "engineVersion": "radare2 6.2.6 +0 abi:174 @ darwin-arm_64",
+              "decompilerId": "r2ghidra",
+              "decompilerVersionKnown": false,
+              "sessionId": "e5c48cad-7950-4824-bc12-6395b5833c6c",
+              "analysisRevision": 1,
+              "analysisConfigHash": "6ec92350a90248988d6f8e3ded974b45c1c38a575ae44837c583e9b4163cbec2",
+              "elapsedMs": 6048.461375,
+              "cacheHit": false,
+              "completeness": "partial",
+              "warnings": [
+                "Only import and analysis timings available; unmeasured metrics are Unknown"
+              ],
+              "timings": {
+                "import": 46.64587499999999,
+                "analysis": 6001.8155
+              },
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "cacheInterpretation": "Provider response; no cache assumption"
+          }
+        ],
+        "requestedOffsets": [
+          "0x3568",
+          "0x74a70"
+        ],
+        "selectionErrors": [],
+        "selectedFunctions": [
+          {
+            "name": "main",
+            "address": "0x100003568",
+            "fileOffset": "0x3568"
+          },
+          {
+            "name": "sym._ts_lex_4",
+            "address": "0x100074a70",
+            "fileOffset": "0x74a70"
+          }
+        ],
+        "queryStatistics": {
+          "samples": 2,
+          "medianMs": 2477.3069995000005,
+          "p95Ms": null,
+          "interpretation": "Distinct function batch wall times only; nested provider/phase timings are not summed"
+        },
+        "repeatedFunctionQuery": {
+          "address": "0x100003568",
+          "status": "success",
+          "elapsedMs": 1858.137041,
+          "value": {
+            "disassembly": {
+              "status": "success",
+              "elapsedMs": 18.12566599999991,
+              "value": {
+                "rows": 1267
+              },
+              "error": null
+            },
+            "cfg": {
+              "status": "success",
+              "elapsedMs": 1858.1090000000004,
+              "value": {
+                "blocks": 252,
+                "edges": 408
+              },
+              "error": null
+            },
+            "decompile": {
+              "status": "success",
+              "elapsedMs": 1816.6784579999985,
+              "value": {
+                "characters": 35444
+              },
+              "error": null
+            },
+            "ir": {
+              "status": "success",
+              "elapsedMs": 1836.6373330000006,
+              "value": {
+                "language": "esil",
+                "instructions": 1267,
+                "instructionPcode": null,
+                "highPcode": null,
+                "highError": null,
+                "statements": null,
+                "stage": null,
+                "hasContinuation": false
+              },
+              "error": null
+            }
+          },
+          "error": null,
+          "provenanceBefore": {
+            "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+            "fileSize": "13751632",
+            "binaryFormat": "MACH064",
+            "architecture": "arm",
+            "architectureSlice": "arm:64:little",
+            "binaryType": "mach-o",
+            "analysisMode": "full",
+            "engineId": "radare2",
+            "engineVersion": "radare2 6.2.6 +0 abi:174 @ darwin-arm_64",
+            "decompilerId": "r2ghidra",
+            "decompilerVersionKnown": false,
+            "sessionId": "e5c48cad-7950-4824-bc12-6395b5833c6c",
+            "analysisRevision": 1,
+            "analysisConfigHash": "6ec92350a90248988d6f8e3ded974b45c1c38a575ae44837c583e9b4163cbec2",
+            "elapsedMs": 6048.461375,
+            "cacheHit": false,
+            "completeness": "partial",
+            "warnings": [
+              "Only import and analysis timings available; unmeasured metrics are Unknown"
+            ],
+            "timings": {
+              "import": 46.64587499999999,
+              "analysis": 6001.8155
+            },
+            "queryType": "session",
+            "operationElapsedMs": null
+          },
+          "provenanceAfter": {
+            "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+            "fileSize": "13751632",
+            "binaryFormat": "MACH064",
+            "architecture": "arm",
+            "architectureSlice": "arm:64:little",
+            "binaryType": "mach-o",
+            "analysisMode": "full",
+            "engineId": "radare2",
+            "engineVersion": "radare2 6.2.6 +0 abi:174 @ darwin-arm_64",
+            "decompilerId": "r2ghidra",
+            "decompilerVersionKnown": false,
+            "sessionId": "e5c48cad-7950-4824-bc12-6395b5833c6c",
+            "analysisRevision": 1,
+            "analysisConfigHash": "6ec92350a90248988d6f8e3ded974b45c1c38a575ae44837c583e9b4163cbec2",
+            "elapsedMs": 6048.461375,
+            "cacheHit": false,
+            "completeness": "partial",
+            "warnings": [
+              "Only import and analysis timings available; unmeasured metrics are Unknown"
+            ],
+            "timings": {
+              "import": 46.64587499999999,
+              "analysis": 6001.8155
+            },
+            "queryType": "session",
+            "operationElapsedMs": null
+          },
+          "cacheInterpretation": "Provider response; no cache assumption"
+        },
+        "provenance": {
+          "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+          "fileSize": "13751632",
+          "binaryFormat": "MACH064",
+          "architecture": "arm",
+          "architectureSlice": "arm:64:little",
+          "binaryType": "mach-o",
+          "analysisMode": "full",
+          "engineId": "radare2",
+          "engineVersion": "radare2 6.2.6 +0 abi:174 @ darwin-arm_64",
+          "decompilerId": "r2ghidra",
+          "decompilerVersionKnown": false,
+          "sessionId": "e5c48cad-7950-4824-bc12-6395b5833c6c",
+          "analysisRevision": 1,
+          "analysisConfigHash": "6ec92350a90248988d6f8e3ded974b45c1c38a575ae44837c583e9b4163cbec2",
+          "elapsedMs": 6048.461375,
+          "cacheHit": false,
+          "completeness": "partial",
+          "warnings": [
+            "Only import and analysis timings available; unmeasured metrics are Unknown"
+          ],
+          "timings": {
+            "import": 46.64587499999999,
+            "analysis": 6001.8155
+          },
+          "queryType": "session",
+          "operationElapsedMs": null
+        },
+        "provenanceError": null,
+        "cleanup": {
+          "status": "success",
+          "elapsedMs": 3.4975410000006377,
+          "value": null,
+          "error": null
+        },
+        "cancelled": false,
+        "status": "completed"
+      },
+      "memory": {
+        "method": "ps RSS sum of recognized engine/JVM/Python child roots and descendants; excludes Node worker; sampled, not OS high-water mark",
+        "intervalMs": 500,
+        "sampledPeakRssBytes": 207421440,
+        "samples": 26,
+        "observedPids": [
+          45039
+        ],
+        "phasePeaksBytes": {
+          "analysis": 106807296,
+          "distinct-function-1": 180158464,
+          "distinct-function-2": 207421440,
+          "same-function-repeat": 200851456
+        },
+        "error": null
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "supervisorExpired": false,
+        "error": null
+      }
+    },
+    {
+      "engineId": "ghidra",
+      "result": {
+        "engineId": "ghidra",
+        "mode": "full",
+        "version": "12.2",
+        "detected": {
+          "id": "ghidra",
+          "name": "Ghidra",
+          "version": "12.2",
+          "available": true,
+          "enabled": true,
+          "executablePath": "/opt/homebrew/opt/ghidra/libexec/support/analyzeHeadless",
+          "architectures": [
+            "6502",
+            "65C02",
+            "68000",
+            "8048",
+            "8051",
+            "80251",
+            "80390",
+            "8085",
+            "AARCH64",
+            "ARM",
+            "AVR8",
+            "AVR32",
+            "BPF",
+            "CP1600",
+            "CR16C",
+            "DATA",
+            "Dalvik",
+            "HC08",
+            "HCS08",
+            "HC05",
+            "HC-12",
+            "HCS-12",
+            "HCS-12X",
+            "Hexagon",
+            "JVM",
+            "Loongarch",
+            "M16C/60",
+            "M16C/80",
+            "M8C",
+            "6809",
+            "H6309",
+            "6805",
+            "MCS96",
+            "MIPS",
+            "NDS32",
+            "PA-RISC",
+            "PIC-16",
+            "PIC-17",
+            "PIC-24",
+            "dsPIC30F",
+            "dsPIC33F",
+            "dsPIC33E",
+            "dsPIC33C",
+            "PIC-12",
+            "PIC-18",
+            "PowerPC",
+            "RISCV",
+            "Sparc",
+            "SuperH",
+            "SuperH4",
+            "TI_MSP430",
+            "TI_MSP430X",
+            "V850",
+            "Xtensa",
+            "Z80",
+            "Z180",
+            "eBPF",
+            "tricore",
+            "x86"
+          ],
+          "formats": [],
+          "languageIds": [
+            "6502:LE:16:default (default)",
+            "65C02:LE:16:default (default)",
+            "68000:BE:32:default (default)",
+            "68000:BE:32:MC68030 (default)",
+            "68000:BE:32:MC68020 (default)",
+            "68000:BE:32:Coldfire (default, register)",
+            "68000:BE:32:CPU32 (default)",
+            "8048:LE:16:default (default)",
+            "8051:BE:16:default (default, Archimedes)",
+            "80251:BE:24:default (default)",
+            "80390:BE:24:default (default)",
+            "8051:BE:24:mx51 (default)",
+            "8051:BE:24:cip-51 (default)",
+            "8085:LE:16:default (default)",
+            "AARCH64:LE:64:v8A (default, windows, golang)",
+            "AARCH64:BE:64:v8A (default, golang)",
+            "AARCH64:LE:32:ilp32 (default, golang)",
+            "AARCH64:BE:32:ilp32 (default, golang)",
+            "AARCH64:LE:64:AppleSilicon (default, golang)",
+            "ARM:LE:32:v8 (default, windows, apcs)",
+            "ARM:LE:32:v8T (default, windows, apcs)",
+            "ARM:LEBE:32:v8LEInstruction (default, windows, apcs)",
+            "ARM:BE:32:v8 (default, apcs)",
+            "ARM:BE:32:v8T (default, apcs)",
+            "ARM:LE:32:v7 (default, windows, apcs)",
+            "ARM:LEBE:32:v7LEInstruction (default, windows, apcs)",
+            "ARM:BE:32:v7 (default, apcs)",
+            "ARM:LE:32:Cortex (default, apcs)",
+            "ARM:BE:32:Cortex (default, apcs)",
+            "ARM:LE:32:v8-m (default, apcs)",
+            "ARM:BE:32:v8-m (default, apcs)",
+            "ARM:LE:32:v6 (default, apcs)",
+            "ARM:BE:32:v6 (default, apcs)",
+            "ARM:LE:32:v5t (default, apcs)",
+            "ARM:BE:32:v5t (default, apcs)",
+            "ARM:LE:32:v5 (default, apcs)",
+            "ARM:BE:32:v5 (default, apcs)",
+            "ARM:LE:32:v4t (default, apcs)",
+            "ARM:BE:32:v4t (default, apcs)",
+            "ARM:LE:32:v4 (default, apcs)",
+            "ARM:BE:32:v4 (default, apcs)",
+            "avr8:LE:16:default (gcc, iarV1, imgCraftV8)",
+            "avr8:LE:16:atmega256 (gcc)",
+            "avr8:LE:24:xmega (gcc)",
+            "avr32:BE:32:default (default)",
+            "BPF:LE:32:default (default)",
+            "CP1600:BE:16:default (default)",
+            "CR16C:LE:16:default (default)",
+            "DATA:LE:64:default (pointer64, pointer32, pointer16)",
+            "DATA:BE:64:default (pointer64, pointer32, pointer16)",
+            "Dalvik:LE:32:DEX_Base (default)",
+            "Dalvik:LE:32:DEX_KitKat (default)",
+            "Dalvik:LE:32:ODEX_KitKat (default)",
+            "Dalvik:LE:32:DEX_Lollipop (default)",
+            "Dalvik:LE:32:Marshmallow (default)",
+            "Dalvik:LE:32:DEX_Nougat (default)",
+            "Dalvik:LE:32:DEX_Oreo (default)",
+            "Dalvik:LE:32:DEX_Pie (default)",
+            "Dalvik:LE:32:DEX_Android10 (default)",
+            "Dalvik:LE:32:DEX_Android11 (default)",
+            "Dalvik:LE:32:DEX_Android12 (default)",
+            "Dalvik:LE:32:DEX_Android13 (default)",
+            "HC08:BE:16:default (default)",
+            "HC08:BE:16:MC68HC908QY4 (default)",
+            "HCS08:BE:16:default (default)",
+            "HCS08:BE:16:MC9S08GB60 (default)",
+            "HC05:BE:16:default (default)",
+            "HC05:BE:16:M68HC05TB (default)",
+            "HC-12:BE:16:default (default)",
+            "HCS-12:BE:24:default (default)",
+            "HCS-12X:BE:24:default (default)",
+            "Hexagon:LE:32:default (default)",
+            "JVM:BE:32:default (default)",
+            "Loongarch:LE:32:ilp32f (default)",
+            "Loongarch:LE:32:ilp32d (default)",
+            "Loongarch:LE:64:lp64f (default)",
+            "Loongarch:LE:64:lp64d (default)",
+            "M16C/60:LE:16:default (default)",
+            "M16C/80:LE:16:default (default)",
+            "M8C:BE:16:default (default)",
+            "6809:BE:16:default (default)",
+            "H6309:BE:16:default (default)",
+            "6805:BE:16:default (default)",
+            "MCS96:LE:16:default (default)",
+            "MIPS:BE:32:default (default, windows, eabi)",
+            "MIPS:BE:32:16e (default, windows, eabi)",
+            "MIPS:LE:32:default (default, windows, eabi)",
+            "MIPS:LE:32:16e (default, windows, eabi)",
+            "MIPS:BE:32:R6 (default)",
+            "MIPS:LE:32:R6 (default)",
+            "MIPS:BE:64:default (default)",
+            "MIPS:BE:64:16e (default)",
+            "MIPS:LE:64:default (default, windows)",
+            "MIPS:LE:64:16e (default, windows)",
+            "MIPS:BE:64:micro (default)",
+            "MIPS:LE:64:micro (default, windows)",
+            "MIPS:BE:64:R6 (default)",
+            "MIPS:LE:64:R6 (default, windows)",
+            "MIPS:BE:64:64-32addr (default, o64, n32, o32)",
+            "MIPS:LE:64:64-32addr (default, o64, n32, o32, windows)",
+            "MIPS:LE:64:micro64-32addr (default, o64, n32, o32, windows)",
+            "MIPS:BE:64:micro64-32addr (default, o64, n32, o32)",
+            "MIPS:BE:64:64-32R6addr (default, o64, n32, o32)",
+            "MIPS:LE:64:64-32R6addr (default, o64, n32, o32, windows)",
+            "MIPS:BE:32:micro (default)",
+            "MIPS:LE:32:micro (default, windows)",
+            "NDS32:BE:32:default (default)",
+            "NDS32:LE:32:default (default)",
+            "pa-risc:BE:32:default (default)",
+            "PIC-16:LE:16:PIC-16 (default)",
+            "PIC-16:LE:16:PIC-16F (default)",
+            "PIC-17:LE:16:PIC-17C7xx (default)",
+            "PIC-24E:LE:24:default (default)",
+            "PIC-24F:LE:24:default (default)",
+            "PIC-24H:LE:24:default (default)",
+            "dsPIC30F:LE:24:default (default)",
+            "dsPIC33F:LE:24:default (default)",
+            "dsPIC33E:LE:24:default (default)",
+            "dsPIC33C:LE:24:default (default)",
+            "PIC-12:LE:16:PIC-12C5xx (default)",
+            "PIC-18:LE:24:PIC-18 (default)",
+            "PIC-16:LE:16:PIC-16C5x (default)",
+            "PowerPC:BE:32:default (default, macosx)",
+            "PowerPC:LE:32:default (default, windows)",
+            "PowerPC:BE:64:default (default, macosx)",
+            "PowerPC:BE:64:64-32addr (default)",
+            "PowerPC:LE:64:64-32addr (default, windows)",
+            "PowerPC:LE:64:default (default)",
+            "PowerPC:BE:32:4xx (default)",
+            "PowerPC:LE:32:4xx (default, windows)",
+            "PowerPC:BE:32:MPC8270 (default)",
+            "PowerPC:BE:32:QUICC (default)",
+            "PowerPC:LE:32:QUICC (default, windows)",
+            "PowerPC:BE:32:e500 (default)",
+            "PowerPC:LE:32:e500 (default)",
+            "PowerPC:BE:32:e500mc (default)",
+            "PowerPC:LE:32:e500mc (default)",
+            "PowerPC:BE:64:A2-32addr (default)",
+            "PowerPC:LE:64:A2-32addr (default, windows)",
+            "PowerPC:BE:64:A2ALT-32addr (default)",
+            "PowerPC:LE:64:A2ALT-32addr (default, windows)",
+            "PowerPC:BE:64:A2ALT (default)",
+            "PowerPC:LE:64:A2ALT (default)",
+            "PowerPC:BE:64:VLE-32addr (default)",
+            "PowerPC:BE:64:VLEALT-32addr (default)",
+            "RISCV:LE:64:default (gcc)",
+            "RISCV:LE:32:default (gcc)",
+            "RISCV:LE:32:AndeStar_v5 (gcc)",
+            "sparc:BE:32:default (default)",
+            "sparc:BE:64:default (default)",
+            "SuperH:BE:32:SH-2A (default)",
+            "SuperH:BE:32:SH-2 (default)",
+            "SuperH:BE:32:SH-1 (default)",
+            "SuperH4:BE:32:default (default)",
+            "SuperH4:LE:32:default (default, windows)",
+            "TI_MSP430:LE:16:default (default)",
+            "TI_MSP430X:LE:32:default (default)",
+            "V850:LE:32:default (default)",
+            "V850:LE:32:v850e3v5 (default)",
+            "Xtensa:LE:32:default (default)",
+            "Xtensa:BE:32:default (default)",
+            "z80:LE:16:default (default)",
+            "z8401x:LE:16:default (default)",
+            "z180:LE:16:default (default)",
+            "z182:LE:16:default (default)",
+            "eBPF:BE:64:default (default)",
+            "eBPF:LE:64:default (default)",
+            "tricore:LE:32:default (default)",
+            "tricore:LE:32:tc29x (default)",
+            "tricore:LE:32:tc172x (default)",
+            "tricore:LE:32:tc176x (default)",
+            "x86:LE:32:default (windows, clangwindows, gcc, borlandcpp, borlanddelphi, golang)",
+            "x86:LE:32:System Management Mode (default)",
+            "x86:LE:16:Real Mode (default)",
+            "x86:LE:16:Protected Mode (default)",
+            "x86:LE:64:default (windows, clangwindows, gcc, golang)",
+            "x86:LE:64:compat32 (windows, gcc)"
+          ],
+          "javaPath": "/opt/homebrew/Cellar/openjdk@25/25.0.5.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+          "javaVersion": "25.0.5.1",
+          "capabilities": {
+            "disassembly": true,
+            "linearDisassembly": true,
+            "cfg": true,
+            "decompiler": true,
+            "ir": true
+          },
+          "decompiler": "Ghidra",
+          "diagnostic": "Java Script and native decompiler self-test passed; actual target code verified per function. Memory Map rows identify Ghidra Memory Blocks/FileBytes sources. Only Full analysis mode is supported.",
+          "projectUrl": "https://github.com/NationalSecurityAgency/ghidra",
+          "status": "Available"
+        },
+        "configuration": {
+          "enabled": true,
+          "executablePath": "",
+          "timeoutMs": 120000,
+          "startupTimeoutMs": 120000,
+          "analysisTimeoutMs": 120000,
+          "queryTimeoutMs": 30000,
+          "decompileTimeoutMs": 30000,
+          "maxConcurrentTasks": 1,
+          "installDirectory": "",
+          "javaHome": "",
+          "pythonPath": ""
+        },
+        "detection": {
+          "status": "success",
+          "elapsedMs": 3335.28125,
+          "value": {
+            "id": "ghidra",
+            "name": "Ghidra",
+            "version": "12.2",
+            "available": true,
+            "enabled": true,
+            "executablePath": "/opt/homebrew/opt/ghidra/libexec/support/analyzeHeadless",
+            "architectures": [
+              "6502",
+              "65C02",
+              "68000",
+              "8048",
+              "8051",
+              "80251",
+              "80390",
+              "8085",
+              "AARCH64",
+              "ARM",
+              "AVR8",
+              "AVR32",
+              "BPF",
+              "CP1600",
+              "CR16C",
+              "DATA",
+              "Dalvik",
+              "HC08",
+              "HCS08",
+              "HC05",
+              "HC-12",
+              "HCS-12",
+              "HCS-12X",
+              "Hexagon",
+              "JVM",
+              "Loongarch",
+              "M16C/60",
+              "M16C/80",
+              "M8C",
+              "6809",
+              "H6309",
+              "6805",
+              "MCS96",
+              "MIPS",
+              "NDS32",
+              "PA-RISC",
+              "PIC-16",
+              "PIC-17",
+              "PIC-24",
+              "dsPIC30F",
+              "dsPIC33F",
+              "dsPIC33E",
+              "dsPIC33C",
+              "PIC-12",
+              "PIC-18",
+              "PowerPC",
+              "RISCV",
+              "Sparc",
+              "SuperH",
+              "SuperH4",
+              "TI_MSP430",
+              "TI_MSP430X",
+              "V850",
+              "Xtensa",
+              "Z80",
+              "Z180",
+              "eBPF",
+              "tricore",
+              "x86"
+            ],
+            "formats": [],
+            "languageIds": [
+              "6502:LE:16:default (default)",
+              "65C02:LE:16:default (default)",
+              "68000:BE:32:default (default)",
+              "68000:BE:32:MC68030 (default)",
+              "68000:BE:32:MC68020 (default)",
+              "68000:BE:32:Coldfire (default, register)",
+              "68000:BE:32:CPU32 (default)",
+              "8048:LE:16:default (default)",
+              "8051:BE:16:default (default, Archimedes)",
+              "80251:BE:24:default (default)",
+              "80390:BE:24:default (default)",
+              "8051:BE:24:mx51 (default)",
+              "8051:BE:24:cip-51 (default)",
+              "8085:LE:16:default (default)",
+              "AARCH64:LE:64:v8A (default, windows, golang)",
+              "AARCH64:BE:64:v8A (default, golang)",
+              "AARCH64:LE:32:ilp32 (default, golang)",
+              "AARCH64:BE:32:ilp32 (default, golang)",
+              "AARCH64:LE:64:AppleSilicon (default, golang)",
+              "ARM:LE:32:v8 (default, windows, apcs)",
+              "ARM:LE:32:v8T (default, windows, apcs)",
+              "ARM:LEBE:32:v8LEInstruction (default, windows, apcs)",
+              "ARM:BE:32:v8 (default, apcs)",
+              "ARM:BE:32:v8T (default, apcs)",
+              "ARM:LE:32:v7 (default, windows, apcs)",
+              "ARM:LEBE:32:v7LEInstruction (default, windows, apcs)",
+              "ARM:BE:32:v7 (default, apcs)",
+              "ARM:LE:32:Cortex (default, apcs)",
+              "ARM:BE:32:Cortex (default, apcs)",
+              "ARM:LE:32:v8-m (default, apcs)",
+              "ARM:BE:32:v8-m (default, apcs)",
+              "ARM:LE:32:v6 (default, apcs)",
+              "ARM:BE:32:v6 (default, apcs)",
+              "ARM:LE:32:v5t (default, apcs)",
+              "ARM:BE:32:v5t (default, apcs)",
+              "ARM:LE:32:v5 (default, apcs)",
+              "ARM:BE:32:v5 (default, apcs)",
+              "ARM:LE:32:v4t (default, apcs)",
+              "ARM:BE:32:v4t (default, apcs)",
+              "ARM:LE:32:v4 (default, apcs)",
+              "ARM:BE:32:v4 (default, apcs)",
+              "avr8:LE:16:default (gcc, iarV1, imgCraftV8)",
+              "avr8:LE:16:atmega256 (gcc)",
+              "avr8:LE:24:xmega (gcc)",
+              "avr32:BE:32:default (default)",
+              "BPF:LE:32:default (default)",
+              "CP1600:BE:16:default (default)",
+              "CR16C:LE:16:default (default)",
+              "DATA:LE:64:default (pointer64, pointer32, pointer16)",
+              "DATA:BE:64:default (pointer64, pointer32, pointer16)",
+              "Dalvik:LE:32:DEX_Base (default)",
+              "Dalvik:LE:32:DEX_KitKat (default)",
+              "Dalvik:LE:32:ODEX_KitKat (default)",
+              "Dalvik:LE:32:DEX_Lollipop (default)",
+              "Dalvik:LE:32:Marshmallow (default)",
+              "Dalvik:LE:32:DEX_Nougat (default)",
+              "Dalvik:LE:32:DEX_Oreo (default)",
+              "Dalvik:LE:32:DEX_Pie (default)",
+              "Dalvik:LE:32:DEX_Android10 (default)",
+              "Dalvik:LE:32:DEX_Android11 (default)",
+              "Dalvik:LE:32:DEX_Android12 (default)",
+              "Dalvik:LE:32:DEX_Android13 (default)",
+              "HC08:BE:16:default (default)",
+              "HC08:BE:16:MC68HC908QY4 (default)",
+              "HCS08:BE:16:default (default)",
+              "HCS08:BE:16:MC9S08GB60 (default)",
+              "HC05:BE:16:default (default)",
+              "HC05:BE:16:M68HC05TB (default)",
+              "HC-12:BE:16:default (default)",
+              "HCS-12:BE:24:default (default)",
+              "HCS-12X:BE:24:default (default)",
+              "Hexagon:LE:32:default (default)",
+              "JVM:BE:32:default (default)",
+              "Loongarch:LE:32:ilp32f (default)",
+              "Loongarch:LE:32:ilp32d (default)",
+              "Loongarch:LE:64:lp64f (default)",
+              "Loongarch:LE:64:lp64d (default)",
+              "M16C/60:LE:16:default (default)",
+              "M16C/80:LE:16:default (default)",
+              "M8C:BE:16:default (default)",
+              "6809:BE:16:default (default)",
+              "H6309:BE:16:default (default)",
+              "6805:BE:16:default (default)",
+              "MCS96:LE:16:default (default)",
+              "MIPS:BE:32:default (default, windows, eabi)",
+              "MIPS:BE:32:16e (default, windows, eabi)",
+              "MIPS:LE:32:default (default, windows, eabi)",
+              "MIPS:LE:32:16e (default, windows, eabi)",
+              "MIPS:BE:32:R6 (default)",
+              "MIPS:LE:32:R6 (default)",
+              "MIPS:BE:64:default (default)",
+              "MIPS:BE:64:16e (default)",
+              "MIPS:LE:64:default (default, windows)",
+              "MIPS:LE:64:16e (default, windows)",
+              "MIPS:BE:64:micro (default)",
+              "MIPS:LE:64:micro (default, windows)",
+              "MIPS:BE:64:R6 (default)",
+              "MIPS:LE:64:R6 (default, windows)",
+              "MIPS:BE:64:64-32addr (default, o64, n32, o32)",
+              "MIPS:LE:64:64-32addr (default, o64, n32, o32, windows)",
+              "MIPS:LE:64:micro64-32addr (default, o64, n32, o32, windows)",
+              "MIPS:BE:64:micro64-32addr (default, o64, n32, o32)",
+              "MIPS:BE:64:64-32R6addr (default, o64, n32, o32)",
+              "MIPS:LE:64:64-32R6addr (default, o64, n32, o32, windows)",
+              "MIPS:BE:32:micro (default)",
+              "MIPS:LE:32:micro (default, windows)",
+              "NDS32:BE:32:default (default)",
+              "NDS32:LE:32:default (default)",
+              "pa-risc:BE:32:default (default)",
+              "PIC-16:LE:16:PIC-16 (default)",
+              "PIC-16:LE:16:PIC-16F (default)",
+              "PIC-17:LE:16:PIC-17C7xx (default)",
+              "PIC-24E:LE:24:default (default)",
+              "PIC-24F:LE:24:default (default)",
+              "PIC-24H:LE:24:default (default)",
+              "dsPIC30F:LE:24:default (default)",
+              "dsPIC33F:LE:24:default (default)",
+              "dsPIC33E:LE:24:default (default)",
+              "dsPIC33C:LE:24:default (default)",
+              "PIC-12:LE:16:PIC-12C5xx (default)",
+              "PIC-18:LE:24:PIC-18 (default)",
+              "PIC-16:LE:16:PIC-16C5x (default)",
+              "PowerPC:BE:32:default (default, macosx)",
+              "PowerPC:LE:32:default (default, windows)",
+              "PowerPC:BE:64:default (default, macosx)",
+              "PowerPC:BE:64:64-32addr (default)",
+              "PowerPC:LE:64:64-32addr (default, windows)",
+              "PowerPC:LE:64:default (default)",
+              "PowerPC:BE:32:4xx (default)",
+              "PowerPC:LE:32:4xx (default, windows)",
+              "PowerPC:BE:32:MPC8270 (default)",
+              "PowerPC:BE:32:QUICC (default)",
+              "PowerPC:LE:32:QUICC (default, windows)",
+              "PowerPC:BE:32:e500 (default)",
+              "PowerPC:LE:32:e500 (default)",
+              "PowerPC:BE:32:e500mc (default)",
+              "PowerPC:LE:32:e500mc (default)",
+              "PowerPC:BE:64:A2-32addr (default)",
+              "PowerPC:LE:64:A2-32addr (default, windows)",
+              "PowerPC:BE:64:A2ALT-32addr (default)",
+              "PowerPC:LE:64:A2ALT-32addr (default, windows)",
+              "PowerPC:BE:64:A2ALT (default)",
+              "PowerPC:LE:64:A2ALT (default)",
+              "PowerPC:BE:64:VLE-32addr (default)",
+              "PowerPC:BE:64:VLEALT-32addr (default)",
+              "RISCV:LE:64:default (gcc)",
+              "RISCV:LE:32:default (gcc)",
+              "RISCV:LE:32:AndeStar_v5 (gcc)",
+              "sparc:BE:32:default (default)",
+              "sparc:BE:64:default (default)",
+              "SuperH:BE:32:SH-2A (default)",
+              "SuperH:BE:32:SH-2 (default)",
+              "SuperH:BE:32:SH-1 (default)",
+              "SuperH4:BE:32:default (default)",
+              "SuperH4:LE:32:default (default, windows)",
+              "TI_MSP430:LE:16:default (default)",
+              "TI_MSP430X:LE:32:default (default)",
+              "V850:LE:32:default (default)",
+              "V850:LE:32:v850e3v5 (default)",
+              "Xtensa:LE:32:default (default)",
+              "Xtensa:BE:32:default (default)",
+              "z80:LE:16:default (default)",
+              "z8401x:LE:16:default (default)",
+              "z180:LE:16:default (default)",
+              "z182:LE:16:default (default)",
+              "eBPF:BE:64:default (default)",
+              "eBPF:LE:64:default (default)",
+              "tricore:LE:32:default (default)",
+              "tricore:LE:32:tc29x (default)",
+              "tricore:LE:32:tc172x (default)",
+              "tricore:LE:32:tc176x (default)",
+              "x86:LE:32:default (windows, clangwindows, gcc, borlandcpp, borlanddelphi, golang)",
+              "x86:LE:32:System Management Mode (default)",
+              "x86:LE:16:Real Mode (default)",
+              "x86:LE:16:Protected Mode (default)",
+              "x86:LE:64:default (windows, clangwindows, gcc, golang)",
+              "x86:LE:64:compat32 (windows, gcc)"
+            ],
+            "javaPath": "/opt/homebrew/Cellar/openjdk@25/25.0.5.1/libexec/openjdk.jdk/Contents/Home/bin/java",
+            "javaVersion": "25.0.5.1",
+            "capabilities": {
+              "disassembly": true,
+              "linearDisassembly": true,
+              "cfg": true,
+              "decompiler": true,
+              "ir": true
+            },
+            "decompiler": "Ghidra",
+            "diagnostic": "Java Script and native decompiler self-test passed; actual target code verified per function. Memory Map rows identify Ghidra Memory Blocks/FileBytes sources. Only Full analysis mode is supported.",
+            "projectUrl": "https://github.com/NationalSecurityAgency/ghidra",
+            "status": "Available"
+          },
+          "error": null
+        },
+        "coldOpen": {
+          "status": "success",
+          "elapsedMs": 4054.688875,
+          "value": {
+            "path": "/opt/homebrew/Cellar/gettext/1.0/bin/xgettext",
+            "name": "xgettext",
+            "format": "Mac OS X Mach-O",
+            "arch": "AARCH64",
+            "bits": 64,
+            "entry": "0x100003568",
+            "size": "13751632",
+            "engineVersion": "12.2",
+            "decompilerAvailable": true,
+            "base": "0x100000000",
+            "engineId": "ghidra",
+            "addressSpace": "ram",
+            "languageId": "AARCH64:LE:64:AppleSilicon",
+            "compilerSpec": "default",
+            "endian": "little"
+          },
+          "error": null
+        },
+        "analysis": {
+          "status": "success",
+          "elapsedMs": 40399.432625,
+          "value": null,
+          "error": null
+        },
+        "functionEnumeration": {
+          "status": "success",
+          "elapsedMs": 0.07537500000034925,
+          "value": {
+            "count": 1196
+          },
+          "error": null
+        },
+        "functionCount": 1196,
+        "functionQueries": [
+          {
+            "address": "0x100003568",
+            "status": "success",
+            "elapsedMs": 4986.0740000000005,
+            "value": {
+              "disassembly": {
+                "status": "success",
+                "elapsedMs": 4985.979124999998,
+                "value": {
+                  "rows": 1267
+                },
+                "error": null
+              },
+              "cfg": {
+                "status": "success",
+                "elapsedMs": 4985.932583000002,
+                "value": {
+                  "blocks": 254,
+                  "edges": 413
+                },
+                "error": null
+              },
+              "decompile": {
+                "status": "success",
+                "elapsedMs": 4985.926958999997,
+                "value": {
+                  "characters": 30008
+                },
+                "error": null
+              },
+              "ir": {
+                "status": "success",
+                "elapsedMs": 4985.925041999995,
+                "value": {
+                  "language": "pcode",
+                  "instructions": 3459,
+                  "instructionPcode": 3459,
+                  "highPcode": 19757,
+                  "highError": null,
+                  "statements": null,
+                  "stage": null,
+                  "hasContinuation": false
+                },
+                "error": null
+              }
+            },
+            "error": null,
+            "provenanceBefore": {
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "engineId": "ghidra",
+              "engineVersion": "12.2",
+              "decompilerId": "ghidra",
+              "decompilerVersion": "12.2",
+              "sessionId": "b9b5062b-81ab-492b-ade7-06f1d4349976",
+              "analysisRevision": 1,
+              "analysisConfigHash": "be746850f2f47c63cdff3abf53828384dfe1099e15b32c75ceec8aa17b7ffd61",
+              "elapsedMs": 44359.24316599999,
+              "cacheHit": false,
+              "completeness": "partial",
+              "warnings": [
+                "Only Full analysis supported",
+                "Memory Blocks and FileBytes mappings are not original sections/segments",
+                "ERROR VarnodeContext: out of address spaces at @10007e000 for: x8-10007e000 (VarnodeContext)",
+                "ERROR VarnodeContext: out of address spaces at @10007e000 for: x8-10007e000 (VarnodeContext)"
+              ],
+              "timings": {
+                "jvmStartup": 2353,
+                "import": 3992.3574579999995,
+                "analysis": 40366.885707999994
+              },
+              "fileSize": "13751632",
+              "binaryFormat": "Mac OS X Mach-O",
+              "architecture": "AARCH64",
+              "architectureSlice": "arm:64:little",
+              "addressSpace": "ram",
+              "binaryType": "mach-o",
+              "analysisMode": "full",
+              "decompilerVersionKnown": true,
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "provenanceAfter": {
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "engineId": "ghidra",
+              "engineVersion": "12.2",
+              "decompilerId": "ghidra",
+              "decompilerVersion": "12.2",
+              "sessionId": "b9b5062b-81ab-492b-ade7-06f1d4349976",
+              "analysisRevision": 1,
+              "analysisConfigHash": "be746850f2f47c63cdff3abf53828384dfe1099e15b32c75ceec8aa17b7ffd61",
+              "elapsedMs": 49261.03062399999,
+              "cacheHit": true,
+              "completeness": "partial",
+              "warnings": [
+                "Only Full analysis supported",
+                "Memory Blocks and FileBytes mappings are not original sections/segments",
+                "ERROR VarnodeContext: out of address spaces at @10007e000 for: x8-10007e000 (VarnodeContext)",
+                "ERROR VarnodeContext: out of address spaces at @10007e000 for: x8-10007e000 (VarnodeContext)"
+              ],
+              "timings": {
+                "jvmStartup": 3738,
+                "import": 3992.3574579999995,
+                "analysis": 40366.885707999994,
+                "cacheHits": 3,
+                "function": 4901.787457999999,
+                "nativeDecompileMs": 903.099375,
+                "queryExportMs": 520.986834,
+                "cacheQueryMs": 14957.55274900001
+              },
+              "fileSize": "13751632",
+              "binaryFormat": "Mac OS X Mach-O",
+              "architecture": "AARCH64",
+              "architectureSlice": "arm:64:little",
+              "addressSpace": "ram",
+              "binaryType": "mach-o",
+              "analysisMode": "full",
+              "decompilerVersionKnown": true,
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "cacheInterpretation": "Inspect actual cacheHits counter delta; first distinct function is not previously queried by this harness"
+          },
+          {
+            "address": "0x100074a70",
+            "status": "success",
+            "elapsedMs": 4687.543874999996,
+            "value": {
+              "disassembly": {
+                "status": "success",
+                "elapsedMs": 4687.521208999999,
+                "value": {
+                  "rows": 4059
+                },
+                "error": null
+              },
+              "cfg": {
+                "status": "success",
+                "elapsedMs": 4687.521458999996,
+                "value": {
+                  "blocks": 1231,
+                  "edges": 2239
+                },
+                "error": null
+              },
+              "decompile": {
+                "status": "success",
+                "elapsedMs": 4687.520959000001,
+                "value": {
+                  "characters": 87370
+                },
+                "error": null
+              },
+              "ir": {
+                "status": "success",
+                "elapsedMs": 4687.520708000004,
+                "value": {
+                  "language": "pcode",
+                  "instructions": 14861,
+                  "instructionPcode": 14861,
+                  "highPcode": 5716,
+                  "highError": null,
+                  "statements": null,
+                  "stage": null,
+                  "hasContinuation": false
+                },
+                "error": null
+              }
+            },
+            "error": null,
+            "provenanceBefore": {
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "engineId": "ghidra",
+              "engineVersion": "12.2",
+              "decompilerId": "ghidra",
+              "decompilerVersion": "12.2",
+              "sessionId": "b9b5062b-81ab-492b-ade7-06f1d4349976",
+              "analysisRevision": 1,
+              "analysisConfigHash": "be746850f2f47c63cdff3abf53828384dfe1099e15b32c75ceec8aa17b7ffd61",
+              "elapsedMs": 49261.03062399999,
+              "cacheHit": true,
+              "completeness": "partial",
+              "warnings": [
+                "Only Full analysis supported",
+                "Memory Blocks and FileBytes mappings are not original sections/segments",
+                "ERROR VarnodeContext: out of address spaces at @10007e000 for: x8-10007e000 (VarnodeContext)",
+                "ERROR VarnodeContext: out of address spaces at @10007e000 for: x8-10007e000 (VarnodeContext)"
+              ],
+              "timings": {
+                "jvmStartup": 3738,
+                "import": 3992.3574579999995,
+                "analysis": 40366.885707999994,
+                "cacheHits": 3,
+                "function": 4901.787457999999,
+                "nativeDecompileMs": 903.099375,
+                "queryExportMs": 520.986834,
+                "cacheQueryMs": 14957.55274900001
+              },
+              "fileSize": "13751632",
+              "binaryFormat": "Mac OS X Mach-O",
+              "architecture": "AARCH64",
+              "architectureSlice": "arm:64:little",
+              "addressSpace": "ram",
+              "binaryType": "mach-o",
+              "analysisMode": "full",
+              "decompilerVersionKnown": true,
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "provenanceAfter": {
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "engineId": "ghidra",
+              "engineVersion": "12.2",
+              "decompilerId": "ghidra",
+              "decompilerVersion": "12.2",
+              "sessionId": "b9b5062b-81ab-492b-ade7-06f1d4349976",
+              "analysisRevision": 1,
+              "analysisConfigHash": "be746850f2f47c63cdff3abf53828384dfe1099e15b32c75ceec8aa17b7ffd61",
+              "elapsedMs": 53846.57270699999,
+              "cacheHit": true,
+              "completeness": "partial",
+              "warnings": [
+                "Only Full analysis supported",
+                "Memory Blocks and FileBytes mappings are not original sections/segments",
+                "ERROR VarnodeContext: out of address spaces at @10007e000 for: x8-10007e000 (VarnodeContext)",
+                "ERROR VarnodeContext: out of address spaces at @10007e000 for: x8-10007e000 (VarnodeContext)"
+              ],
+              "timings": {
+                "jvmStartup": 5026,
+                "import": 3992.3574579999995,
+                "analysis": 40366.885707999994,
+                "cacheHits": 6,
+                "function": 9487.329541,
+                "nativeDecompileMs": 1647.4041670000001,
+                "queryExportMs": 1269.6852090000002,
+                "cacheQueryMs": 29019.962499000016
+              },
+              "fileSize": "13751632",
+              "binaryFormat": "Mac OS X Mach-O",
+              "architecture": "AARCH64",
+              "architectureSlice": "arm:64:little",
+              "addressSpace": "ram",
+              "binaryType": "mach-o",
+              "analysisMode": "full",
+              "decompilerVersionKnown": true,
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "cacheInterpretation": "Inspect actual cacheHits counter delta; first distinct function is not previously queried by this harness"
+          }
+        ],
+        "requestedOffsets": [
+          "0x3568",
+          "0x74a70"
+        ],
+        "selectionErrors": [],
+        "selectedFunctions": [
+          {
+            "name": "entry",
+            "address": "0x100003568",
+            "addressSpace": "ram",
+            "fileOffset": "0x3568"
+          },
+          {
+            "name": "_ts_lex",
+            "address": "0x100074a70",
+            "addressSpace": "ram",
+            "fileOffset": "0x74a70"
+          }
+        ],
+        "queryStatistics": {
+          "samples": 2,
+          "medianMs": 4836.808937499998,
+          "p95Ms": null,
+          "interpretation": "Distinct function batch wall times only; nested provider/phase timings are not summed"
+        },
+        "repeatedFunctionQuery": {
+          "address": "0x100003568",
+          "status": "success",
+          "elapsedMs": 0.09808300000440795,
+          "value": {
+            "disassembly": {
+              "status": "success",
+              "elapsedMs": 0.06520799999998417,
+              "value": {
+                "rows": 1267
+              },
+              "error": null
+            },
+            "cfg": {
+              "status": "success",
+              "elapsedMs": 0.06625000000349246,
+              "value": {
+                "blocks": 254,
+                "edges": 413
+              },
+              "error": null
+            },
+            "decompile": {
+              "status": "success",
+              "elapsedMs": 0.07541700000001583,
+              "value": {
+                "characters": 30008
+              },
+              "error": null
+            },
+            "ir": {
+              "status": "success",
+              "elapsedMs": 0.08424999999988358,
+              "value": {
+                "language": "pcode",
+                "instructions": 3459,
+                "instructionPcode": 3459,
+                "highPcode": 19757,
+                "highError": null,
+                "statements": null,
+                "stage": null,
+                "hasContinuation": false
+              },
+              "error": null
+            }
+          },
+          "error": null,
+          "provenanceBefore": {
+            "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+            "engineId": "ghidra",
+            "engineVersion": "12.2",
+            "decompilerId": "ghidra",
+            "decompilerVersion": "12.2",
+            "sessionId": "b9b5062b-81ab-492b-ade7-06f1d4349976",
+            "analysisRevision": 1,
+            "analysisConfigHash": "be746850f2f47c63cdff3abf53828384dfe1099e15b32c75ceec8aa17b7ffd61",
+            "elapsedMs": 53846.57270699999,
+            "cacheHit": true,
+            "completeness": "partial",
+            "warnings": [
+              "Only Full analysis supported",
+              "Memory Blocks and FileBytes mappings are not original sections/segments",
+              "ERROR VarnodeContext: out of address spaces at @10007e000 for: x8-10007e000 (VarnodeContext)",
+              "ERROR VarnodeContext: out of address spaces at @10007e000 for: x8-10007e000 (VarnodeContext)"
+            ],
+            "timings": {
+              "jvmStartup": 5026,
+              "import": 3992.3574579999995,
+              "analysis": 40366.885707999994,
+              "cacheHits": 6,
+              "function": 9487.329541,
+              "nativeDecompileMs": 1647.4041670000001,
+              "queryExportMs": 1269.6852090000002,
+              "cacheQueryMs": 29019.962499000016
+            },
+            "fileSize": "13751632",
+            "binaryFormat": "Mac OS X Mach-O",
+            "architecture": "AARCH64",
+            "architectureSlice": "arm:64:little",
+            "addressSpace": "ram",
+            "binaryType": "mach-o",
+            "analysisMode": "full",
+            "decompilerVersionKnown": true,
+            "queryType": "session",
+            "operationElapsedMs": null
+          },
+          "provenanceAfter": {
+            "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+            "engineId": "ghidra",
+            "engineVersion": "12.2",
+            "decompilerId": "ghidra",
+            "decompilerVersion": "12.2",
+            "sessionId": "b9b5062b-81ab-492b-ade7-06f1d4349976",
+            "analysisRevision": 1,
+            "analysisConfigHash": "be746850f2f47c63cdff3abf53828384dfe1099e15b32c75ceec8aa17b7ffd61",
+            "elapsedMs": 53846.57270699999,
+            "cacheHit": true,
+            "completeness": "partial",
+            "warnings": [
+              "Only Full analysis supported",
+              "Memory Blocks and FileBytes mappings are not original sections/segments",
+              "ERROR VarnodeContext: out of address spaces at @10007e000 for: x8-10007e000 (VarnodeContext)",
+              "ERROR VarnodeContext: out of address spaces at @10007e000 for: x8-10007e000 (VarnodeContext)"
+            ],
+            "timings": {
+              "jvmStartup": 5026,
+              "import": 3992.3574579999995,
+              "analysis": 40366.885707999994,
+              "cacheHits": 10,
+              "function": 9487.329541,
+              "nativeDecompileMs": 1647.4041670000001,
+              "queryExportMs": 1269.6852090000002,
+              "cacheQueryMs": 29020.032081000027
+            },
+            "fileSize": "13751632",
+            "binaryFormat": "Mac OS X Mach-O",
+            "architecture": "AARCH64",
+            "architectureSlice": "arm:64:little",
+            "addressSpace": "ram",
+            "binaryType": "mach-o",
+            "analysisMode": "full",
+            "decompilerVersionKnown": true,
+            "queryType": "session",
+            "operationElapsedMs": null
+          },
+          "cacheInterpretation": "Inspect actual cacheHits counter delta; first distinct function is not previously queried by this harness"
+        },
+        "provenance": {
+          "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+          "engineId": "ghidra",
+          "engineVersion": "12.2",
+          "decompilerId": "ghidra",
+          "decompilerVersion": "12.2",
+          "sessionId": "b9b5062b-81ab-492b-ade7-06f1d4349976",
+          "analysisRevision": 1,
+          "analysisConfigHash": "be746850f2f47c63cdff3abf53828384dfe1099e15b32c75ceec8aa17b7ffd61",
+          "elapsedMs": 53846.57270699999,
+          "cacheHit": true,
+          "completeness": "partial",
+          "warnings": [
+            "Only Full analysis supported",
+            "Memory Blocks and FileBytes mappings are not original sections/segments",
+            "ERROR VarnodeContext: out of address spaces at @10007e000 for: x8-10007e000 (VarnodeContext)",
+            "ERROR VarnodeContext: out of address spaces at @10007e000 for: x8-10007e000 (VarnodeContext)"
+          ],
+          "timings": {
+            "jvmStartup": 5026,
+            "import": 3992.3574579999995,
+            "analysis": 40366.885707999994,
+            "cacheHits": 10,
+            "function": 9487.329541,
+            "nativeDecompileMs": 1647.4041670000001,
+            "queryExportMs": 1269.6852090000002,
+            "cacheQueryMs": 29020.032081000027
+          },
+          "fileSize": "13751632",
+          "binaryFormat": "Mac OS X Mach-O",
+          "architecture": "AARCH64",
+          "architectureSlice": "arm:64:little",
+          "addressSpace": "ram",
+          "binaryType": "mach-o",
+          "analysisMode": "full",
+          "decompilerVersionKnown": true,
+          "queryType": "session",
+          "operationElapsedMs": null
+        },
+        "provenanceError": null,
+        "cleanup": {
+          "status": "success",
+          "elapsedMs": 2.926458999994793,
+          "value": null,
+          "error": null
+        },
+        "cancelled": false,
+        "status": "completed"
+      },
+      "memory": {
+        "method": "ps RSS sum of recognized engine/JVM/Python child roots and descendants; excludes Node worker; sampled, not OS high-water mark",
+        "intervalMs": 500,
+        "sampledPeakRssBytes": 1323220992,
+        "samples": 111,
+        "observedPids": [
+          45811,
+          45934,
+          46002,
+          46181,
+          46397,
+          46399,
+          46408,
+          46441,
+          46463,
+          46472,
+          46473,
+          46484,
+          47411,
+          47524,
+          48229,
+          48240,
+          48251,
+          48267,
+          48270,
+          48445,
+          48630,
+          48767,
+          48850
+        ],
+        "phasePeaksBytes": {
+          "detection": 318504960,
+          "cold-open": 421773312,
+          "analysis": 1323220992,
+          "distinct-function-1": 421756928,
+          "distinct-function-2": 469319680
+        },
+        "error": null
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "supervisorExpired": false,
+        "error": null
+      }
+    },
+    {
+      "engineId": "angr",
+      "result": {
+        "engineId": "angr",
+        "mode": "fast",
+        "version": "10.0.7",
+        "detected": {
+          "id": "angr",
+          "name": "angr",
+          "enabled": true,
+          "projectUrl": "https://angr.io/",
+          "executablePath": "/Users/xunge/.binary-studio/engines/angr/bin/python",
+          "version": "10.0.7",
+          "architectures": [
+            "AMD64"
+          ],
+          "formats": [
+            "ELF"
+          ],
+          "decompiler": "angr",
+          "capabilities": {
+            "disassembly": true,
+            "linearDisassembly": true,
+            "cfg": true,
+            "decompiler": true,
+            "ir": true
+          },
+          "available": true,
+          "status": "Available",
+          "diagnostic": "Python 3.12.16 (arm64); angr 10.0.7, cle 10.0.7, archinfo 10.0.7, pyvex 10.0.7, capstone 5.0.9, claripy 10.0.7 (integrated in angr), ailment 10.0.7 (integrated in angr). CFG and decompiler self-test passed. Verified controlled AMD64 ELF CFGFast and real angr decompiler. Other formats require separate real-sample validation; Unicorn is optional and unused."
+        },
+        "configuration": {
+          "enabled": true,
+          "executablePath": "",
+          "pythonPath": "",
+          "timeoutMs": 120000,
+          "startupTimeoutMs": 120000,
+          "analysisTimeoutMs": 120000,
+          "queryTimeoutMs": 30000,
+          "decompileTimeoutMs": 30000,
+          "maxConcurrentTasks": 1,
+          "maxWorkerMemory": 2048,
+          "maxResponseBytes": 8388608,
+          "cfgFastOptions": {
+            "normalize": true,
+            "data_references": true,
+            "resolve_indirect_jumps": true
+          },
+          "decompilerOptions": {
+            "optimizationPreset": "default",
+            "maxFunctionBytes": 1048576
+          }
+        },
+        "detection": {
+          "status": "success",
+          "elapsedMs": 696.864334,
+          "value": {
+            "id": "angr",
+            "name": "angr",
+            "enabled": true,
+            "projectUrl": "https://angr.io/",
+            "executablePath": "/Users/xunge/.binary-studio/engines/angr/bin/python",
+            "version": "10.0.7",
+            "architectures": [
+              "AMD64"
+            ],
+            "formats": [
+              "ELF"
+            ],
+            "decompiler": "angr",
+            "capabilities": {
+              "disassembly": true,
+              "linearDisassembly": true,
+              "cfg": true,
+              "decompiler": true,
+              "ir": true
+            },
+            "available": true,
+            "status": "Available",
+            "diagnostic": "Python 3.12.16 (arm64); angr 10.0.7, cle 10.0.7, archinfo 10.0.7, pyvex 10.0.7, capstone 5.0.9, claripy 10.0.7 (integrated in angr), ailment 10.0.7 (integrated in angr). CFG and decompiler self-test passed. Verified controlled AMD64 ELF CFGFast and real angr decompiler. Other formats require separate real-sample validation; Unicorn is optional and unused."
+          },
+          "error": null
+        },
+        "coldOpen": {
+          "status": "success",
+          "elapsedMs": 658.833209,
+          "value": {
+            "path": "/opt/homebrew/Cellar/gettext/1.0/bin/xgettext",
+            "name": "xgettext",
+            "format": "MachO",
+            "arch": "AARCH64",
+            "bits": 64,
+            "entry": "0x100003568",
+            "base": "0x100000000",
+            "endian": "little",
+            "size": "13751632",
+            "engineVersion": "10.0.7",
+            "decompilerAvailable": true,
+            "engineId": "angr",
+            "addressSpace": "ram",
+            "linkedBase": "0x100000000",
+            "mappedBase": "0x100000000"
+          },
+          "error": null
+        },
+        "analysis": {
+          "status": "success",
+          "elapsedMs": 9841.421416,
+          "value": null,
+          "error": null
+        },
+        "functionEnumeration": {
+          "status": "success",
+          "elapsedMs": 249.09095800000068,
+          "value": {
+            "count": 5811
+          },
+          "error": null
+        },
+        "functionCount": 5811,
+        "functionQueries": [
+          {
+            "address": "0x100003568",
+            "status": "success",
+            "elapsedMs": 2568.240167,
+            "value": {
+              "disassembly": {
+                "status": "success",
+                "elapsedMs": 8.235916999999972,
+                "value": {
+                  "rows": 841
+                },
+                "error": null
+              },
+              "cfg": {
+                "status": "success",
+                "elapsedMs": 48.456874999999854,
+                "value": {
+                  "blocks": 274,
+                  "edges": 488
+                },
+                "error": null
+              },
+              "decompile": {
+                "status": "success",
+                "elapsedMs": 2557.991166,
+                "value": {
+                  "characters": 35384
+                },
+                "error": null
+              },
+              "ir": {
+                "status": "success",
+                "elapsedMs": 2563.1890839999996,
+                "value": {
+                  "language": "vex",
+                  "instructions": 0,
+                  "instructionPcode": null,
+                  "highPcode": null,
+                  "highError": null,
+                  "statements": 250,
+                  "stage": "vex-lifted",
+                  "hasContinuation": true
+                },
+                "error": null
+              },
+              "ail": {
+                "status": "success",
+                "elapsedMs": 2567.905333999999,
+                "value": {
+                  "language": "ail",
+                  "instructions": 0,
+                  "instructionPcode": null,
+                  "highPcode": null,
+                  "highError": null,
+                  "statements": 250,
+                  "stage": "clinic-cc-graph",
+                  "hasContinuation": true
+                },
+                "error": null
+              }
+            },
+            "error": null,
+            "provenanceBefore": {
+              "pythonVersion": "3.12.16",
+              "versions": {
+                "angr": "10.0.7",
+                "cle": "10.0.7",
+                "archinfo": "10.0.7",
+                "pyvex": "10.0.7",
+                "capstone": "5.0.9",
+                "claripy": "10.0.7 (integrated in angr)",
+                "ailment": "10.0.7 (integrated in angr)"
+              },
+              "cfgFastOptions": {
+                "normalize": true,
+                "data_references": true,
+                "resolve_indirect_jumps": true
+              },
+              "decompilerOptions": {
+                "optimizationPreset": "default",
+                "maxFunctionBytes": 1048576
+              },
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "engineId": "angr",
+              "engineVersion": "10.0.7",
+              "sessionId": "dfe9e8cd-4704-4bc5-b3dd-860fb40a77c4",
+              "analysisRevision": 1,
+              "analysisConfigHash": "1ef42566f5e9c16c7307c5c9e375b42b1e14638744dea6dd542acd7ab67b2ee8",
+              "elapsedMs": 10453.160917008063,
+              "cacheHit": false,
+              "completeness": "partial",
+              "warnings": [
+                "Only CFGFast fast analysis is implemented"
+              ],
+              "timings": {
+                "workerStartupMs": 534.3701250094455,
+                "fileLoadMs": 78.07208399754018,
+                "openMs": 617.8282499895431,
+                "cfgFastMs": 9840.718708001077,
+                "analyzeMs": 9840.734666999197,
+                "getFunctionsMs": 195.18512501963414,
+                "getSegmentsMs": 0.04791701212525368,
+                "getProvenanceMs": 0.07849998655728996,
+                "open": 644.5744580000002,
+                "workerStartupAndLoad": 645.8852499999999,
+                "analyze": 9840.986209,
+                "getFunctions": 227.93858300000102,
+                "getSegments": 0.2842080000009446,
+                "getProvenance": 0.290499999999156
+              },
+              "decompilerId": "angr-decompiler",
+              "decompilerVersion": "10.0.7",
+              "fileSize": "13751632",
+              "binaryFormat": "MachO",
+              "architecture": "AARCH64",
+              "addressSpace": "ram",
+              "binaryType": "mach-o",
+              "analysisMode": "fast",
+              "decompilerVersionKnown": true,
+              "irStages": {
+                "vex": "vex-lifted",
+                "ail": "clinic-cc-graph"
+              },
+              "decompilerCacheEntries": 0,
+              "queryCacheEntries": 2,
+              "queryCacheBytes": 5234927,
+              "dependencies": {
+                "angr": "10.0.7",
+                "cle": "10.0.7",
+                "archinfo": "10.0.7",
+                "pyvex": "10.0.7",
+                "capstone": "5.0.9",
+                "claripy": "10.0.7 (integrated in angr)",
+                "ailment": "10.0.7 (integrated in angr)"
+              },
+              "cfgFastConfiguration": {
+                "normalize": true,
+                "data_references": true,
+                "resolve_indirect_jumps": true
+              },
+              "decompilerConfiguration": {
+                "optimizationPreset": "default",
+                "maxFunctionBytes": 1048576
+              },
+              "fieldStatus": {
+                "info": {
+                  "status": "not-fetched"
+                },
+                "functions": {
+                  "status": "fetched"
+                },
+                "segments": {
+                  "status": "fetched"
+                },
+                "sections": {
+                  "status": "not-fetched"
+                },
+                "strings": {
+                  "status": "not-fetched"
+                },
+                "symbols": {
+                  "status": "not-fetched"
+                },
+                "imports": {
+                  "status": "not-fetched"
+                },
+                "exports": {
+                  "status": "not-fetched"
+                },
+                "instructions": {
+                  "status": "not-fetched"
+                },
+                "graph": {
+                  "status": "not-fetched"
+                },
+                "callGraph": {
+                  "status": "not-fetched"
+                },
+                "decompile": {
+                  "status": "not-fetched"
+                },
+                "ir": {
+                  "status": "not-fetched"
+                },
+                "xrefsTo": {
+                  "status": "not-fetched"
+                },
+                "xrefsFrom": {
+                  "status": "not-fetched"
+                }
+              },
+              "architectureSlice": "arm:64:little",
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "provenanceAfter": {
+              "pythonVersion": "3.12.16",
+              "versions": {
+                "angr": "10.0.7",
+                "cle": "10.0.7",
+                "archinfo": "10.0.7",
+                "pyvex": "10.0.7",
+                "capstone": "5.0.9",
+                "claripy": "10.0.7 (integrated in angr)",
+                "ailment": "10.0.7 (integrated in angr)"
+              },
+              "cfgFastOptions": {
+                "normalize": true,
+                "data_references": true,
+                "resolve_indirect_jumps": true
+              },
+              "decompilerOptions": {
+                "optimizationPreset": "default",
+                "maxFunctionBytes": 1048576
+              },
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "engineId": "angr",
+              "engineVersion": "10.0.7",
+              "sessionId": "dfe9e8cd-4704-4bc5-b3dd-860fb40a77c4",
+              "analysisRevision": 1,
+              "analysisConfigHash": "1ef42566f5e9c16c7307c5c9e375b42b1e14638744dea6dd542acd7ab67b2ee8",
+              "elapsedMs": 12960.596416989574,
+              "cacheHit": true,
+              "completeness": "partial",
+              "warnings": [
+                "Only CFGFast fast analysis is implemented"
+              ],
+              "timings": {
+                "workerStartupMs": 534.3701250094455,
+                "fileLoadMs": 78.07208399754018,
+                "openMs": 617.8282499895431,
+                "cfgFastMs": 9840.718708001077,
+                "analyzeMs": 9840.734666999197,
+                "getFunctionsMs": 195.18512501963414,
+                "getSegmentsMs": 0.04791701212525368,
+                "getProvenanceMs": 0.06000002031214535,
+                "getDisassemblyMs": 5.935459019383416,
+                "getControlFlowGraphMs": 36.16587500437163,
+                "decompileMs": 2507.4354999815114,
+                "decompileFunctionMs": 2508.2751250010915,
+                "getIRPageMs": 3.45033299527131,
+                "open": 644.5744580000002,
+                "workerStartupAndLoad": 645.8852499999999,
+                "analyze": 9840.986209,
+                "getFunctions": 227.93858300000102,
+                "getSegments": 0.2842080000009446,
+                "getProvenance": 0.5326249999998254,
+                "getDisassembly": 6.85912499999904,
+                "getControlFlowGraph": 38.25066699999843,
+                "decompileFunction": 2508.8978749999987,
+                "getIRPage": 8.307458999999653
+              },
+              "decompilerId": "angr-decompiler",
+              "decompilerVersion": "10.0.7",
+              "fileSize": "13751632",
+              "binaryFormat": "MachO",
+              "architecture": "AARCH64",
+              "addressSpace": "ram",
+              "binaryType": "mach-o",
+              "analysisMode": "fast",
+              "decompilerVersionKnown": true,
+              "irStages": {
+                "vex": "vex-lifted",
+                "ail": "clinic-cc-graph"
+              },
+              "decompilerCacheEntries": 1,
+              "queryCacheEntries": 4,
+              "queryCacheBytes": 5637066,
+              "dependencies": {
+                "angr": "10.0.7",
+                "cle": "10.0.7",
+                "archinfo": "10.0.7",
+                "pyvex": "10.0.7",
+                "capstone": "5.0.9",
+                "claripy": "10.0.7 (integrated in angr)",
+                "ailment": "10.0.7 (integrated in angr)"
+              },
+              "cfgFastConfiguration": {
+                "normalize": true,
+                "data_references": true,
+                "resolve_indirect_jumps": true
+              },
+              "decompilerConfiguration": {
+                "optimizationPreset": "default",
+                "maxFunctionBytes": 1048576
+              },
+              "irStage": "clinic-cc-graph",
+              "fieldStatus": {
+                "info": {
+                  "status": "not-fetched"
+                },
+                "functions": {
+                  "status": "fetched"
+                },
+                "segments": {
+                  "status": "fetched"
+                },
+                "sections": {
+                  "status": "not-fetched"
+                },
+                "strings": {
+                  "status": "not-fetched"
+                },
+                "symbols": {
+                  "status": "not-fetched"
+                },
+                "imports": {
+                  "status": "not-fetched"
+                },
+                "exports": {
+                  "status": "not-fetched"
+                },
+                "instructions": {
+                  "status": "fetched"
+                },
+                "graph": {
+                  "status": "fetched"
+                },
+                "callGraph": {
+                  "status": "not-fetched"
+                },
+                "decompile": {
+                  "status": "fetched"
+                },
+                "ir": {
+                  "status": "partial",
+                  "warnings": [
+                    "IR response contains a bounded subset of the full function"
+                  ]
+                },
+                "xrefsTo": {
+                  "status": "not-fetched"
+                },
+                "xrefsFrom": {
+                  "status": "not-fetched"
+                },
+                "vex": {
+                  "status": "partial",
+                  "warnings": [
+                    "IR response contains a bounded subset of the full function"
+                  ]
+                },
+                "ail": {
+                  "status": "partial",
+                  "warnings": [
+                    "IR response contains a bounded subset of the full function"
+                  ]
+                }
+              },
+              "architectureSlice": "arm:64:little",
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "cacheInterpretation": "Provider response; no cache assumption"
+          },
+          {
+            "address": "0x100074a70",
+            "status": "success",
+            "elapsedMs": 55.71175000000039,
+            "value": {
+              "disassembly": {
+                "status": "success",
+                "elapsedMs": 0.4171249999999418,
+                "value": {
+                  "rows": 30
+                },
+                "error": null
+              },
+              "cfg": {
+                "status": "success",
+                "elapsedMs": 1.2256670000006125,
+                "value": {
+                  "blocks": 6,
+                  "edges": 7
+                },
+                "error": null
+              },
+              "decompile": {
+                "status": "success",
+                "elapsedMs": 52.75595799999974,
+                "value": {
+                  "characters": 667
+                },
+                "error": null
+              },
+              "ir": {
+                "status": "success",
+                "elapsedMs": 55.256250000000364,
+                "value": {
+                  "language": "vex",
+                  "instructions": 0,
+                  "instructionPcode": null,
+                  "highPcode": null,
+                  "highError": null,
+                  "statements": 164,
+                  "stage": "vex-lifted",
+                  "hasContinuation": false
+                },
+                "error": null
+              },
+              "ail": {
+                "status": "success",
+                "elapsedMs": 55.573875000000044,
+                "value": {
+                  "language": "ail",
+                  "instructions": 0,
+                  "instructionPcode": null,
+                  "highPcode": null,
+                  "highError": null,
+                  "statements": 13,
+                  "stage": "clinic-cc-graph",
+                  "hasContinuation": false
+                },
+                "error": null
+              }
+            },
+            "error": null,
+            "provenanceBefore": {
+              "pythonVersion": "3.12.16",
+              "versions": {
+                "angr": "10.0.7",
+                "cle": "10.0.7",
+                "archinfo": "10.0.7",
+                "pyvex": "10.0.7",
+                "capstone": "5.0.9",
+                "claripy": "10.0.7 (integrated in angr)",
+                "ailment": "10.0.7 (integrated in angr)"
+              },
+              "cfgFastOptions": {
+                "normalize": true,
+                "data_references": true,
+                "resolve_indirect_jumps": true
+              },
+              "decompilerOptions": {
+                "optimizationPreset": "default",
+                "maxFunctionBytes": 1048576
+              },
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "engineId": "angr",
+              "engineVersion": "10.0.7",
+              "sessionId": "dfe9e8cd-4704-4bc5-b3dd-860fb40a77c4",
+              "analysisRevision": 1,
+              "analysisConfigHash": "1ef42566f5e9c16c7307c5c9e375b42b1e14638744dea6dd542acd7ab67b2ee8",
+              "elapsedMs": 12960.596416989574,
+              "cacheHit": true,
+              "completeness": "partial",
+              "warnings": [
+                "Only CFGFast fast analysis is implemented"
+              ],
+              "timings": {
+                "workerStartupMs": 534.3701250094455,
+                "fileLoadMs": 78.07208399754018,
+                "openMs": 617.8282499895431,
+                "cfgFastMs": 9840.718708001077,
+                "analyzeMs": 9840.734666999197,
+                "getFunctionsMs": 195.18512501963414,
+                "getSegmentsMs": 0.04791701212525368,
+                "getProvenanceMs": 0.02954198862425983,
+                "getDisassemblyMs": 5.935459019383416,
+                "getControlFlowGraphMs": 36.16587500437163,
+                "decompileMs": 2507.4354999815114,
+                "decompileFunctionMs": 2508.2751250010915,
+                "getIRPageMs": 3.45033299527131,
+                "open": 644.5744580000002,
+                "workerStartupAndLoad": 645.8852499999999,
+                "analyze": 9840.986209,
+                "getFunctions": 227.93858300000102,
+                "getSegments": 0.2842080000009446,
+                "getProvenance": 0.6400419999990845,
+                "getDisassembly": 6.85912499999904,
+                "getControlFlowGraph": 38.25066699999843,
+                "decompileFunction": 2508.8978749999987,
+                "getIRPage": 8.307458999999653
+              },
+              "decompilerId": "angr-decompiler",
+              "decompilerVersion": "10.0.7",
+              "fileSize": "13751632",
+              "binaryFormat": "MachO",
+              "architecture": "AARCH64",
+              "addressSpace": "ram",
+              "binaryType": "mach-o",
+              "analysisMode": "fast",
+              "decompilerVersionKnown": true,
+              "irStages": {
+                "vex": "vex-lifted",
+                "ail": "clinic-cc-graph"
+              },
+              "decompilerCacheEntries": 1,
+              "queryCacheEntries": 4,
+              "queryCacheBytes": 5637066,
+              "dependencies": {
+                "angr": "10.0.7",
+                "cle": "10.0.7",
+                "archinfo": "10.0.7",
+                "pyvex": "10.0.7",
+                "capstone": "5.0.9",
+                "claripy": "10.0.7 (integrated in angr)",
+                "ailment": "10.0.7 (integrated in angr)"
+              },
+              "cfgFastConfiguration": {
+                "normalize": true,
+                "data_references": true,
+                "resolve_indirect_jumps": true
+              },
+              "decompilerConfiguration": {
+                "optimizationPreset": "default",
+                "maxFunctionBytes": 1048576
+              },
+              "irStage": "clinic-cc-graph",
+              "fieldStatus": {
+                "info": {
+                  "status": "not-fetched"
+                },
+                "functions": {
+                  "status": "fetched"
+                },
+                "segments": {
+                  "status": "fetched"
+                },
+                "sections": {
+                  "status": "not-fetched"
+                },
+                "strings": {
+                  "status": "not-fetched"
+                },
+                "symbols": {
+                  "status": "not-fetched"
+                },
+                "imports": {
+                  "status": "not-fetched"
+                },
+                "exports": {
+                  "status": "not-fetched"
+                },
+                "instructions": {
+                  "status": "fetched"
+                },
+                "graph": {
+                  "status": "fetched"
+                },
+                "callGraph": {
+                  "status": "not-fetched"
+                },
+                "decompile": {
+                  "status": "fetched"
+                },
+                "ir": {
+                  "status": "partial",
+                  "warnings": [
+                    "IR response contains a bounded subset of the full function"
+                  ]
+                },
+                "xrefsTo": {
+                  "status": "not-fetched"
+                },
+                "xrefsFrom": {
+                  "status": "not-fetched"
+                },
+                "vex": {
+                  "status": "partial",
+                  "warnings": [
+                    "IR response contains a bounded subset of the full function"
+                  ]
+                },
+                "ail": {
+                  "status": "partial",
+                  "warnings": [
+                    "IR response contains a bounded subset of the full function"
+                  ]
+                }
+              },
+              "architectureSlice": "arm:64:little",
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "provenanceAfter": {
+              "pythonVersion": "3.12.16",
+              "versions": {
+                "angr": "10.0.7",
+                "cle": "10.0.7",
+                "archinfo": "10.0.7",
+                "pyvex": "10.0.7",
+                "capstone": "5.0.9",
+                "claripy": "10.0.7 (integrated in angr)",
+                "ailment": "10.0.7 (integrated in angr)"
+              },
+              "cfgFastOptions": {
+                "normalize": true,
+                "data_references": true,
+                "resolve_indirect_jumps": true
+              },
+              "decompilerOptions": {
+                "optimizationPreset": "default",
+                "maxFunctionBytes": 1048576
+              },
+              "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+              "engineId": "angr",
+              "engineVersion": "10.0.7",
+              "sessionId": "dfe9e8cd-4704-4bc5-b3dd-860fb40a77c4",
+              "analysisRevision": 1,
+              "analysisConfigHash": "1ef42566f5e9c16c7307c5c9e375b42b1e14638744dea6dd542acd7ab67b2ee8",
+              "elapsedMs": 10504.458459006855,
+              "cacheHit": true,
+              "completeness": "partial",
+              "warnings": [
+                "Only CFGFast fast analysis is implemented"
+              ],
+              "timings": {
+                "workerStartupMs": 534.3701250094455,
+                "fileLoadMs": 78.07208399754018,
+                "openMs": 617.8282499895431,
+                "cfgFastMs": 9840.718708001077,
+                "analyzeMs": 9840.734666999197,
+                "getFunctionsMs": 195.18512501963414,
+                "getSegmentsMs": 0.04791701212525368,
+                "getProvenanceMs": 0.0500839960295707,
+                "getDisassemblyMs": 0.25783400633372366,
+                "getControlFlowGraphMs": 0.6922089960426092,
+                "decompileMs": 51.29754199879244,
+                "decompileFunctionMs": 51.35220801457763,
+                "getIRPageMs": 0.19637501100078225,
+                "open": 644.5744580000002,
+                "workerStartupAndLoad": 645.8852499999999,
+                "analyze": 9840.986209,
+                "getFunctions": 227.93858300000102,
+                "getSegments": 0.2842080000009446,
+                "getProvenance": 0.8139589999991586,
+                "getDisassembly": 7.217124999999214,
+                "getControlFlowGraph": 39.05133399999795,
+                "decompileFunction": 2560.398624999998,
+                "getIRPage": 10.828208999999333
+              },
+              "decompilerId": "angr-decompiler",
+              "decompilerVersion": "10.0.7",
+              "fileSize": "13751632",
+              "binaryFormat": "MachO",
+              "architecture": "AARCH64",
+              "addressSpace": "ram",
+              "binaryType": "mach-o",
+              "analysisMode": "fast",
+              "decompilerVersionKnown": true,
+              "irStages": {
+                "vex": "vex-lifted",
+                "ail": "clinic-cc-graph"
+              },
+              "decompilerCacheEntries": 2,
+              "queryCacheEntries": 6,
+              "queryCacheBytes": 5648675,
+              "dependencies": {
+                "angr": "10.0.7",
+                "cle": "10.0.7",
+                "archinfo": "10.0.7",
+                "pyvex": "10.0.7",
+                "capstone": "5.0.9",
+                "claripy": "10.0.7 (integrated in angr)",
+                "ailment": "10.0.7 (integrated in angr)"
+              },
+              "cfgFastConfiguration": {
+                "normalize": true,
+                "data_references": true,
+                "resolve_indirect_jumps": true
+              },
+              "decompilerConfiguration": {
+                "optimizationPreset": "default",
+                "maxFunctionBytes": 1048576
+              },
+              "irStage": "clinic-cc-graph",
+              "fieldStatus": {
+                "info": {
+                  "status": "not-fetched"
+                },
+                "functions": {
+                  "status": "fetched"
+                },
+                "segments": {
+                  "status": "fetched"
+                },
+                "sections": {
+                  "status": "not-fetched"
+                },
+                "strings": {
+                  "status": "not-fetched"
+                },
+                "symbols": {
+                  "status": "not-fetched"
+                },
+                "imports": {
+                  "status": "not-fetched"
+                },
+                "exports": {
+                  "status": "not-fetched"
+                },
+                "instructions": {
+                  "status": "fetched"
+                },
+                "graph": {
+                  "status": "fetched"
+                },
+                "callGraph": {
+                  "status": "not-fetched"
+                },
+                "decompile": {
+                  "status": "fetched"
+                },
+                "ir": {
+                  "status": "fetched"
+                },
+                "xrefsTo": {
+                  "status": "not-fetched"
+                },
+                "xrefsFrom": {
+                  "status": "not-fetched"
+                },
+                "vex": {
+                  "status": "fetched"
+                },
+                "ail": {
+                  "status": "fetched"
+                }
+              },
+              "architectureSlice": "arm:64:little",
+              "queryType": "session",
+              "operationElapsedMs": null
+            },
+            "cacheInterpretation": "Provider response; no cache assumption"
+          }
+        ],
+        "requestedOffsets": [
+          "0x3568",
+          "0x74a70"
+        ],
+        "selectionErrors": [],
+        "selectedFunctions": [
+          {
+            "name": "_main",
+            "address": "0x100003568",
+            "addressSpace": "ram",
+            "fileOffset": "0x3568"
+          },
+          {
+            "name": "sub_100074a70",
+            "address": "0x100074a70",
+            "addressSpace": "ram",
+            "fileOffset": "0x74a70"
+          }
+        ],
+        "queryStatistics": {
+          "samples": 2,
+          "medianMs": 1311.9759585000002,
+          "p95Ms": null,
+          "interpretation": "Distinct function batch wall times only; nested provider/phase timings are not summed"
+        },
+        "repeatedFunctionQuery": {
+          "address": "0x100003568",
+          "status": "success",
+          "elapsedMs": 11.925167000001238,
+          "value": {
+            "disassembly": {
+              "status": "success",
+              "elapsedMs": 1.2349169999997684,
+              "value": {
+                "rows": 841
+              },
+              "error": null
+            },
+            "cfg": {
+              "status": "success",
+              "elapsedMs": 3.845000000001164,
+              "value": {
+                "blocks": 274,
+                "edges": 488
+              },
+              "error": null
+            },
+            "decompile": {
+              "status": "success",
+              "elapsedMs": 4.761500000000524,
+              "value": {
+                "characters": 35384
+              },
+              "error": null
+            },
+            "ir": {
+              "status": "success",
+              "elapsedMs": 7.552917000000889,
+              "value": {
+                "language": "vex",
+                "instructions": 0,
+                "instructionPcode": null,
+                "highPcode": null,
+                "highError": null,
+                "statements": 250,
+                "stage": "vex-lifted",
+                "hasContinuation": true
+              },
+              "error": null
+            },
+            "ail": {
+              "status": "success",
+              "elapsedMs": 11.785125000000335,
+              "value": {
+                "language": "ail",
+                "instructions": 0,
+                "instructionPcode": null,
+                "highPcode": null,
+                "highError": null,
+                "statements": 250,
+                "stage": "clinic-cc-graph",
+                "hasContinuation": true
+              },
+              "error": null
+            }
+          },
+          "error": null,
+          "provenanceBefore": {
+            "pythonVersion": "3.12.16",
+            "versions": {
+              "angr": "10.0.7",
+              "cle": "10.0.7",
+              "archinfo": "10.0.7",
+              "pyvex": "10.0.7",
+              "capstone": "5.0.9",
+              "claripy": "10.0.7 (integrated in angr)",
+              "ailment": "10.0.7 (integrated in angr)"
+            },
+            "cfgFastOptions": {
+              "normalize": true,
+              "data_references": true,
+              "resolve_indirect_jumps": true
+            },
+            "decompilerOptions": {
+              "optimizationPreset": "default",
+              "maxFunctionBytes": 1048576
+            },
+            "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+            "engineId": "angr",
+            "engineVersion": "10.0.7",
+            "sessionId": "dfe9e8cd-4704-4bc5-b3dd-860fb40a77c4",
+            "analysisRevision": 1,
+            "analysisConfigHash": "1ef42566f5e9c16c7307c5c9e375b42b1e14638744dea6dd542acd7ab67b2ee8",
+            "elapsedMs": 10504.458459006855,
+            "cacheHit": true,
+            "completeness": "partial",
+            "warnings": [
+              "Only CFGFast fast analysis is implemented"
+            ],
+            "timings": {
+              "workerStartupMs": 534.3701250094455,
+              "fileLoadMs": 78.07208399754018,
+              "openMs": 617.8282499895431,
+              "cfgFastMs": 9840.718708001077,
+              "analyzeMs": 9840.734666999197,
+              "getFunctionsMs": 195.18512501963414,
+              "getSegmentsMs": 0.04791701212525368,
+              "getProvenanceMs": 0.02370800939388573,
+              "getDisassemblyMs": 0.25783400633372366,
+              "getControlFlowGraphMs": 0.6922089960426092,
+              "decompileMs": 51.29754199879244,
+              "decompileFunctionMs": 51.35220801457763,
+              "getIRPageMs": 0.19637501100078225,
+              "open": 644.5744580000002,
+              "workerStartupAndLoad": 645.8852499999999,
+              "analyze": 9840.986209,
+              "getFunctions": 227.93858300000102,
+              "getSegments": 0.2842080000009446,
+              "getProvenance": 0.9075429999993503,
+              "getDisassembly": 7.217124999999214,
+              "getControlFlowGraph": 39.05133399999795,
+              "decompileFunction": 2560.398624999998,
+              "getIRPage": 10.828208999999333
+            },
+            "decompilerId": "angr-decompiler",
+            "decompilerVersion": "10.0.7",
+            "fileSize": "13751632",
+            "binaryFormat": "MachO",
+            "architecture": "AARCH64",
+            "addressSpace": "ram",
+            "binaryType": "mach-o",
+            "analysisMode": "fast",
+            "decompilerVersionKnown": true,
+            "irStages": {
+              "vex": "vex-lifted",
+              "ail": "clinic-cc-graph"
+            },
+            "decompilerCacheEntries": 2,
+            "queryCacheEntries": 6,
+            "queryCacheBytes": 5648675,
+            "dependencies": {
+              "angr": "10.0.7",
+              "cle": "10.0.7",
+              "archinfo": "10.0.7",
+              "pyvex": "10.0.7",
+              "capstone": "5.0.9",
+              "claripy": "10.0.7 (integrated in angr)",
+              "ailment": "10.0.7 (integrated in angr)"
+            },
+            "cfgFastConfiguration": {
+              "normalize": true,
+              "data_references": true,
+              "resolve_indirect_jumps": true
+            },
+            "decompilerConfiguration": {
+              "optimizationPreset": "default",
+              "maxFunctionBytes": 1048576
+            },
+            "irStage": "clinic-cc-graph",
+            "fieldStatus": {
+              "info": {
+                "status": "not-fetched"
+              },
+              "functions": {
+                "status": "fetched"
+              },
+              "segments": {
+                "status": "fetched"
+              },
+              "sections": {
+                "status": "not-fetched"
+              },
+              "strings": {
+                "status": "not-fetched"
+              },
+              "symbols": {
+                "status": "not-fetched"
+              },
+              "imports": {
+                "status": "not-fetched"
+              },
+              "exports": {
+                "status": "not-fetched"
+              },
+              "instructions": {
+                "status": "fetched"
+              },
+              "graph": {
+                "status": "fetched"
+              },
+              "callGraph": {
+                "status": "not-fetched"
+              },
+              "decompile": {
+                "status": "fetched"
+              },
+              "ir": {
+                "status": "fetched"
+              },
+              "xrefsTo": {
+                "status": "not-fetched"
+              },
+              "xrefsFrom": {
+                "status": "not-fetched"
+              },
+              "vex": {
+                "status": "fetched"
+              },
+              "ail": {
+                "status": "fetched"
+              }
+            },
+            "architectureSlice": "arm:64:little",
+            "queryType": "session",
+            "operationElapsedMs": null
+          },
+          "provenanceAfter": {
+            "pythonVersion": "3.12.16",
+            "versions": {
+              "angr": "10.0.7",
+              "cle": "10.0.7",
+              "archinfo": "10.0.7",
+              "pyvex": "10.0.7",
+              "capstone": "5.0.9",
+              "claripy": "10.0.7 (integrated in angr)",
+              "ailment": "10.0.7 (integrated in angr)"
+            },
+            "cfgFastOptions": {
+              "normalize": true,
+              "data_references": true,
+              "resolve_indirect_jumps": true
+            },
+            "decompilerOptions": {
+              "optimizationPreset": "default",
+              "maxFunctionBytes": 1048576
+            },
+            "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+            "engineId": "angr",
+            "engineVersion": "10.0.7",
+            "sessionId": "dfe9e8cd-4704-4bc5-b3dd-860fb40a77c4",
+            "analysisRevision": 1,
+            "analysisConfigHash": "1ef42566f5e9c16c7307c5c9e375b42b1e14638744dea6dd542acd7ab67b2ee8",
+            "elapsedMs": 10504.458459006855,
+            "cacheHit": true,
+            "completeness": "partial",
+            "warnings": [
+              "Only CFGFast fast analysis is implemented"
+            ],
+            "timings": {
+              "workerStartupMs": 534.3701250094455,
+              "fileLoadMs": 78.07208399754018,
+              "openMs": 617.8282499895431,
+              "cfgFastMs": 9840.718708001077,
+              "analyzeMs": 9840.734666999197,
+              "getFunctionsMs": 195.18512501963414,
+              "getSegmentsMs": 0.04791701212525368,
+              "getProvenanceMs": 0.04095802432857454,
+              "getDisassemblyMs": 0.005375011824071407,
+              "getControlFlowGraphMs": 0.004791974788531661,
+              "decompileMs": 51.29754199879244,
+              "decompileFunctionMs": 0.4020000051241368,
+              "getIRPageMs": 3.1984160013962537,
+              "open": 644.5744580000002,
+              "workerStartupAndLoad": 645.8852499999999,
+              "analyze": 9840.986209,
+              "getFunctions": 227.93858300000102,
+              "getSegments": 0.2842080000009446,
+              "getProvenance": 1.092001999999411,
+              "getDisassembly": 8.074875000000247,
+              "getControlFlowGraph": 40.9564169999976,
+              "decompileFunction": 2561.219832999999,
+              "getIRPage": 17.35396000000037
+            },
+            "decompilerId": "angr-decompiler",
+            "decompilerVersion": "10.0.7",
+            "fileSize": "13751632",
+            "binaryFormat": "MachO",
+            "architecture": "AARCH64",
+            "addressSpace": "ram",
+            "binaryType": "mach-o",
+            "analysisMode": "fast",
+            "decompilerVersionKnown": true,
+            "irStages": {
+              "vex": "vex-lifted",
+              "ail": "clinic-cc-graph"
+            },
+            "decompilerCacheEntries": 2,
+            "queryCacheEntries": 6,
+            "queryCacheBytes": 5648675,
+            "dependencies": {
+              "angr": "10.0.7",
+              "cle": "10.0.7",
+              "archinfo": "10.0.7",
+              "pyvex": "10.0.7",
+              "capstone": "5.0.9",
+              "claripy": "10.0.7 (integrated in angr)",
+              "ailment": "10.0.7 (integrated in angr)"
+            },
+            "cfgFastConfiguration": {
+              "normalize": true,
+              "data_references": true,
+              "resolve_indirect_jumps": true
+            },
+            "decompilerConfiguration": {
+              "optimizationPreset": "default",
+              "maxFunctionBytes": 1048576
+            },
+            "irStage": "clinic-cc-graph",
+            "fieldStatus": {
+              "info": {
+                "status": "not-fetched"
+              },
+              "functions": {
+                "status": "fetched"
+              },
+              "segments": {
+                "status": "fetched"
+              },
+              "sections": {
+                "status": "not-fetched"
+              },
+              "strings": {
+                "status": "not-fetched"
+              },
+              "symbols": {
+                "status": "not-fetched"
+              },
+              "imports": {
+                "status": "not-fetched"
+              },
+              "exports": {
+                "status": "not-fetched"
+              },
+              "instructions": {
+                "status": "fetched"
+              },
+              "graph": {
+                "status": "fetched"
+              },
+              "callGraph": {
+                "status": "not-fetched"
+              },
+              "decompile": {
+                "status": "fetched"
+              },
+              "ir": {
+                "status": "partial",
+                "warnings": [
+                  "IR response contains a bounded subset of the full function"
+                ]
+              },
+              "xrefsTo": {
+                "status": "not-fetched"
+              },
+              "xrefsFrom": {
+                "status": "not-fetched"
+              },
+              "vex": {
+                "status": "partial",
+                "warnings": [
+                  "IR response contains a bounded subset of the full function"
+                ]
+              },
+              "ail": {
+                "status": "partial",
+                "warnings": [
+                  "IR response contains a bounded subset of the full function"
+                ]
+              }
+            },
+            "architectureSlice": "arm:64:little",
+            "queryType": "session",
+            "operationElapsedMs": null
+          },
+          "cacheInterpretation": "Provider response; no cache assumption"
+        },
+        "provenance": {
+          "pythonVersion": "3.12.16",
+          "versions": {
+            "angr": "10.0.7",
+            "cle": "10.0.7",
+            "archinfo": "10.0.7",
+            "pyvex": "10.0.7",
+            "capstone": "5.0.9",
+            "claripy": "10.0.7 (integrated in angr)",
+            "ailment": "10.0.7 (integrated in angr)"
+          },
+          "cfgFastOptions": {
+            "normalize": true,
+            "data_references": true,
+            "resolve_indirect_jumps": true
+          },
+          "decompilerOptions": {
+            "optimizationPreset": "default",
+            "maxFunctionBytes": 1048576
+          },
+          "binarySha256": "bfe6070f6e6800544427ffb20be074f5e157b23ac517e752e07d669e2056a2fb",
+          "engineId": "angr",
+          "engineVersion": "10.0.7",
+          "sessionId": "dfe9e8cd-4704-4bc5-b3dd-860fb40a77c4",
+          "analysisRevision": 1,
+          "analysisConfigHash": "1ef42566f5e9c16c7307c5c9e375b42b1e14638744dea6dd542acd7ab67b2ee8",
+          "elapsedMs": 10504.458459006855,
+          "cacheHit": true,
+          "completeness": "partial",
+          "warnings": [
+            "Only CFGFast fast analysis is implemented"
+          ],
+          "timings": {
+            "workerStartupMs": 534.3701250094455,
+            "fileLoadMs": 78.07208399754018,
+            "openMs": 617.8282499895431,
+            "cfgFastMs": 9840.718708001077,
+            "analyzeMs": 9840.734666999197,
+            "getFunctionsMs": 195.18512501963414,
+            "getSegmentsMs": 0.04791701212525368,
+            "getProvenanceMs": 0.031041010515764356,
+            "getDisassemblyMs": 0.005375011824071407,
+            "getControlFlowGraphMs": 0.004791974788531661,
+            "decompileMs": 51.29754199879244,
+            "decompileFunctionMs": 0.4020000051241368,
+            "getIRPageMs": 3.1984160013962537,
+            "open": 644.5744580000002,
+            "workerStartupAndLoad": 645.8852499999999,
+            "analyze": 9840.986209,
+            "getFunctions": 227.93858300000102,
+            "getSegments": 0.2842080000009446,
+            "getProvenance": 1.1948769999999058,
+            "getDisassembly": 8.074875000000247,
+            "getControlFlowGraph": 40.9564169999976,
+            "decompileFunction": 2561.219832999999,
+            "getIRPage": 17.35396000000037
+          },
+          "decompilerId": "angr-decompiler",
+          "decompilerVersion": "10.0.7",
+          "fileSize": "13751632",
+          "binaryFormat": "MachO",
+          "architecture": "AARCH64",
+          "addressSpace": "ram",
+          "binaryType": "mach-o",
+          "analysisMode": "fast",
+          "decompilerVersionKnown": true,
+          "irStages": {
+            "vex": "vex-lifted",
+            "ail": "clinic-cc-graph"
+          },
+          "decompilerCacheEntries": 2,
+          "queryCacheEntries": 6,
+          "queryCacheBytes": 5648675,
+          "dependencies": {
+            "angr": "10.0.7",
+            "cle": "10.0.7",
+            "archinfo": "10.0.7",
+            "pyvex": "10.0.7",
+            "capstone": "5.0.9",
+            "claripy": "10.0.7 (integrated in angr)",
+            "ailment": "10.0.7 (integrated in angr)"
+          },
+          "cfgFastConfiguration": {
+            "normalize": true,
+            "data_references": true,
+            "resolve_indirect_jumps": true
+          },
+          "decompilerConfiguration": {
+            "optimizationPreset": "default",
+            "maxFunctionBytes": 1048576
+          },
+          "irStage": "clinic-cc-graph",
+          "fieldStatus": {
+            "info": {
+              "status": "not-fetched"
+            },
+            "functions": {
+              "status": "fetched"
+            },
+            "segments": {
+              "status": "fetched"
+            },
+            "sections": {
+              "status": "not-fetched"
+            },
+            "strings": {
+              "status": "not-fetched"
+            },
+            "symbols": {
+              "status": "not-fetched"
+            },
+            "imports": {
+              "status": "not-fetched"
+            },
+            "exports": {
+              "status": "not-fetched"
+            },
+            "instructions": {
+              "status": "fetched"
+            },
+            "graph": {
+              "status": "fetched"
+            },
+            "callGraph": {
+              "status": "not-fetched"
+            },
+            "decompile": {
+              "status": "fetched"
+            },
+            "ir": {
+              "status": "partial",
+              "warnings": [
+                "IR response contains a bounded subset of the full function"
+              ]
+            },
+            "xrefsTo": {
+              "status": "not-fetched"
+            },
+            "xrefsFrom": {
+              "status": "not-fetched"
+            },
+            "vex": {
+              "status": "partial",
+              "warnings": [
+                "IR response contains a bounded subset of the full function"
+              ]
+            },
+            "ail": {
+              "status": "partial",
+              "warnings": [
+                "IR response contains a bounded subset of the full function"
+              ]
+            }
+          },
+          "architectureSlice": "arm:64:little",
+          "queryType": "session",
+          "operationElapsedMs": null
+        },
+        "provenanceError": null,
+        "cleanup": {
+          "status": "success",
+          "elapsedMs": 8.062749999999141,
+          "value": null,
+          "error": null
+        },
+        "cancelled": false,
+        "status": "completed"
+      },
+      "memory": {
+        "method": "ps RSS sum of recognized engine/JVM/Python child roots and descendants; excludes Node worker; sampled, not OS high-water mark",
+        "intervalMs": 500,
+        "sampledPeakRssBytes": 535904256,
+        "samples": 28,
+        "observedPids": [
+          48939,
+          48956
+        ],
+        "phasePeaksBytes": {
+          "detection": 94109696,
+          "cold-open": 59932672,
+          "analysis": 441909248,
+          "function-enumeration": 510967808,
+          "distinct-function-1": 535904256
+        },
+        "error": null
+      },
+      "process": {
+        "exitCode": 0,
+        "signal": null,
+        "supervisorExpired": false,
+        "error": null
+      }
+    }
+  ]
+}

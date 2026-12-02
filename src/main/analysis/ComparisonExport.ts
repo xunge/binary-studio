@@ -6,12 +6,10 @@ import type {
   ComparisonExportProgress,
   ComparisonExportRequest
 } from '../../shared/comparison-api.ts'
-import {
-  matchFunctions,
-  compareInstructions,
-  compareControlFlowGraphs,
-  type FunctionMatch
-} from '../../shared/comparison.ts'
+import { matchFunctions, type FunctionMatch } from '../../shared/comparison.ts'
+import { comparisonDifferences } from '../../shared/comparison-differences.ts'
+import type { BinaryFunction } from '../../shared/types/index.ts'
+import type { ComparisonTask, ComparisonFunctionData } from '../../shared/comparison-api.ts'
 import {
   comparisonCsvFields,
   comparisonCsvRow,
@@ -88,51 +86,20 @@ export class ComparisonExport {
         provenance: r.provenance
       }))
     )
-    const agreements = new Map<string, boolean>()
-    const demonstratedAgreement = (match: FunctionMatch): boolean => {
-      if (agreements.has(match.id)) return agreements.get(match.id)!
-      const candidates = Object.values(match.candidates).flat()
-      const records = candidates.map((candidate) =>
-        this.multi.queried(task.job, candidate.engineId, candidate.function.address)
+    const groups: {
+      match?: FunctionMatch
+      entries: { engine: ComparisonTask; fn: BinaryFunction | null }[]
+    }[] = matches.map((match) => ({
+      match,
+      entries: snapshot.tasks.flatMap((engine) =>
+        (match.candidates[engine.engineId] ?? []).map((candidate) => ({
+          engine,
+          fn: candidate.function
+        }))
       )
-      let agreed =
-        match.status === 'Exact Match' &&
-        match.reasons.length === 0 &&
-        candidates.length === snapshot.tasks.length &&
-        records.every(
-          (data) =>
-            data?.status === 'success' &&
-            data.instructions &&
-            data.graph &&
-            data.decompile &&
-            data.ir
-        )
-      if (agreed) {
-        const sources = candidates.map((candidate, index) => {
-          const result = results.find((result) => result.engineId === candidate.engineId)!
-          return {
-            engineId: candidate.engineId,
-            info: result.info,
-            segments: result.segments,
-            instructions: records[index]!.instructions!,
-            graph: records[index]!.graph!
-          }
-        })
-        const assembly = compareInstructions(sources),
-          cfg = compareControlFlowGraphs(sources)
-        agreed =
-          assembly.differences.length === 0 &&
-          assembly.unmappable.length === 0 &&
-          cfg.unresolved.length === 0 &&
-          cfg.blocks.every((block) => block.relation === 'one-to-one') &&
-          cfg.edges.every((edge) => edge.status !== 'different') &&
-          new Set(records.map((data) => data!.decompile!.rawCode ?? data!.decompile!.code)).size ===
-            1 &&
-          new Set(records.map((data) => JSON.stringify(data!.ir))).size === 1
-      }
-      agreements.set(match.id, agreed)
-      return agreed
-    }
+    }))
+    for (const engine of snapshot.tasks)
+      if (!engine.result) groups.push({ entries: [{ engine, fn: null }] })
     const temporary = `${path}.binary-studio-${task.progress.id}.tmp`
     const file = await open(temporary, 'wx', 0o600)
     const write = async (text: string): Promise<void> => {
@@ -145,40 +112,77 @@ export class ComparisonExport {
       if (request.format === 'json')
         await write(`{"schemaVersion":1,"comparisonId":${JSON.stringify(task.job)},"records":[`)
       if (request.format === 'csv') await write(comparisonCsvFields.map(csvCell).join(',') + '\n')
-      for (const engine of snapshot.tasks) {
-        for (const fn of engine.result?.functions ?? [null]) {
+      for (const group of groups) {
+        const local = new Map<string, ComparisonFunctionData>()
+        for (const { engine, fn } of group.entries) {
           if (task.cancelled) throw new Error('Export cancelled')
           if (engine.result) await this.manager.verifySession(engine.result.sessionId)
-          const match = fn
-            ? matches.find((row) =>
-                row.candidates[engine.engineId]?.some(
-                  (c) =>
-                    c.function.address === fn.address && c.function.addressSpace === fn.addressSpace
-                )
-              )
-            : undefined
-          if (request.differencesOnly && match && demonstratedAgreement(match)) {
-            task.progress.completed++
-            continue
-          }
           let data = fn ? this.multi.queried(task.job, engine.engineId, fn.address) : undefined
-          if (request.scope === 'all' && fn && engine.result) {
+          if (request.scope === 'all' && fn && engine.result && engine.status === 'ready') {
             try {
               data = await this.multi.query(task.owner, task.job, engine.engineId, fn.address)
             } catch (cause) {
-              data = undefined
               engine.error = String(cause)
+              data = undefined
             }
           }
+          if (fn && data) local.set(`${engine.engineId}:${fn.address}`, data)
+        }
+        const match = group.match
+        const differences = match
+          ? comparisonDifferences(
+              match,
+              group.entries.flatMap(({ engine, fn }) =>
+                engine.result && fn
+                  ? [{ input: engine.result, data: local.get(`${engine.engineId}:${fn.address}`) }]
+                  : []
+              ),
+              snapshot.tasks.length
+            )
+          : undefined
+        const dimensions = request.dimensions?.length
+          ? request.dimensions
+          : request.differencesOnly
+            ? ([
+                'function',
+                'instructions',
+                'cfg',
+                'pseudocode',
+                'ir',
+                'missing',
+                'unsupported'
+              ] as const)
+            : undefined
+        if (
+          dimensions &&
+          differences &&
+          dimensions.every((dimension) => differences[dimension].status === 'same')
+        ) {
+          task.progress.completed += group.entries.length
+          continue
+        }
+        for (const { engine, fn } of group.entries) {
+          if (task.cancelled) throw new Error('Export cancelled')
+          const data = fn ? local.get(`${engine.engineId}:${fn.address}`) : undefined
           const fieldStatus = (field: 'instructions' | 'graph' | 'decompile' | 'ir'): string =>
             data?.errors[field]
               ? data.errors[field]!.includes('unsupported capability')
                 ? 'unsupported'
                 : 'failed'
               : data?.[field] !== undefined
-                ? 'fetched'
+                ? (data.fieldStatus?.[field]?.status ??
+                  (field === 'ir' && data.ir && 'nextCursor' in data.ir && data.ir.nextCursor
+                    ? 'partial'
+                    : 'fetched'))
                 : 'not-fetched'
+          const provenance = data?.provenance ?? engine.result?.provenance
           const record: Record<string, unknown> = {
+            decompiler_version: provenance?.decompilerVersion ?? null,
+            session_id: provenance?.sessionId ?? null,
+            analysis_revision: provenance?.analysisRevision ?? null,
+            configuration_hash: provenance?.analysisConfigHash ?? null,
+            python_version: provenance?.pythonVersion ?? null,
+            dependencies: provenance?.dependencies ?? null,
             schema_version: 1,
             binary_sha256: engine.result?.provenance.binarySha256 ?? null,
             binary_format: engine.result?.info.format ?? null,
@@ -200,6 +204,8 @@ export class ComparisonExport {
                 )?.ranges ?? null)
               : null,
             match_status: match?.status ?? 'Unmatched',
+            differences: differences ?? null,
+            metadata_field_status: engine.result?.fieldStatus ?? null,
             match_basis: match?.basis ?? 'none',
             assembly: data?.instructions ?? null,
             cfg: data?.graph ?? null,
@@ -213,6 +219,8 @@ export class ComparisonExport {
               ir: fieldStatus('ir')
             },
             analysis_time_ms: engine.result?.provenance.timings.analysis ?? null,
+            analysis_mode: engine.result?.provenance.analysisMode ?? null,
+            ir_stage: data?.ir && 'stage' in data.ir ? data.ir.stage : null,
             query_time_ms: data?.elapsedMs ?? null,
             completeness:
               data?.provenance.completeness ?? engine.result?.provenance.completeness ?? 'partial',

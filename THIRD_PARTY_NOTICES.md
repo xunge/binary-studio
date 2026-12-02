@@ -9,7 +9,7 @@ External analysis engines are user-installed programs, not bundled by this appli
 | [radare2](https://github.com/radareorg/radare2) | [Primarily LGPL v3, mixed component licenses](https://github.com/radareorg/radare2/blob/master/COPYING.md) | External optional backend |
 | [r2ghidra](https://github.com/radareorg/r2ghidra) | [GPL v3](https://github.com/radareorg/r2ghidra/blob/master/COPYING), Ghidra core has separate notices | External optional plugin |
 | [Ghidra](https://github.com/NationalSecurityAgency/ghidra) | [Apache 2.0](https://github.com/NationalSecurityAgency/ghidra/blob/master/LICENSE), additional bundled notices | User-installed full Headless backend (12.2 tested) |
-| [angr](https://github.com/angr/angr) | [BSD 2-clause](https://github.com/angr/angr/blob/master/LICENSE), dependencies have separate licenses | Backend planned |
+| [angr](https://github.com/angr/angr) | [BSD 2-clause](https://github.com/angr/angr/blob/master/LICENSE), dependencies have separate licenses | User-installed independent backend (10.0.7 tested) |
 
 ## Existing runtime libraries
 
@@ -19,3 +19,9 @@ No new npm runtime dependency was added for multi-engine support.
 
 
 Binary Studio's own Java export/probe script is shipped under resources/engines/ghidra/scripts. The full Ghidra distribution, JDK and native decompiler remain user-installed; no upstream Ghidra source or binary distribution is embedded by this change. Its Apache 2.0 and bundled-component notices continue to apply to the installed engine.
+
+## angr worker dependencies in V0.3.3
+
+Binary Studio ships its own Python worker/protocol/analysis adapters under `resources/engines/angr`; it does not bundle or automatically install Python, angr, native libraries or their distributions. The verified environment uses Python 3.12.16 arm64, angr/CLE/archinfo/PyVEX 10.0.7 and Capstone 5.0.9. Installed distribution metadata reports `BSD-2-Clause` for angr, CLE and archinfo, and `BSD-2-Clause AND GPL-2.0-or-later` for PyVEX. Native/transitive components retain their own licenses and notices, including LibVEX and Capstone; consult the exact installed distribution before redistribution.
+
+This angr version supplies Claripy and AIL through `angr.claripy` and `angr.ailment`; neither a missing standalone distribution nor an absent optional Unicorn installation causes Binary Studio to install another package. The controlled dependency probe performs actual imports and a real CFG/decompiler self-test. No upstream angr output is replaced with another engine's decompilation.

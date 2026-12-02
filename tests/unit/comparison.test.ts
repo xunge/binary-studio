@@ -262,3 +262,16 @@ test('derived architecture slices tolerate absent endian observations without hi
   a.provenance.architectureSlice = 'arm:32:unknown'
   assert.ok(matchFunctions([a, b]).every((r) => r.status === 'Unsupported'))
 })
+
+test('explicit byte addresses preserve Thumb entry identity while incompatible modes remain unsupported', () => {
+  const a = input('rizin'),
+    b = input('angr', '0x8000')
+  a.functions = [{ ...fn('0x1001'), byteAddress: '0x1000', instructionMode: 'thumb' }]
+  b.functions = [{ ...fn('0x8001'), byteAddress: '0x8000', instructionMode: 'thumb' }]
+  const matched = matchFunctions([a, b])[0]!
+  assert.equal(matched.fileOffset, '0x0')
+  assert.equal(matched.status, 'Exact Match')
+  assert.equal(matched.candidates.angr?.[0].function.address, '0x8001')
+  b.functions[0]!.instructionMode = 'arm'
+  assert.equal(matchFunctions([a, b])[0]?.status, 'Unsupported')
+})

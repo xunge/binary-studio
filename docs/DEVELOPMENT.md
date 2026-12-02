@@ -1,82 +1,52 @@
-# Development guide
+# Development guide — V0.3.3
 
-## V0.3.2 development
+## Runtime and source layout
 
-The existing three backends are retained. New code is separated into `src/main/analysis/{BinaryIdentity,MultiEngineAnalysis,ComparisonExport}.ts`, `src/shared/{comparison,comparison-api,comparison-export}.ts`, the independent `views/compare` workspace and the Pinia comparison store. `IntermediateRepresentationView.vue` and `lib/ir-format.ts` provide the same real IR UI in the ordinary and comparison workspaces. `prepare-engine-switch.ts` prepares navigation data without mutating the ordinary workbench.
+Electron Main owns engine processes, source-file identity, configuration, session leases and exports. Preload exposes typed, bounded analysis methods; Vue Renderer uses Pinia, Dockview, Monaco, Vue Flow and ELK. `contextIsolation=true`, `nodeIntegration=false` and `sandbox=true` remain required. Trusted-window IPC and per-window session/job ownership apply to all four engines. Analyzed binaries are never executed.
 
-Use `./scripts/generate-cross-samples.sh` with actual Clang, `ld.lld` and `lld-link` (overrides `LD_LLD` and `LLD_LINK`). It retains both ELF relocatable objects and adds two linked ELF executables and x86-64 PE. Generated binaries stay under ignored `tests/samples/generated` and are never executed by the tests. A missing compiler/linker target fails explicitly. On PE, empty `iSSj` falls back to real `iSj` section mappings labelled `section-mapping`.
+`src/shared/engines.ts` exports the `builtinEngines` tuple for Rizin, radare2, Ghidra and angr, their supported/default analysis modes, configuration validation and provenance. Registry/manager, defaults, Settings, IPC, selectors, Compare and test tooling share this catalog. Configuration version 3 migrates versionless/v1/v2 settings while retaining existing paths, enablement, timeouts, options and default selection. Save settings as plain cloneable objects: reactive Vue proxies must be converted before invoking Preload.
 
-Run the six verification commands below. The existing Node test runner is retained. Unit fixtures are explicitly synthetic and used only for state/algorithm tests; integration/Electron tests use installed engines and actual generated binaries. The Electron harness supplies only OS picker destinations and observes real Main handlers/PIDs. Its injected getFunctions exception tests state rollback without replacing engine output. `scripts/check-comparison-window.mts` drives the actual Compare workspace. Additional real tests cancel Ghidra while its loading/import PID is alive.
+The existing Rizin/radare2 serialized transports and Ghidra Program/project backend remain independent. angr lives in `src/main/engines/angr` and `resources/engines/angr`. Its worker path is resolved from development resources or packaged `extraResources`; Renderer cannot supply a Python script, code expression or shell command. The worker starts with a fixed script and argument array, without a shell or network server.
 
-For performance, run `scripts/benchmark-large.mts` against a required absolute regular-file path of at least 10 MiB; see [ENGINE_PERFORMANCE.md](ENGINE_PERFORMANCE.md). Small samples are rejected as performance substitutes. The raw local 13.75 MB observation is retained in `docs/benchmarks/2026-12-01-xgettext.json`.
+`src/main/analysis/{BinaryIdentity,MultiEngineAnalysis,ComparisonExport}.ts` handles source identity, comparisons and streamed exports. Shared comparison/matching/difference modules preserve raw provider data. `src/shared/ir.ts` defines language-specific IR results; `IntermediateRepresentationView.vue` serves the ordinary and Compare workspaces. Engine switching prepares target metadata/listing before committing the new context.
 
-Renderer IPC payloads must be plain cloneable objects: Vue reactive selections are copied before invoking Preload, and structured view exports are serialized to plain JSON. New handlers enforce top-level trusted-window/session/job ownership, bounded parameters and Main-chosen file destinations. No target execution, shell concatenation or unrestricted Rizin command interface exists.
+## Installed engines and actual analysis
 
-See [MULTI_ENGINE_ARCHITECTURE.md](MULTI_ENGINE_ARCHITECTURE.md), [ENGINE_COMPARISON.md](ENGINE_COMPARISON.md) and [IR_VIEWER.md](IR_VIEWER.md) for cache bounds, lease/cancellation behavior and interpretation rules. The following older sections retain their version-specific history.
+The verified macOS arm64 environment has Rizin 0.9.1/rz-ghidra 0.9.0, radare2/r2ghidra 6.2.6, Ghidra 12.2/OpenJDK 25.0.5.1 and Python 3.12.16 with angr/CLE/archinfo/PyVEX 10.0.7 and Capstone 5.0.9. Claripy and AIL are integrated as `angr.claripy`/`angr.ailment`; Unicorn is optional and unused by these static operations. Tests and detection use the actual selected environment; they do not install or downgrade dependencies.
 
-## Architecture
+angr `openBinary` creates the Project/CLE loader and basic metadata. `analyzeBinary('fast')` performs actual CFGFast on that retained Project. Full mode, CFGEmulated and symbolic/path exploration are not implemented. Queries reuse the CFG/Knowledge Base. Native Decompiler results and actual Clinic `cc_graph` AIL are cached on demand; Clinic AIL is simplified pre-region-identification output, not raw unoptimized AIL. VEX comes from actual lifted blocks and IMark mappings. See [ANGR_ENGINE.md](ANGR_ENGINE.md) and [ANGR_WORKER_PROTOCOL.md](ANGR_WORKER_PROTOCOL.md).
 
-Electron Main owns one persistent, serialized Rizin process and read-only file handle per session. `NulFrameDecoder` handles the startup frame and arbitrary output chunk boundaries. `rizinJson.ts` preserves large JSON integer tokens. Main validates typed IPC arguments, verifies that each sender is a trusted application window, scopes sessions to their owner window, and releases the window's sessions on close. Preload exposes only typed analysis methods. External links are limited to HTTPS. Vue Renderer uses Pinia navigation state, Dockview Vue panels, a searchable keyboard command palette, TanStack virtualized lists, Vue Flow CFG and function call graphs, and ELK layered layout in a Web Worker. `BinaryOverview.vue` and `MemoryMapView.vue` are independent views over engine-derived data. `analysis-data.ts` holds tested block assignment, call graph indexing/cache, address mapping, CFG edge extraction, and decompiler annotation mapping. Per-binary user annotations are stored in Renderer local storage and do not alter the target or Rizin analysis database. Monaco displays read-only C output from `pdgj` and loads its editor Worker through Vite's `?worker` mechanism.
+Main enforces per-phase deadlines, serial worker requests, configurable concurrency, frame/output budgets, RSS limits and owned process-tree cleanup. Cancellation/timeout invalidates the affected worker session. `isSessionValid` lets EngineManager reject stale cached sessions and create a fresh session on reopen. A running analysis is not cancelled merely by sending another JSON request. Lease ownership protects sessions still retained by other workspaces.
 
-## Local versions
+## Data contracts
 
-- Electron 44.11.6, electron-vite 6.0.0, Vite 8.4.0, Vue 3.5.46.
-- Dockview Vue 8.11.0, Vue Flow core 1.48.2, ELK.js 0.12.2, Monaco 0.58.0, Pinia 4.1.0.
-- Rizin 0.9.1 at `/opt/homebrew/bin/rizin`; rz-ghidra 0.9.0 loads from the user's Rizin plugin directory in this environment.
-- Electron remains configured with `contextIsolation=true`, `nodeIntegration=false`, `sandbox=true`.
+File SHA256 and stat fingerprints remain fixed for each imported session. Exact source-file mappings establish cross-engine identity; virtual address minus image base is not a substitute. ET_REL retains real functions/C/IR even when unique segment mappings are unsupported, so unavailable mappings do not discard otherwise usable analysis. Optional strings, symbols and segment failures have explicit field statuses. Unknown counts remain null/Unknown.
 
-## Commands
+Function ranges preserve actual noncontiguous blocks. Thumb mode carries separate `address`, `byteAddress` and `instructionMode`; shared mapping uses real byte identity. A controlled real Thumb decoder validates this behavior, but a complete ARM32 ELF/PE/Mach-O workflow has not been verified. External/synthetic objects, zero fill, overlapping mappings and unsupported relocatable identity remain explicit.
+
+Decompiler annotations never infer an address from line number or text similarity. Rz-ghidra/r2ghidra coordinates are UTF-8 bytes; Ghidra coordinates are UTF-16. The inspected angr codegen uses Python Unicode code-point positions, which are converted to UTF-16 using actual instruction tags. Astral Unicode and exclusive ends are tested. Missing mappings remain unsupported while real pseudocode survives.
+
+VEX/AIL pages bind cursor identity to session, analysis revision, function and language; invalid/stale cursors fail explicitly. Statement/text/expression/block budgets retain truncation warnings and partial status. The viewer keeps a bounded set of pages, separates mapped/unmapped nodes and invalidates retained pages when continuation fails. Different languages, versions or stages are Not Comparable; same-language raw comparisons are not semantic equivalence.
+
+## Commands and verification
 
 ```sh
+./scripts/generate-samples.sh
+./scripts/generate-cross-samples.sh
 npm run dev
 npm run typecheck
 npm run lint
 npm test
 npm run test:integration
+npm run test:worker
 npm run test:electron
 npm run build
-./scripts/generate-samples.sh
 ```
 
-Generated Mach-O samples live in ignored `tests/samples/generated`. The generator builds ARM64 and x86-64 at O0–O3 and stripped variants; unsupported SDK targets fail with a nonzero exit.
+The generators use actual Clang/LLD, with `LD_LLD`/`LLD_LINK` overrides, and produce ignored Mach-O optimization/strip variants, ELF relocatable and linked executables, and x86-64 PE. Tests never execute those targets. Unit protocol fixtures are explicitly synthetic child processes; integration and Electron acceptance use installed engines and real files. `test:worker` discovers the actual angr interpreter through the same detector, then runs Python unittest discovery.
 
-## Real data contracts
+Electron acceptance covers Settings detection, engine switching/reuse, four-engine Compare, actual C/CFG/IR, Monaco Diff, JSON/JSONL/CSV Main save dialogs, cleanup and PID checks. Settings Proxy serialization is handled before IPC. Final command totals and any remaining limits belong in [TEST_REPORT.md](TEST_REPORT.md); a backend test does not stand in for GUI verification.
 
-- `iSj` and `iSSj` provide section and segment metadata. Overview hashes and entropy stream bytes through the Main process file handle. A protection is shown as enabled/disabled only when Rizin returns a boolean; otherwise it is `Unknown`.
-- Virtual Hex addresses are translated through segment virtual/file sizes. Reads label actual file bytes, zero-fill bytes, and unmapped addresses separately. Offset reads return only `bytesRead` bytes at EOF.
-- The tested Rizin 0.9.1 `pdgj` response includes `code` and an `annotations` array with `start`, `end`, `type`, and `offset` for offset annotations. `addressMap` is optional and is not assumed. The renderer-facing address map uses hexadecimal strings to preserve 64-bit precision.
-- `agc json` is indexed once per analysis session into node, outgoing, and incoming maps. A new analysis invalidates that cache.
+The large-file benchmark supports four engines, concurrency 1/2, an engine subset and strict unique file-offset selections. See [ENGINE_PERFORMANCE.md](ENGINE_PERFORMANCE.md) for reproducible commands, the historical V0.3.2 dataset and actual V0.3.3 serial/concurrent observations. Different recovered function bodies and analysis modes limit performance interpretation.
 
-## V0.2.2 changes and remaining scope
-
-Rz-ghidra 0.9.0 `pdgj` annotation `start/end` values are UTF-8 byte offsets into generated code, with an exclusive end. `buildDecompileSourceIndex` accepts only valid code-point boundaries, converts them to UTF-16 offsets, and computes one-based Monaco line/column positions. It retains annotation names, syntax types and real addresses, indexes source ranges by address, and never infers an address when an annotation lacks one. The editor uses these ranges for source/assembly highlighting and clickable function-reference navigation.
-
-The decompiler LRU is limited to 24 entries and keyed by session ID, analysis revision, function address and engine identity. Request versions discard stale responses. Initial function display no longer waits for Overview completion. Overview is asynchronous but still runs on the main process; it has not yet been moved to a streaming Worker Thread.
-
-Rizin sessions now track `starting`, `ready`, `closing` and `failed` states. Timeouts, process errors/exits and closes reject queued work and release the file handle. `NulFrameDecoder` avoids repeated concatenation and rejects incomplete or complete frames above 16 MiB.
-
-Implemented and tested this iteration: annotation coordinate conversion and real `pdgj` extraction, pseudocode reference click navigation, bounded decompiler cache, stale call graph clearing, async initial Overview, session lifecycle cleanup, NUL frame limit, and child PID cleanup.
-
-Still outstanding: dedicated Worker Thread/streaming Overview calculations and task panel; cached function/block interval indexes; LinearDisassemblyView; SearchService/SearchView with categorized, paged wildcard/assembly/comment search; real switch/indirect sample matrix; and the requested large-file, linear-navigation and global-search acceptance tests. These are not exposed as completed features.
-
-## Security and identity
-
-The Electron application ID is `com.binarystudio.app` in both runtime and builder configuration. Target binaries are never executed. macOS usage strings for camera, microphone, Documents and Downloads were removed because the application does not request those capabilities.
-
-
-## V0.3.0 stage one
-
-The Main process now registers Rizin and optional radare2 through `EngineRegistry`, with `EngineManager` routing each existing UUID session to its own backend. The legacy typed Preload methods are retained; `openBinary(path?, engineId?)` and `checkEngine(engineId?)` add optional selection. New settings/detection IPC handlers use the same trusted-renderer boundary and validate all saved configuration. Binary paths resolve to regular files before the child is spawned; addresses are bounded to 64 bits and both Hex APIs validate lengths/modes.
-
-Settings use Electron userData and an atomic file replacement. External execution always uses fixed argument arrays; no shell commands are exposed to Renderer. Engines remain user-installed. Detection checks engine identity, optional plugin commands and a real framed Pipe `ij` query with a five-second timeout. Existing session plugin availability is retained separately from newly detected engines.
-
-See [MULTI_ENGINE_ARCHITECTURE.md](MULTI_ENGINE_ARCHITECTURE.md) for lifecycle and isolation details and [ENGINE_INSTALLATION.md](ENGINE_INSTALLATION.md) for detection paths and optional-engine limitations. Linear disassembly/IR was a backend provider at that stage; V0.3.2 adds the independent viewer. The stage-one radare2 adapters have not been validated against an installed radare2 release on this host.
-
-
-## V0.3.1 full Ghidra
-
-See [GHIDRA_ENGINE.md](GHIDRA_ENGINE.md) for the implemented Headless/Program lifecycle, Java source, validated file protocol, decompiler token semantics, P-code and resource limits. [ENGINE_PERFORMANCE.md](ENGINE_PERFORMANCE.md) distinguishes JVM/import/analysis/query/native decompile/cache measurements. Full Ghidra is registered through the existing EngineManager and uses the same secure IPC/workbench views.
-
-Settings migration upgrades versionless two-engine files to version 2 without losing prior paths/defaults/timeouts. The interface now formally declares `configure(config)`; the Rizin class retains its string/timeout overload for compatibility. Ghidra uses isolated per-session configuration snapshots. `getAnalysisProvenance` is a separate compatible metadata API; `getIntermediateRepresentation` exposes real providers through typed, address-validated IPC. Both remain subject to window session ownership checks.
-
-Use `scripts/generate-cross-samples.sh` for the independent freestanding C fixture. This host produced real x86-64/AArch64 ELF relocatable objects. PE linking was unavailable (script exit 2 for missing lld-link), so no PE executable is claimed. Existing 16 Mach-O samples and all 70 previous unit/integration cases remain covered.
+See [MULTI_ENGINE_ARCHITECTURE.md](MULTI_ENGINE_ARCHITECTURE.md), [ENGINE_COMPARISON.md](ENGINE_COMPARISON.md), [IR_VIEWER.md](IR_VIEWER.md) and [COMPARISON_DATA_FORMAT.md](COMPARISON_DATA_FORMAT.md). A resident PyGhidra service, persistent analysis database, dynamic debugger and AI features remain outside this implementation.

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.3 — 2026-12-02
+
+- Added angr as a fourth independent backend with a persistent per-session Python Worker, retained Project/CLE/CFGFast/Knowledge Base, native C decompilation and actual file mappings.
+- Centralized built-in engine descriptors, migrated settings to version 3 and preserved prior engine options. Added Python/dependency capability probes, safe CFGFast/decompiler options and independent resource budgets. angr exposes its real Fast-only mode, including default manager analysis.
+- Added strict bounded JSON Lines framing, stdout isolation, request/session checks, runtime response validation, serialized requests, deadlines/RSS limits, owned process-tree cleanup and invalid-session eviction/reopen.
+- Added real VEX and simplified Clinic AIL with instruction tags, typed expression details, authenticated revision-bound backend paging, exact response budgets and explicit truncation/partial status.
+- Extended the existing IR Viewer and Compare workspace to four engines with readable adaptive C panels/tabs, representation-aware difference dimensions, optional metadata failure isolation and preserved ET_REL function results.
+- Preserved original mode-bearing addresses alongside byte addresses for Thumb functions/instructions/blocks, matching, Hex and switch preparation; complete ARM32 format support remains unverified.
+- Extended JSON/JSONL and CSV provenance/field statuses and verified all three native save flows in Electron. Fixed reactive Settings payload cloning.
+- Added real Node/Python/GUI and lifecycle regression coverage, retained previous cases, and recorded matched-entry serial/concurrent xgettext measurements with raw evidence. No engine/dependency installation, target execution, symbolic exploration, AI, database or PyGhidra service was added.
+
+
 ## 0.3.2 — 2026-12-01
 
 - Added an independent Dockview/Pinia Compare workspace for actual Rizin, radare2 and full Ghidra sessions, with bounded global scheduling, lease-safe reuse, per-engine cancel/retry, logs and source metadata.

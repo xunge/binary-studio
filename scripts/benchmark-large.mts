@@ -8,9 +8,24 @@ import { EngineManager } from '../src/main/engines/core/EngineManager.ts'
 import { RizinEngine } from '../src/main/engines/RizinEngine.ts'
 import { Radare2Engine } from '../src/main/engines/radare2/Radare2Engine.ts'
 import { GhidraEngine } from '../src/main/engines/ghidra/GhidraEngine.ts'
-import { defaultEngineSettings, type EngineId } from '../src/shared/engines.ts'
+import {
+  defaultEngineSettings,
+  builtinEngines,
+  isEngineId,
+  type EngineId
+} from '../src/shared/engines.ts'
+import { AngrEngine } from '../src/main/engines/angr/AngrEngine.ts'
+import { normalizeEngineAddress } from '../src/shared/engine-address.ts'
+import type { BinaryFunction } from '../src/shared/types/index.ts'
+import { binaryIdentities } from '../src/main/analysis/BinaryIdentity.ts'
 
-const engines: EngineId[] = ['rizin', 'radare2', 'ghidra']
+const requestedEngines = process.env.ENGINES?.split(',').map((value) => value.trim())
+if (requestedEngines?.some((value) => !isEngineId(value)))
+  throw new Error('ENGINES contains an unknown engine')
+const engines: EngineId[] = requestedEngines
+  ? [...new Set(requestedEngines.filter(isEngineId))]
+  : builtinEngines.map((engine) => engine.id)
+if (!engines.length) throw new Error('ENGINES must select at least one engine')
 const run = promisify(execFile)
 const inputPath = process.env.BINARY_STUDIO_BENCHMARK_PATH
 function integer(name: string, fallback: number, min: number, max: number): number {
@@ -23,7 +38,20 @@ const analysisTimeoutMs = integer('ANALYSIS_TIMEOUT_MS', 60000, 1000, 1800000)
 const queryTimeoutMs = integer('QUERY_TIMEOUT_MS', 20000, 1000, 1800000)
 const functionLimit = integer('FUNCTION_QUERY_LIMIT', 3, 2, 3)
 const sampleIntervalMs = 500
-const mode = 'full' as const
+const concurrency = integer('BENCHMARK_CONCURRENCY', 2, 1, 2)
+const requestedOffsets = process.env.BINARY_STUDIO_BENCHMARK_OFFSETS?.split(',').map((value) => {
+  const offset = value.trim()
+  if (!/^0x[\da-f]{1,16}$/i.test(offset))
+    throw new Error('BINARY_STUDIO_BENCHMARK_OFFSETS requires comma-separated hexadecimal offsets')
+  return `0x${BigInt(offset).toString(16)}`
+})
+if (
+  requestedOffsets &&
+  (new Set(requestedOffsets).size !== requestedOffsets.length ||
+    requestedOffsets.length > functionLimit)
+)
+  throw new Error('Benchmark offsets must be distinct and no longer than FUNCTION_QUERY_LIMIT')
+const modeFor = (id: EngineId): 'fast' | 'full' => (id === 'angr' ? 'fast' : 'full')
 type Measurement = {
   status: 'success' | 'failed' | 'timed_out' | 'cancelled' | 'skipped'
   elapsedMs: number | null
@@ -43,6 +71,8 @@ async function worker(engineId: EngineId): Promise<void> {
   manager.register(new RizinEngine())
   manager.register(new Radare2Engine())
   manager.register(new GhidraEngine())
+  manager.register(new AngrEngine())
+  const mode = modeFor(engineId)
   const settings = defaultEngineSettings()
   for (const id of engines) {
     settings.engines[id].enabled = true
@@ -80,6 +110,15 @@ async function worker(engineId: EngineId): Promise<void> {
     functionEnumeration: skipped(),
     functionCount: null as number | null,
     functionQueries: [] as unknown[],
+    requestedOffsets: requestedOffsets ?? null,
+    selectionErrors: [] as { fileOffset: string; reason: string; matches: unknown[] }[],
+    selectedFunctions: [] as {
+      name: string
+      address: string
+      addressSpace?: string
+      fileOffset: string | null
+    }[],
+    queryStatistics: null as unknown,
     repeatedFunctionQuery: null as unknown,
     provenance: null as unknown,
     provenanceError: null as string | null,
@@ -158,7 +197,10 @@ async function worker(engineId: EngineId): Promise<void> {
         disassembly: () => backend.getDisassembly(session!, address),
         cfg: () => backend.getControlFlowGraph(session!, address),
         decompile: () => backend.decompileFunction(session!, address),
-        ir: () => backend.getIntermediateRepresentation(session!, address)
+        ir: () => backend.getIntermediateRepresentation(session!, address),
+        ...(engineId === 'angr' && backend.getIRPage
+          ? { ail: () => backend.getIRPage!(session!, address, 'ail') }
+          : {})
       }
       return Object.fromEntries(
         await Promise.all(
@@ -168,7 +210,7 @@ async function worker(engineId: EngineId): Promise<void> {
               const value = await execute()
               const summary = Array.isArray(value)
                 ? { rows: value.length }
-                : 'blocks' in value
+                : 'edges' in value
                   ? { blocks: value.blocks.length, edges: value.edges.length }
                   : 'code' in value
                     ? { characters: value.code.length }
@@ -177,7 +219,10 @@ async function worker(engineId: EngineId): Promise<void> {
                         instructions: value.instructions.length,
                         instructionPcode: value.pcode?.length ?? null,
                         highPcode: value.high?.length ?? null,
-                        highError: value.highError ?? null
+                        highError: value.highError ?? null,
+                        statements: 'statements' in value ? value.statements.length : null,
+                        stage: 'stage' in value ? value.stage : null,
+                        hasContinuation: 'nextCursor' in value ? !!value.nextCursor : false
                       }
               return [
                 operation,
@@ -258,11 +303,68 @@ async function worker(engineId: EngineId): Promise<void> {
       return true
     })
     // Evenly spaced deterministic addresses, rather than repeatedly querying entry stubs.
+    const segments = await manager.backend(session!).getSegments(session!)
+    const mapped = candidates.map((fn) => ({
+      fn,
+      locations: normalizeEngineAddress(
+        fn.address,
+        segments,
+        opened.data!.info.base,
+        fn.addressSpace ?? opened.data!.info.addressSpace
+      )
+    }))
     const count = Math.min(functionLimit, candidates.length)
-    const selected = Array.from(
-      { length: count },
-      (_, index) => candidates[Math.floor((index * candidates.length) / count)]
-    )
+    let selected: BinaryFunction[]
+    if (requestedOffsets) {
+      selected = []
+      for (const offset of requestedOffsets) {
+        const matches = mapped.filter((item) =>
+          item.locations.some(
+            (location) => location.kind === 'file-offset' && location.address === offset
+          )
+        )
+        if (
+          matches.length !== 1 ||
+          matches[0].locations.length !== 1 ||
+          matches[0].locations[0].kind !== 'file-offset'
+        ) {
+          output.selectionErrors.push({
+            fileOffset: offset,
+            reason: matches.length
+              ? 'Ambiguous function entry or file mapping'
+              : 'No eligible function entry has this file offset',
+            matches: matches.map((item) => ({
+              address: item.fn.address,
+              locations: item.locations
+            }))
+          })
+          continue
+        }
+        selected.push(matches[0].fn)
+      }
+    } else {
+      selected = Array.from(
+        { length: count },
+        (_, index) => candidates[Math.floor((index * candidates.length) / count)]
+      )
+    }
+    output.selectedFunctions = selected.map((fn) => {
+      const locations = normalizeEngineAddress(
+        fn.address,
+        segments,
+        opened.data!.info.base,
+        fn.addressSpace ?? opened.data!.info.addressSpace
+      )
+      return {
+        name: fn.name,
+        address: fn.address,
+        addressSpace: fn.addressSpace,
+        fileOffset:
+          locations.length === 1 && locations[0].kind === 'file-offset'
+            ? locations[0].address
+            : null
+      }
+    })
     for (const fn of selected) {
       if (stopRun) break
       output.functionQueries.push(
@@ -274,7 +376,38 @@ async function worker(engineId: EngineId): Promise<void> {
         selected[0].address,
         'same-function-repeat'
       )
-    output.status = stopRun ? (cancelled ? 'cancelled' : 'timed_out') : 'completed'
+    const durations = output.functionQueries
+      .flatMap((query) => {
+        if (
+          query &&
+          typeof query === 'object' &&
+          'status' in query &&
+          query.status === 'success' &&
+          'elapsedMs' in query &&
+          typeof query.elapsedMs === 'number'
+        )
+          return [query.elapsedMs]
+        return []
+      })
+      .sort((a, b) => a - b)
+    output.queryStatistics = {
+      samples: durations.length,
+      medianMs: durations.length
+        ? (durations[Math.floor((durations.length - 1) / 2)] +
+            durations[Math.ceil((durations.length - 1) / 2)]) /
+          2
+        : null,
+      p95Ms: durations.length >= 3 ? durations[Math.ceil(durations.length * 0.95) - 1] : null,
+      interpretation:
+        'Distinct function batch wall times only; nested provider/phase timings are not summed'
+    }
+    output.status = stopRun
+      ? cancelled
+        ? 'cancelled'
+        : 'timed_out'
+      : output.selectionErrors.length
+        ? 'partial'
+        : 'completed'
   } finally {
     output.provenance = await provenance()
     output.cancelled = cancelled
@@ -316,7 +449,7 @@ async function launch(engineId: EngineId): Promise<unknown> {
       done = false
     const memory: Memory = {
       method:
-        'ps RSS sum of recognized engine/JVM child roots and descendants; excludes Node worker; sampled, not OS high-water mark',
+        'ps RSS sum of recognized engine/JVM/Python child roots and descendants; excludes Node worker; sampled, not OS high-water mark',
       intervalMs: sampleIntervalMs,
       sampledPeakRssBytes: null,
       samples: 0,
@@ -360,7 +493,9 @@ async function launch(engineId: EngineId): Promise<unknown> {
             .filter(
               (row) =>
                 tree.has(row.pid) &&
-                /^(?:rizin|radare2|java|java\.exe|analyzeHeadless)$/.test(basename(row.command))
+                /^(?:rizin|radare2|java|java\.exe|analyzeHeadless|python(?:3(?:\.\d+)?)?(?:\.exe)?|Python)$/.test(
+                  basename(row.command)
+                )
             )
             .map((row) => row.pid)
         )
@@ -486,6 +621,7 @@ async function main(): Promise<void> {
     throw new Error(
       'Large benchmark requires a regular file >=10 MiB; small generated fixtures are refused'
     )
+  const identity = await binaryIdentities.capture(resolvedPath)
   const startedAt = new Date().toISOString()
   const results: unknown[] = new Array(engines.length)
   let next = 0,
@@ -496,7 +632,7 @@ async function main(): Promise<void> {
   process.on('SIGINT', stop)
   process.on('SIGTERM', stop)
   await Promise.all(
-    Array.from({ length: 2 }, async () => {
+    Array.from({ length: concurrency }, async () => {
       while (next < engines.length && !interrupted) {
         const index = next++
         results[index] = await launch(engines[index])
@@ -511,11 +647,15 @@ async function main(): Promise<void> {
   process.stdout.write(
     `${JSON.stringify(
       {
-        schemaVersion: 1,
+        schemaVersion: 2,
         startedAt,
         finishedAt: new Date().toISOString(),
         cancelled: interrupted,
-        input: { path: resolvedPath, exactFileSizeBytes: file.size.toString() },
+        input: {
+          path: resolvedPath,
+          exactFileSizeBytes: file.size.toString(),
+          binarySha256: identity.binarySha256
+        },
         machine: {
           os: platform(),
           release: release(),
@@ -526,8 +666,9 @@ async function main(): Promise<void> {
           nodeVersion: process.version
         },
         methodology: {
-          mode,
-          concurrency: 2,
+          modes: Object.fromEntries(engines.map((id) => [id, modeFor(id)])),
+          concurrency,
+          requestedFileOffsets: requestedOffsets ?? null,
           analysisTimeoutMs,
           queryTimeoutMs,
           distinctFunctionLimit: functionLimit,
@@ -536,8 +677,8 @@ async function main(): Promise<void> {
           executesTarget: false,
           uiLatencyMeasured: false,
           notes: [
-            'Full static analysis; each query batch requests disassembly, CFG, decompile and IR. Unsupported operations stay failed.',
-            'No query for another function precedes distinct samples. Function metadata enumeration may be cached by providers.',
+            'Full static analysis for Rizin/radare2/Ghidra; actual CFGFast fast mode for angr. Each batch requests disassembly, CFG, decompile and IR; angr adds AIL. Unsupported operations stay failed.',
+            'Fixed-offset mode requires exactly one eligible function entry and exactly one real file mapping; missing/ambiguous selections have no fallback. Without requested offsets, deterministic provider-list sampling is not matched across engines.',
             'RSS is null when no engine child can be recognized and attributed. Missed short-lived processes are not zero RSS.',
             'No cache assumption for Rizin/radare2; Ghidra counters are retained in provenance; nested timings must not be added.'
           ]

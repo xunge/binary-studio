@@ -35,6 +35,7 @@ export interface BinaryAnalysisEngine extends EngineOperations {
     path?: string,
     onCreated?: (sessionId: string) => void
   ): ReturnType<AnalysisApi['openBinary']>
+  isSessionValid?(id: string): boolean
   invalidateFunction?(id: string, address: string): void
   getProvenance?(id: string): Promise<AnalysisProvenance>
   configure(config: EngineConfiguration): void
@@ -48,6 +49,13 @@ export interface BinaryAnalysisEngine extends EngineOperations {
     address: string,
     count?: number
   ): ReturnType<AnalysisApi['getDisassembly']>
+  getIRPage?(
+    sessionId: string,
+    address: string,
+    language: 'vex' | 'ail',
+    cursor?: string,
+    limit?: number
+  ): Promise<import('../../../shared/ir.ts').PagedIRResult>
   getIntermediateRepresentation(sessionId: string, address: string): Promise<IRResult>
   closeAll(): Promise<void>
   setLogger(callback: (sessionId: string, message: string) => void): void

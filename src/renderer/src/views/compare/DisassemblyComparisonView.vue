@@ -161,7 +161,7 @@ function synchronize(event: Event): void {
     <div
       v-else
       class="panels"
-      :style="{ gridTemplateColumns: `repeat(${Math.max(1, panels.length)},minmax(0,1fr))` }"
+      :style="{ gridTemplateColumns: `repeat(${Math.max(1, panels.length)},minmax(380px,1fr))` }"
       @scroll.capture="synchronize"
     >
       <section v-for="panel in panels" :key="panel.engineId">
@@ -247,7 +247,7 @@ button:disabled {
   flex: 1;
   min-height: 0;
   display: grid;
-  overflow: hidden;
+  overflow: auto;
 }
 section {
   display: flex;

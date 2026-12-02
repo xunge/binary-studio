@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { EngineManager } from '../engines/core/EngineManager.ts'
-import type { EngineId } from '../../shared/engines.ts'
+import { builtinEngines, type EngineId, type AnalysisFieldState } from '../../shared/engines.ts'
 import type {
   ComparisonJob,
   ComparisonTask,
@@ -54,7 +54,7 @@ export class MultiEngineAnalysis {
       tasks: [...new Set(engines)].map((engineId) => ({
         engineId,
         status: 'queued',
-        mode: 'full',
+        mode: builtinEngines.find((engine) => engine.id === engineId)!.defaultAnalysisMode,
         logs: []
       })),
       closed: false,
@@ -128,13 +128,43 @@ export class MultiEngineAnalysis {
       job.version++
       const reused = await this.manager.ensureAnalyzed(opened.sessionId, task.mode)
       const engine = this.manager.backend(opened.sessionId)
-      const [functions, segments, strings, symbols, provenance] = await Promise.all([
-        engine.getFunctions(opened.sessionId),
+      const functions = await engine.getFunctions(opened.sessionId)
+      const optional = await Promise.allSettled([
         engine.getSegments(opened.sessionId),
         engine.getStrings(opened.sessionId),
-        engine.getSymbols(opened.sessionId),
-        this.manager.getProvenance(opened.sessionId)
-      ])
+        engine.getSymbols(opened.sessionId)
+      ] as const)
+      const segments = optional[0]!.status === 'fulfilled' ? optional[0]!.value : []
+      const provenance = await this.manager.getProvenance(opened.sessionId)
+      const fieldStatus: Record<
+        'functions' | 'segments' | 'strings' | 'symbols',
+        AnalysisFieldState
+      > = {
+        functions: { status: 'fetched' },
+        segments: { status: 'fetched' },
+        strings: { status: 'not-fetched' },
+        symbols: { status: 'not-fetched' }
+      }
+      const counts: { functions: number; strings: number | null; symbols: number | null } = {
+        functions: functions.length,
+        strings: null,
+        symbols: null
+      }
+      for (const [index, field] of (['segments', 'strings', 'symbols'] as const).entries()) {
+        const response = optional[index]!
+        if (response.status === 'fulfilled') {
+          if (field !== 'segments') counts[field] = response.value.length
+          fieldStatus[field] = provenance.fieldStatus?.[field] ?? { status: 'fetched' }
+        } else {
+          const error = String(response.reason)
+          fieldStatus[field] = {
+            status: /unsupported/i.test(error) ? 'unsupported' : 'failed',
+            error
+          }
+          provenance.warnings.push(`${field}: ${error}`)
+          provenance.completeness = 'partial'
+        }
+      }
       await this.manager.verifySession(opened.sessionId)
       if (job.closed || job.cancelled.has(task.engineId))
         throw new Error('Comparison task cancelled')
@@ -145,7 +175,8 @@ export class MultiEngineAnalysis {
         functions,
         segments,
         provenance,
-        counts: { functions: functions.length, strings: strings.length, symbols: symbols.length },
+        counts,
+        fieldStatus,
         cacheHit: reused
       }
       task.status = 'ready'
@@ -288,6 +319,17 @@ export class MultiEngineAnalysis {
         operationElapsedMs: value.elapsedMs,
         cacheHit: false
       }
+      value.fieldStatus = Object.fromEntries(
+        fields.map((field) => [
+          field,
+          value.errors[field]
+            ? {
+                status: /unsupported/i.test(value.errors[field]!) ? 'unsupported' : 'failed',
+                error: value.errors[field]
+              }
+            : (value.provenance.fieldStatus?.[field] ?? { status: 'fetched' })
+        ])
+      )
       if (Object.keys(value.errors).length)
         value.status = Object.values(value.errors).every((message) =>
           message?.includes('unsupported capability')

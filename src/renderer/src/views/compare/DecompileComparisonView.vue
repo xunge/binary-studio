@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useElementSize } from '@vueuse/core'
 import MonacoEditor from '../../components/MonacoEditor.vue'
 import MonacoDiffEditor from '../../components/MonacoDiffEditor.vue'
 import { buildDecompileSourceIndex } from '../../../../shared/analysis-data'
@@ -15,7 +16,12 @@ const emit = defineEmits<{
   refresh: [engineId: EngineId]
   export: [value: unknown]
 }>()
-const mode = ref<'two' | 'three' | 'tabs' | 'diff'>('three')
+const container = ref<HTMLElement | null>(null)
+const { width } = useElementSize(container)
+const mode = ref<'auto' | 'two' | 'three' | 'four' | 'tabs' | 'diff'>('auto')
+const effectiveMode = computed(() =>
+  mode.value === 'auto' ? (width.value >= props.panels.length * 420 ? 'four' : 'tabs') : mode.value
+)
 const left = ref<EngineId>('rizin'),
   right = ref<EngineId>('radare2'),
   active = ref<EngineId>('rizin')
@@ -44,11 +50,11 @@ watch(
 const leftPanel = computed(() => props.panels.find((p) => p.engineId === left.value))
 const rightPanel = computed(() => props.panels.find((p) => p.engineId === right.value))
 const visible = computed(() =>
-  mode.value === 'tabs'
+  effectiveMode.value === 'tabs'
     ? props.panels.filter((p) => p.engineId === active.value)
-    : mode.value === 'two'
+    : effectiveMode.value === 'two'
       ? props.panels.filter((p) => p.engineId === left.value || p.engineId === right.value)
-      : props.panels
+      : props.panels.slice(0, effectiveMode.value === 'three' ? 3 : 4)
 )
 const indexes = computed(
   () =>
@@ -103,18 +109,27 @@ async function copy(panel: ComparisonPanel): Promise<void> {
 }
 </script>
 <template>
-  <div class="comparison">
+  <div ref="container" class="comparison">
     <div class="toolbar">
       <strong>DECOMPILATION</strong>
       <button
-        v-for="item in ['two', 'three', 'tabs', 'diff'] as const"
+        v-for="item in ['auto', 'two', 'three', 'four', 'tabs', 'diff'] as const"
         :key="item"
         :class="{ selected: mode === item }"
         @click="mode = item"
       >
-        {{ { two: 'Two panels', three: 'All panels', tabs: 'Tabs', diff: 'Text diff' }[item] }}
+        {{
+          {
+            auto: 'Auto',
+            two: 'Two panels',
+            three: 'Three panels',
+            four: 'Four panels',
+            tabs: 'Tabs',
+            diff: 'Text diff'
+          }[item]
+        }}
       </button>
-      <template v-if="mode === 'two' || mode === 'diff'">
+      <template v-if="effectiveMode === 'two' || effectiveMode === 'diff'">
         <select v-model="left" aria-label="Original engine">
           <option v-for="p in panels" :key="p.engineId" :value="p.engineId">
             {{ p.engineName }}
@@ -131,10 +146,10 @@ async function copy(panel: ComparisonPanel): Promise<void> {
       <button class="export" @click="emit('export', panels)">Export</button>
     </div>
     <div class="lineage">
-      Ghidra, rz-ghidra and r2ghidra share Ghidra decompiler technology. Text agreement does not
-      imply independent validation.
+      angr uses its own decompiler. Ghidra, rz-ghidra and r2ghidra share Ghidra decompiler
+      technology. Text agreement does not imply independent validation.
     </div>
-    <div v-if="mode === 'tabs'" class="toolbar tabs">
+    <div v-if="effectiveMode === 'tabs'" class="toolbar tabs">
       <button
         v-for="p in panels"
         :key="p.engineId"
@@ -144,7 +159,7 @@ async function copy(panel: ComparisonPanel): Promise<void> {
         {{ p.engineName }} · {{ p.status }}
       </button>
     </div>
-    <template v-if="mode === 'diff'">
+    <template v-if="effectiveMode === 'diff'">
       <div class="diff-label">
         <span
           >{{ leftPanel?.engineName }} ·
@@ -173,7 +188,9 @@ async function copy(panel: ComparisonPanel): Promise<void> {
     <div
       v-else
       class="panels"
-      :style="{ gridTemplateColumns: `repeat(${Math.max(1, visible.length)}, minmax(0,1fr))` }"
+      :style="{
+        gridTemplateColumns: `repeat(${Math.max(1, visible.length)}, minmax(${effectiveMode === 'tabs' ? '0' : '420px'},1fr))`
+      }"
     >
       <section v-for="panel in visible" :key="panel.engineId" class="panel">
         <header>
@@ -274,7 +291,7 @@ button:disabled {
   flex: 1;
   min-height: 0;
   display: grid;
-  overflow: hidden;
+  overflow: auto;
 }
 .panel {
   min-width: 0;

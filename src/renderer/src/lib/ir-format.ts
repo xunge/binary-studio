@@ -1,11 +1,16 @@
-import type { IRResult, PcodeOperation, PcodeVarnode } from '../../../shared/engines'
+import type { PcodeOperation, PcodeVarnode } from '../../../shared/engines'
+import type { AngrIRStatement, IRResult, PagedIRResult } from '../../../shared/ir'
 import type { Instruction } from '../../../shared/types'
 
 export type IRLevel = 'instruction' | 'high'
 export interface IRRow {
   id: string
   language: IRResult['language']
-  address: string
+  address?: string
+  mapped?: boolean
+  kind?: string
+  type?: string
+  details?: Record<string, unknown>
   addressSpace?: string
   basicBlock?: string
   sequence?: number
@@ -15,7 +20,7 @@ export interface IRRow {
   text: string
   assembly?: Instruction
   /** Original operation, including all engine-provided metadata. */
-  raw?: PcodeOperation
+  raw?: PcodeOperation | AngrIRStatement
 }
 
 function addressKey(address: string): string {
@@ -61,6 +66,28 @@ export function normalizeIR(
       return candidates[0]
     return undefined
   }
+  if (result.language === 'vex' || result.language === 'ail') {
+    return result.statements.map((statement) => ({
+      id: `${result.language}:${statement.id}`,
+      language: result.language,
+      address: statement.mapped ? statement.address : undefined,
+      mapped: statement.mapped && statement.address !== undefined,
+      addressSpace: statement.addressSpace,
+      basicBlock: statement.blockAddress,
+      sequence: statement.index,
+      kind: statement.kind,
+      opcode: statement.opcode,
+      type: statement.type,
+      details: statement.details,
+      inputs: [],
+      text: statement.text,
+      assembly:
+        statement.mapped && statement.address
+          ? lookup(statement.address, statement.addressSpace)
+          : undefined,
+      raw: statement
+    }))
+  }
   if (result.language !== 'pcode') {
     return result.instructions.map((instruction, index) => ({
       id: `text:${index}`,
@@ -100,7 +127,8 @@ export function filterIRRows(
   return rows.filter((row) => {
     if (
       current &&
-      (!sameIRAddress(row.address, current.address) ||
+      (!row.address ||
+        !sameIRAddress(row.address, current.address) ||
         (current.addressSpace && row.addressSpace && current.addressSpace !== row.addressSpace))
     )
       return false
@@ -111,6 +139,10 @@ export function filterIRRows(
         row.addressSpace,
         row.basicBlock,
         row.sequence,
+        row.kind,
+        row.type,
+        row.opcode,
+        JSON.stringify(row.details ?? {}),
         row.text,
         row.assembly?.mnemonic,
         row.assembly?.operands
@@ -120,4 +152,63 @@ export function filterIRRows(
         .includes(needle)
     )
   })
+}
+
+export type IRScope = 'function' | 'block' | 'instruction'
+export function scopeIRRows(
+  rows: readonly IRRow[],
+  scope: IRScope,
+  selection?: { address: string; addressSpace?: string },
+  blockAddress?: string
+): IRRow[] {
+  if (scope === 'function') return [...rows]
+  if (scope === 'instruction') return selection ? filterIRRows(rows, '', selection) : []
+  if (!blockAddress) return []
+  return rows.filter(
+    (row) => row.basicBlock !== undefined && sameIRAddress(row.basicBlock, blockAddress)
+  )
+}
+
+/** Reject pages from stale sessions, revisions, functions, languages or analysis stages. */
+export function appendIRPage(
+  pages: readonly PagedIRResult[],
+  page: PagedIRResult,
+  maxPages = 8
+): PagedIRResult[] {
+  const first = pages[0]
+  if (
+    first &&
+    (first.sessionId !== page.sessionId ||
+      first.analysisRevision !== page.analysisRevision ||
+      !sameIRAddress(first.functionAddress, page.functionAddress) ||
+      first.language !== page.language ||
+      first.stage !== page.stage)
+  )
+    throw new Error('IR cursor context changed; refresh the representation')
+  return [...pages, page].slice(-Math.max(1, maxPages))
+}
+export function mergeIRPages(pages: readonly PagedIRResult[]): PagedIRResult | null {
+  const last = pages.at(-1)
+  if (!last) return null
+  const statements = new Map<string, AngrIRStatement>()
+  const blocks = new Map<string, PagedIRResult['blocks'][number]>()
+  for (const page of pages) {
+    for (const statement of page.statements) statements.set(statement.id, statement)
+    for (const block of page.blocks) {
+      const key = `${block.addressSpace ?? ''}:${block.address}`
+      const previous = blocks.get(key)
+      blocks.set(key, {
+        ...previous,
+        ...block,
+        // Worker rawText is page-local, including when a block spans several pages.
+        rawText: [previous?.rawText, block.rawText].filter(Boolean).join('\n') || undefined
+      })
+    }
+  }
+  return {
+    ...last,
+    statements: [...statements.values()],
+    blocks: [...blocks.values()],
+    warnings: [...new Set(pages.flatMap((page) => page.warnings))]
+  }
 }

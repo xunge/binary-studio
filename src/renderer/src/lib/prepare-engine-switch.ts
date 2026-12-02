@@ -10,7 +10,14 @@ export interface PreparedEngineSwitch {
 }
 export async function prepareEngineSwitch(
   api: AnalysisApi,
-  source: { sessionId: string; info: BinaryInfo; functionAddress?: string; address?: string },
+  source: {
+    sessionId: string
+    info: BinaryInfo
+    functionAddress?: string
+    functionByteAddress?: string
+    address?: string
+    addressByteAddress?: string
+  },
   target: { sessionId: string; info: BinaryInfo }
 ): Promise<PreparedEngineSwitch> {
   const [sourceSegments, targetSegments, functions] = await Promise.all([
@@ -38,22 +45,23 @@ export async function prepareEngineSwitch(
     )
     return mapped.length === 1 ? mapped[0] : undefined
   }
-  const functionAddress = map(source.functionAddress),
-    point = map(source.address)
+  const functionAddress = map(source.functionByteAddress ?? source.functionAddress),
+    point = map(source.addressByteAddress ?? source.address)
   const exact = functions.find(
     (fn) =>
-      fn.address === functionAddress &&
+      (fn.byteAddress ?? fn.address) === functionAddress &&
       (!fn.addressSpace || fn.addressSpace === target.info.addressSpace)
   )
   const fn = exact ?? functions.find((fn) => !fn.external) ?? null
   const instructions = fn ? await api.getDisassembly(target.sessionId, fn.address) : []
-  const restored = !!(exact && point && instructions.some((op) => op.address === point))
+  const mappedInstruction = instructions.find((op) => (op.byteAddress ?? op.address) === point)
+  const restored = !!(exact && point && mappedInstruction)
   return {
     info: target.info,
     functions,
     fn,
     instructions,
-    address: restored ? point : fn?.address,
+    address: restored ? mappedInstruction!.address : fn?.address,
     restored
   }
 }

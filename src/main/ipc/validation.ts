@@ -1,5 +1,6 @@
 import { isEngineId } from '../../shared/engines.ts'
 export type AnalysisChannel =
+  | 'getIRPage'
   | 'getIntermediateRepresentation'
   | 'getAnalysisProvenance'
   | 'checkEngine'
@@ -26,6 +27,7 @@ export type AnalysisChannel =
   | 'getHexData'
   | 'decompileFunction'
 const addressChannels = new Set<AnalysisChannel>([
+  'getIRPage',
   'getIntermediateRepresentation',
   'getDisassembly',
   'getBasicBlocks',
@@ -70,6 +72,22 @@ export function validateAnalysisRequest(channel: AnalysisChannel, args: unknown[
     (typeof args[1] !== 'string' || !/^0x[0-9a-f]{1,16}$/i.test(args[1]))
   )
     throw new Error('Invalid address')
+  if (channel === 'getIRPage') {
+    if (args[2] !== 'vex' && args[2] !== 'ail') throw new Error('Invalid IR language')
+    if (
+      args[3] !== undefined &&
+      (typeof args[3] !== 'string' || args[3].length > 4096 || /[\0\r\n]/.test(args[3]))
+    )
+      throw new Error('Invalid IR cursor')
+    if (
+      args[4] !== undefined &&
+      (typeof args[4] !== 'number' ||
+        !Number.isSafeInteger(args[4]) ||
+        args[4] < 1 ||
+        args[4] > 500)
+    )
+      throw new Error('Invalid IR page size')
+  }
   if (channel === 'getHexBytes' || channel === 'getHexData') {
     if (typeof args[2] !== 'number' || !Number.isInteger(args[2]) || args[2] < 1 || args[2] > 4096)
       throw new Error('Invalid byte length')

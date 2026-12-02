@@ -18,3 +18,20 @@ test('CSV quotes embedded delimiters and represents unmeasured values as Unknown
   assert.ok(row.includes('"Unknown"'))
   assert.ok(csvCell(' \t=2+2').startsWith('"\''))
 })
+
+test('CSV preserves session, revision, configuration and partial field provenance', () => {
+  const row = comparisonCsvRow({
+    engine: 'angr',
+    session_id: 'session-real',
+    analysis_revision: 42,
+    configuration_hash: 'config-real',
+    field_status: { ir: 'partial' },
+    completeness: 'partial',
+    ir_stage: 'clinic-cc-graph'
+  })
+  assert.ok(row.includes('"session-real"'))
+  assert.ok(row.includes('"42"'))
+  assert.ok(row.includes('"config-real"'))
+  assert.ok(row.includes('"{""ir"":""partial""}"'))
+  assert.ok(row.includes('"clinic-cc-graph"'))
+})

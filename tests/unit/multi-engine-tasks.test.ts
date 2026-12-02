@@ -58,6 +58,7 @@ class UnitFixtureEngine extends RizinEngine {
   readonly started = deferred()
   gate?: Deferred
   analysisError?: Error
+  stringsError?: Error
   decompileError?: Error
   irError?: Error
   openCalls = 0
@@ -132,6 +133,7 @@ class UnitFixtureEngine extends RizinEngine {
     ]
   }
   override async getStrings(): Promise<BinaryString[]> {
+    if (this.stringsError) throw this.stringsError
     return []
   }
   override async getSymbols(): Promise<BinarySymbol[]> {
@@ -506,3 +508,15 @@ test(
     )
   }
 )
+
+test('optional strings failure preserves actual core function results and unknown counts', async (t) => {
+  const f = await fixture(t)
+  f.engines.rizin.stringsError = new UnsupportedCapability('rizin', 'unit strings')
+  const job = await f.service.create(f.owner, f.source.sessionId, ['rizin'])
+  const complete = await f.settled(job.id)
+  assert.equal(complete.tasks[0].status, 'ready')
+  assert.equal(complete.tasks[0].result?.functions.length, 1)
+  assert.equal(complete.tasks[0].result?.counts.strings, null)
+  assert.equal(complete.tasks[0].result?.fieldStatus?.strings.status, 'unsupported')
+  assert.match(complete.tasks[0].result?.fieldStatus?.strings.error ?? '', /unit strings/)
+})

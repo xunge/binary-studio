@@ -27,7 +27,7 @@ test('migrates versionless two-engine settings without losing paths or timeouts'
     }
   }
   const settings = validateEngineSettings(legacy)
-  assert.equal(settings.configVersion, 2)
+  assert.equal(settings.configVersion, 3)
   assert.equal(settings.engines.rizin.executablePath, '/custom/rizin')
   assert.equal(settings.engines.radare2.timeoutMs, 8000)
   assert.equal(settings.defaultEngine, 'radare2')

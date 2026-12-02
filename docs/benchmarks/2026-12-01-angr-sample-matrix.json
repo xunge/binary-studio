@@ -1,0 +1,1415 @@
+[
+  {
+    "sample": "demo_x86_64.elf",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 967.102,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 18.7,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.331,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.722,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 1.633,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.184,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.101,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 35.033,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 142.996,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "partial",
+        "elapsedMs": 1.919,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.408,
+        "error": null
+      }
+    },
+    "arch": "AMD64",
+    "format": "ELF",
+    "functionCount": 3,
+    "function": "choose",
+    "pseudocodeCharacters": 442,
+    "annotationCount": 9,
+    "ailStatementCount": 19
+  },
+  {
+    "sample": "demo_aarch64.elf",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 874.121,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 8.517,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.298,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 1.297,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 2.461,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.168,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.099,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.884,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 147.119,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "success",
+        "elapsedMs": 1.552,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.152,
+        "error": null
+      }
+    },
+    "arch": "AARCH64",
+    "format": "ELF",
+    "functionCount": 3,
+    "function": "choose",
+    "pseudocodeCharacters": 794,
+    "annotationCount": 10,
+    "ailStatementCount": 30
+  },
+  {
+    "sample": "demo_x86_64.exe",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 1085.163,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 16.238,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.297,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.454,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 1.358,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.11,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.08,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.52,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 100.556,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "partial",
+        "elapsedMs": 1.493,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.225,
+        "error": null
+      }
+    },
+    "arch": "AMD64",
+    "format": "PE",
+    "functionCount": 3,
+    "function": "sub_140001000",
+    "pseudocodeCharacters": 449,
+    "annotationCount": 9,
+    "ailStatementCount": 19
+  },
+  {
+    "sample": "demo_x86_64.elf.o",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 894.444,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 15.607,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.305,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.55,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 1.178,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.156,
+        "error": null
+      },
+      "getSegments": {
+        "status": "unsupported",
+        "elapsedMs": 0.064,
+        "error": {
+          "code": "UnsupportedCapability",
+          "message": "ELF ET_REL unique file mappings are unsupported"
+        }
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 40.092,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 108.971,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "partial",
+        "elapsedMs": 1.556,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.189,
+        "error": null
+      }
+    },
+    "arch": "AMD64",
+    "format": "ELF",
+    "functionCount": 3,
+    "function": "choose",
+    "pseudocodeCharacters": 442,
+    "annotationCount": 9,
+    "ailStatementCount": 19
+  },
+  {
+    "sample": "demo_aarch64.elf.o",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 951.169,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 7.334,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.358,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.873,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 1.816,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.12,
+        "error": null
+      },
+      "getSegments": {
+        "status": "unsupported",
+        "elapsedMs": 0.048,
+        "error": {
+          "code": "UnsupportedCapability",
+          "message": "ELF ET_REL unique file mappings are unsupported"
+        }
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.397,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 136.508,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "success",
+        "elapsedMs": 1.515,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.251,
+        "error": null
+      }
+    },
+    "arch": "AARCH64",
+    "format": "ELF",
+    "functionCount": 3,
+    "function": "choose",
+    "pseudocodeCharacters": 794,
+    "annotationCount": 10,
+    "ailStatementCount": 30
+  },
+  {
+    "sample": "demo_x86_64_O0",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 749.826,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 9.81,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.379,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.78,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 2.122,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.2,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.127,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.673,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 141.225,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "success",
+        "elapsedMs": 1.13,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.17,
+        "error": null
+      }
+    },
+    "arch": "AMD64",
+    "format": "MachO",
+    "functionCount": 5,
+    "function": "_sum_selected",
+    "pseudocodeCharacters": 272,
+    "annotationCount": 1,
+    "ailStatementCount": 18
+  },
+  {
+    "sample": "demo_x86_64_O0_stripped",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 867.309,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 9.178,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.337,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.6,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 1.506,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.173,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.101,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.592,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 127.387,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "success",
+        "elapsedMs": 1.228,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.225,
+        "error": null
+      }
+    },
+    "arch": "AMD64",
+    "format": "MachO",
+    "functionCount": 5,
+    "function": "sub_1000004c0",
+    "pseudocodeCharacters": 272,
+    "annotationCount": 1,
+    "ailStatementCount": 18
+  },
+  {
+    "sample": "demo_x86_64_O1",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 843.946,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 7.043,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.257,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.434,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 0.937,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.093,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.075,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.48,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 118.303,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "partial",
+        "elapsedMs": 1.317,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.176,
+        "error": null
+      }
+    },
+    "arch": "AMD64",
+    "format": "MachO",
+    "functionCount": 4,
+    "function": "_sum_selected",
+    "pseudocodeCharacters": 466,
+    "annotationCount": 4,
+    "ailStatementCount": 20
+  },
+  {
+    "sample": "demo_x86_64_O1_stripped",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 821.809,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 5.738,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.176,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.365,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 1.429,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.182,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.098,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.839,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 93.058,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "partial",
+        "elapsedMs": 1.032,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.151,
+        "error": null
+      }
+    },
+    "arch": "AMD64",
+    "format": "MachO",
+    "functionCount": 4,
+    "function": "sub_1000004c0",
+    "pseudocodeCharacters": 466,
+    "annotationCount": 4,
+    "ailStatementCount": 20
+  },
+  {
+    "sample": "demo_x86_64_O2",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 643.308,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 7.031,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.183,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.681,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 1.485,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.093,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.138,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.587,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 161.184,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "partial",
+        "elapsedMs": 1.749,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.154,
+        "error": null
+      }
+    },
+    "arch": "AMD64",
+    "format": "MachO",
+    "functionCount": 4,
+    "function": "_sum_selected",
+    "pseudocodeCharacters": 1270,
+    "annotationCount": 14,
+    "ailStatementCount": 30
+  },
+  {
+    "sample": "demo_x86_64_O2_stripped",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 662.712,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 6.952,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.334,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 1.048,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 1.952,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.105,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.07,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.136,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 162.677,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "partial",
+        "elapsedMs": 1.93,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.191,
+        "error": null
+      }
+    },
+    "arch": "AMD64",
+    "format": "MachO",
+    "functionCount": 4,
+    "function": "sub_1000004c0",
+    "pseudocodeCharacters": 1270,
+    "annotationCount": 14,
+    "ailStatementCount": 30
+  },
+  {
+    "sample": "demo_x86_64_O3",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 709.317,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 6.618,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.214,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.785,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 1.438,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.085,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.063,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.117,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 160.134,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "partial",
+        "elapsedMs": 1.77,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.193,
+        "error": null
+      }
+    },
+    "arch": "AMD64",
+    "format": "MachO",
+    "functionCount": 4,
+    "function": "_sum_selected",
+    "pseudocodeCharacters": 1270,
+    "annotationCount": 14,
+    "ailStatementCount": 30
+  },
+  {
+    "sample": "demo_x86_64_O3_stripped",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 566.259,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 6.117,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.184,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.653,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 1.441,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.076,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.058,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.059,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 159.057,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "partial",
+        "elapsedMs": 1.632,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.158,
+        "error": null
+      }
+    },
+    "arch": "AMD64",
+    "format": "MachO",
+    "functionCount": 4,
+    "function": "sub_1000004c0",
+    "pseudocodeCharacters": 1270,
+    "annotationCount": 14,
+    "ailStatementCount": 30
+  },
+  {
+    "sample": "demo_arm64_O0",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 686.58,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 5.226,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.215,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.665,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 1.427,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.078,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.068,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.293,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 99.818,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "partial",
+        "elapsedMs": 1.199,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.153,
+        "error": null
+      }
+    },
+    "arch": "AARCH64",
+    "format": "MachO",
+    "functionCount": 5,
+    "function": "_sum_selected",
+    "pseudocodeCharacters": 329,
+    "annotationCount": 3,
+    "ailStatementCount": 24
+  },
+  {
+    "sample": "demo_arm64_O0_stripped",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 717.813,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 6.192,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.222,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.554,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 1.259,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.077,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.065,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.354,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 99.859,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "partial",
+        "elapsedMs": 1.242,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.157,
+        "error": null
+      }
+    },
+    "arch": "AARCH64",
+    "format": "MachO",
+    "functionCount": 5,
+    "function": "sub_1000004b0",
+    "pseudocodeCharacters": 329,
+    "annotationCount": 3,
+    "ailStatementCount": 24
+  },
+  {
+    "sample": "demo_arm64_O1",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 688.679,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 3.455,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.138,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.212,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 0.391,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.059,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.053,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.143,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 73.533,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "success",
+        "elapsedMs": 1.174,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.119,
+        "error": null
+      }
+    },
+    "arch": "AARCH64",
+    "format": "MachO",
+    "functionCount": 4,
+    "function": "_sum_selected",
+    "pseudocodeCharacters": 508,
+    "annotationCount": 7,
+    "ailStatementCount": 27
+  },
+  {
+    "sample": "demo_arm64_O1_stripped",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 617.327,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 4.295,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.254,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.294,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 0.551,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.076,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.068,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.399,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 85.329,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "success",
+        "elapsedMs": 1.398,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.149,
+        "error": null
+      }
+    },
+    "arch": "AARCH64",
+    "format": "MachO",
+    "functionCount": 4,
+    "function": "sub_1000004b0",
+    "pseudocodeCharacters": 508,
+    "annotationCount": 7,
+    "ailStatementCount": 27
+  },
+  {
+    "sample": "demo_arm64_O2",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 669.31,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 7.586,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.37,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 1.741,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 2.748,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.184,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.119,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.598,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 269.528,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "partial",
+        "elapsedMs": 1.956,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.208,
+        "error": null
+      }
+    },
+    "arch": "AARCH64",
+    "format": "MachO",
+    "functionCount": 4,
+    "function": "_sum_selected",
+    "pseudocodeCharacters": 5217,
+    "annotationCount": 24,
+    "ailStatementCount": 30
+  },
+  {
+    "sample": "demo_arm64_O2_stripped",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 756.718,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 7.245,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.249,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.942,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 2.454,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.138,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.084,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.511,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 261.718,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "partial",
+        "elapsedMs": 1.591,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.16,
+        "error": null
+      }
+    },
+    "arch": "AARCH64",
+    "format": "MachO",
+    "functionCount": 4,
+    "function": "sub_1000004b0",
+    "pseudocodeCharacters": 5217,
+    "annotationCount": 24,
+    "ailStatementCount": 30
+  },
+  {
+    "sample": "demo_arm64_O3",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 596.943,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 5.311,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.194,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.815,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 2.383,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.129,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.094,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.219,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 218.791,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "partial",
+        "elapsedMs": 1.367,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.173,
+        "error": null
+      }
+    },
+    "arch": "AARCH64",
+    "format": "MachO",
+    "functionCount": 4,
+    "function": "_sum_selected",
+    "pseudocodeCharacters": 5217,
+    "annotationCount": 24,
+    "ailStatementCount": 30
+  },
+  {
+    "sample": "demo_arm64_O3_stripped",
+    "operations": {
+      "open": {
+        "status": "success",
+        "elapsedMs": 556.575,
+        "error": null
+      },
+      "analyze": {
+        "status": "success",
+        "elapsedMs": 5.369,
+        "error": null
+      },
+      "getFunctions": {
+        "status": "success",
+        "elapsedMs": 0.195,
+        "error": null
+      },
+      "getDisassembly": {
+        "status": "success",
+        "elapsedMs": 0.856,
+        "error": null
+      },
+      "getControlFlowGraph": {
+        "status": "success",
+        "elapsedMs": 2.199,
+        "error": null
+      },
+      "getFunctionCallGraph": {
+        "status": "success",
+        "elapsedMs": 0.099,
+        "error": null
+      },
+      "getSegments": {
+        "status": "success",
+        "elapsedMs": 0.067,
+        "error": null
+      },
+      "getIRPage:vex": {
+        "status": "success",
+        "elapsedMs": 1.223,
+        "error": null
+      },
+      "decompileFunction": {
+        "status": "success",
+        "elapsedMs": 236.316,
+        "error": null
+      },
+      "getIRPage:ail": {
+        "status": "partial",
+        "elapsedMs": 1.981,
+        "error": null
+      },
+      "getProvenance": {
+        "status": "success",
+        "elapsedMs": 0.167,
+        "error": null
+      }
+    },
+    "arch": "AARCH64",
+    "format": "MachO",
+    "functionCount": 4,
+    "function": "sub_1000004b0",
+    "pseudocodeCharacters": 5217,
+    "annotationCount": 24,
+    "ailStatementCount": 30
+  }
+]

@@ -5,6 +5,7 @@ import { resolve, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import assert from 'node:assert/strict'
 import { checkComparisonWorkspace } from './check-comparison-window.mts'
+import { checkAngrWorkspace } from './check-angr-window.mts'
 
 // Observe real Main handlers; do not substitute engine responses.
 const openedSessions: { sessionId: string; path: string; engine: string }[] = []
@@ -42,7 +43,7 @@ ipcMain.handle = (channel, listener): void =>
     return result
   })
 function enginePids(): number[] {
-  const rows = execFileSync('/bin/ps', ['-axo', 'pid=,ppid=,comm='], { encoding: 'utf8' })
+  const rows = execFileSync('/bin/ps', ['-axo', 'pid=,ppid=,args='], { encoding: 'utf8' })
     .split('\n')
     .flatMap((line) => {
       const match = line.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/)
@@ -60,7 +61,11 @@ function enginePids(): number[] {
   }
   return rows
     .filter(
-      (row) => descendants.has(row.pid) && /\/(rizin|radare2|java|decompile)$/.test(row.command)
+      (row) =>
+        descendants.has(row.pid) &&
+        /(?:\/(?:rizin|radare2|java|decompile)(?:\s|$)|engines\/angr\/worker\.py(?:\s|$))/.test(
+          row.command
+        )
     )
     .map((row) => row.pid)
 }
@@ -74,17 +79,20 @@ const profile = mkdtempSync(join(tmpdir(), 'binary-studio-test-'))
 app.setPath('userData', profile)
 app.on('quit', () => rmSync(profile, { recursive: true, force: true }))
 const comparisonExportPath = join(profile, 'real-engine-comparison.jsonl')
+let saveDestination = comparisonExportPath
+let pickerPath = resolve('tests/samples/generated/demo_arm64_O0')
 let saveDialogCalls = 0
 dialog.showSaveDialog = async () => {
   saveDialogCalls++
-  return { canceled: false, filePath: comparisonExportPath }
+  return { canceled: false, filePath: saveDestination }
 }
 // Exercise the real Open button, preload, IPC and Rizin. Supply only the picker result.
 dialog.showOpenDialog = async () => ({
   canceled: false,
-  filePaths: [resolve('tests/samples/generated/demo_arm64_O0')]
+  filePaths: [pickerPath]
 })
-const deadline = setTimeout(() => app.exit(1), 300000)
+// Existing three-engine scenario plus a linked ELF/four-engine run, bounded to ten minutes.
+const deadline = setTimeout(() => app.exit(1), 600000)
 app.once('web-contents-created', (_, contents) => {
   contents.on('console-message', (event) => console.error('renderer:', event.message))
   const evaluate = (source: string): Promise<unknown> => contents.executeJavaScript(source)
@@ -103,8 +111,10 @@ app.once('web-contents-created', (_, contents) => {
       await evaluate(
         "Array.from(document.querySelectorAll('button')).find(button => button.textContent.includes('Settings · Analysis Engines')).click()"
       )
-      await until("document.querySelectorAll('.engine-settings article').length === 3")
-      await until("document.querySelector('.engine-settings')?.textContent.includes('Rizin')")
+      await until("document.querySelectorAll('.engine-settings article').length === 4")
+      await until(
+        "document.querySelector('.engine-settings')?.textContent.includes('Rizin') && !document.querySelector('.engine-settings footer button')?.disabled"
+      )
       await evaluate("document.querySelector('.engine-settings header button').click()")
       console.log('engine settings detected actual installation states')
       await evaluate("document.querySelector('.primary').click()")
@@ -262,7 +272,33 @@ app.once('web-contents-created', (_, contents) => {
       await until("document.querySelector('.instruction-row.current') !== null")
       assert.equal(openedSessions.length, 2)
       assert.equal(openedSessions[0].path, openedSessions[1].path)
-      const pids = enginePids()
+      // OS process inventories are snapshots. Require two consecutive live
+      // observations without issuing an open/retry that could replace a session.
+      let pids = enginePids()
+      for (
+        let attempt = 0, consecutive = pids.length === 2 ? 1 : 0;
+        attempt < 20 && consecutive < 2;
+        attempt++
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        pids = enginePids()
+        consecutive = pids.length === 2 ? consecutive + 1 : 0
+      }
+      if (pids.length !== 2) {
+        console.error(
+          'Engine PID diagnostic:',
+          execFileSync('/bin/ps', ['-axo', 'pid=,ppid=,comm=,args='], { encoding: 'utf8' })
+            .split('\n')
+            .filter((line) => /rizin|radare2/.test(line))
+            .join('\n')
+        )
+        console.error(
+          'Source session still readable:',
+          await evaluate(
+            `window.analysis.getFunctions(${JSON.stringify(initialSession)}).then(rows => rows.length, error => String(error))`
+          )
+        )
+      }
       assert.equal(pids.length, 2, 'one persistent process per engine')
       for (const view of ['graph', 'decompiler', 'memorymap', 'hex']) {
         contents.send('app:command', `view:${view}`)
@@ -455,6 +491,35 @@ app.once('web-contents-created', (_, contents) => {
       assert.equal(enginePids().length, 0, 'no JVM, native decompiler or analysis process remains')
       console.log('all observed Rizin, radare2, JVM and native decompiler PIDs exited after close')
 
+      pickerPath = resolve('tests/samples/generated/demo_x86_64.elf')
+      await checkAngrWorkspace({
+        evaluate,
+        until,
+        contents,
+        sourcePath: pickerPath,
+        sessions: openedSessions,
+        analyzedSessions,
+        exportPath: (format) => {
+          saveDestination = join(profile, `real-four-engine-comparison.${format}`)
+          return saveDestination
+        },
+        saveDialogCalls: () => saveDialogCalls
+      })
+      contents.send('app:command', 'close')
+      await until("Boolean(document.querySelector('.primary'))")
+      assert.equal(
+        enginePids().length,
+        0,
+        'ELF close releases Python Worker and all native engines'
+      )
+      for (const pid of observedEnginePids)
+        assert.throws(
+          () => process.kill(pid, 0),
+          { code: 'ESRCH' },
+          'closed ELF leaves no observed engine PID'
+        )
+      console.log('angr ELF/four-engine scenario closed without worker or native process leaks')
+
       // Chromium supplies a disk-backed File, as it does for a Finder drop.
       contents.debugger.attach()
       let debuggerAttached = true
@@ -486,6 +551,7 @@ app.once('web-contents-created', (_, contents) => {
         activeWindow.close()
         await closed
         await new Promise((resolve) => setTimeout(resolve, 100))
+        assert.equal(enginePids().length, 0, 'window close releases the final analysis process')
         console.log(
           'BrowserWindow closed with an active analysis session without a main-process exception'
         )

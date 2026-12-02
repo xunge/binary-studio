@@ -2,8 +2,11 @@
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { DockviewVue, themeDark, type DockviewApi, type DockviewReadyEvent } from 'dockview-vue'
 import type { AnalysisApi } from '../../../../shared/types'
-import type { EngineId, EngineInfo } from '../../../../shared/engines'
-import type { ComparisonExportProgress } from '../../../../shared/comparison-api'
+import { builtinEngines, type EngineId, type EngineInfo } from '../../../../shared/engines'
+import type {
+  ComparisonExportProgress,
+  DifferenceDimension
+} from '../../../../shared/comparison-api'
 import {
   compareInstructions,
   compareControlFlowGraphs,
@@ -26,13 +29,47 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ back: []; close: [] }>()
 const state = useComparisonStore()
-const chosen = ref<EngineId[]>(['rizin', 'radare2', 'ghidra']),
+const chosen = ref<EngineId[]>([]),
   concurrency = ref(2),
   error = ref(''),
   starting = ref(false),
   exportFormat = ref<'json' | 'jsonl' | 'csv'>('jsonl'),
   exportScope = ref<'queried' | 'all'>('queried'),
   differencesOnly = ref(false)
+const dimensions = ref<DifferenceDimension[]>([])
+const differenceDimensions: { value: DifferenceDimension; label: string }[] = [
+  { value: 'function', label: 'Function differences' },
+  { value: 'instructions', label: 'Instruction differences' },
+  { value: 'cfg', label: 'CFG differences' },
+  { value: 'pseudocode', label: 'Pseudocode differences' },
+  { value: 'ir', label: 'IR differences' },
+  { value: 'missing', label: 'Missing results' },
+  { value: 'unsupported', label: 'Unsupported results' }
+]
+let selectionInitialized = false
+const catalog = computed(() =>
+  builtinEngines.map((entry) => ({
+    ...entry,
+    available: false,
+    enabled: false,
+    ...props.engines.find((engine) => engine.id === entry.id)
+  }))
+)
+watch(
+  catalog,
+  (engines) => {
+    const available = engines
+      .filter((engine) => engine.available && engine.enabled)
+      .map((engine) => engine.id)
+    if (!selectionInitialized && available.length) {
+      chosen.value = available.slice(0, 2)
+      selectionInitialized = true
+    } else chosen.value = chosen.value.filter((id) => available.includes(id))
+  },
+  { immediate: true }
+)
+const irEngine = ref<EngineId | ''>('')
+const irPanels = computed(() => panels.value.filter((panel) => panel.engineId === irEngine.value))
 const exporting = shallowRef<ComparisonExportProgress | null>(null)
 const addresses = shallowRef<Partial<Record<EngineId, string>>>({})
 const dock = shallowRef<DockviewApi>()
@@ -154,7 +191,7 @@ async function poll(): Promise<void> {
   if (current() && props.active) timer = setTimeout(() => void poll(), 500)
 }
 async function start(): Promise<void> {
-  if (starting.value || !chosen.value.length) return
+  if (starting.value || chosen.value.length < 2) return
   starting.value = true
   error.value = ''
   try {
@@ -323,7 +360,10 @@ async function exportData(): Promise<void> {
     exporting.value = await props.api.exportComparison(state.job.id, {
       format: exportFormat.value,
       scope: exportScope.value,
-      differencesOnly: differencesOnly.value
+      differencesOnly: differencesOnly.value,
+      ...(differencesOnly.value && dimensions.value.length
+        ? { dimensions: [...dimensions.value] }
+        : {})
     })
     void poll()
   } catch (cause) {
@@ -344,6 +384,13 @@ async function cancelExport(): Promise<void> {
   if (state.job && exporting.value)
     await props.api.cancelComparisonExport(state.job.id, exporting.value.id)
 }
+watch(
+  () => panels.value.map((panel) => panel.engineId),
+  (ids) => {
+    if (!ids.some((id) => id === irEngine.value)) irEngine.value = ids[0] ?? ''
+  },
+  { immediate: true }
+)
 watch(
   () => state.selected,
   () => {
@@ -372,7 +419,7 @@ defineExpose({ close: () => close(false) })
   <section class="compare-workspace">
     <header class="compare-toolbar">
       <strong>COMPARE ENGINES</strong
-      ><label v-for="engine in engines" :key="engine.id"
+      ><label v-for="engine in catalog" :key="engine.id"
         ><input
           v-model="chosen"
           type="checkbox"
@@ -385,7 +432,7 @@ defineExpose({ close: () => close(false) })
           <option :value="1">1</option>
           <option :value="2">2</option>
         </select></label
-      ><button :disabled="starting || !chosen.length" @click="start">Analyze All</button
+      ><button :disabled="starting || chosen.length < 2" @click="start">Analyze selected</button
       ><button @click="emit('back')">Return to Workbench</button
       ><button @click="close()">Close Compare</button>
     </header>
@@ -411,6 +458,22 @@ defineExpose({ close: () => close(false) })
         Export Dataset
       </button>
     </div>
+    <details v-if="differencesOnly" class="difference-filters">
+      <summary>
+        Filter export dimensions ·
+        {{
+          dimensions.length
+            ? `${dimensions.length} selected`
+            : 'all differences and unknown results'
+        }}
+      </summary>
+      <label v-for="dimension in differenceDimensions" :key="dimension.value"
+        ><input v-model="dimensions" type="checkbox" :value="dimension.value" />{{
+          dimension.label
+        }}</label
+      >
+      <span>Different IR languages or analysis stages are Not Comparable.</span>
+    </details>
     <p v-if="error" class="comparison-error" role="alert">{{ error }}</p>
     <div v-if="exporting" class="export-progress">
       Export {{ exporting.status }} · {{ exporting.completed }} / {{ exporting.total
@@ -418,8 +481,8 @@ defineExpose({ close: () => close(false) })
       ><button v-if="exporting.status === 'running'" @click="cancelExport">Cancel Export</button>
     </div>
     <div v-if="!state.job" class="comparison-empty">
-      Select installed engines and Analyze All. Only actual engine results will appear; no full-file
-      instruction/decompiler sweep runs by default.
+      Select two to four available engines and Analyze selected. Only actual engine results will
+      appear; no full-file instruction/decompiler sweep runs by default.
     </div>
     <div class="compare-dock">
       <DockviewVue style="width: 100%; height: 100%" :theme="themeDark" @ready="ready">
@@ -467,7 +530,21 @@ defineExpose({ close: () => close(false) })
         /></template>
         <template #panel-ir
           ><div class="compare-ir">
-            <article v-for="panel in panels" :key="panel.engineId">
+            <nav class="ir-engine-tabs" aria-label="IR engine">
+              <button
+                v-for="panel in panels"
+                :key="panel.engineId"
+                :aria-pressed="irEngine === panel.engineId"
+                @click="irEngine = panel.engineId"
+              >
+                {{ panel.engineName }} · {{ panel.status }}
+              </button>
+            </nav>
+            <p class="ir-compatibility">
+              IR comparison is Not Comparable across different languages or analysis stages. Inspect
+              each engine's original representation.
+            </p>
+            <article v-for="panel in irPanels" :key="panel.engineId">
               <header>{{ panel.engineName }} · IR</header>
               <IntermediateRepresentationView
                 v-if="panel.fn && panel.sessionId"
@@ -475,6 +552,10 @@ defineExpose({ close: () => close(false) })
                 :session-id="panel.sessionId"
                 :fn="panel.fn"
                 :engine-id="panel.engineId"
+                :analysis-revision="
+                  state.job?.tasks.find((task) => task.engineId === panel.engineId)?.result
+                    ?.provenance.analysisRevision
+                "
                 :current-address="addresses[panel.engineId]"
                 :enabled="active && state.view === 'ir'"
                 @navigate="navigate(panel.engineId, $event)"
@@ -531,6 +612,21 @@ defineExpose({ close: () => close(false) })
   border-color: #6c9ee7;
   color: #9ec5ff;
 }
+.difference-filters {
+  padding: 6px 10px;
+  border-bottom: 1px solid #303744;
+  color: #8e9db5;
+}
+.difference-filters label {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  margin: 8px 14px 4px 0;
+}
+.difference-filters span {
+  display: block;
+  font-size: 11px;
+}
 .compare-dock {
   flex: 1;
   min-height: 0;
@@ -550,17 +646,33 @@ defineExpose({ close: () => close(false) })
 }
 .compare-ir {
   display: flex;
+  flex-direction: column;
   height: 100%;
   min-width: 0;
   overflow: auto;
 }
 .compare-ir article {
   flex: 1;
-  min-width: 280px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   min-height: 0;
   border-right: 1px solid #353c49;
+}
+.ir-engine-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px;
+}
+.ir-engine-tabs button[aria-pressed='true'] {
+  border-color: #6c9ee7;
+  color: #9ec5ff;
+}
+.ir-compatibility {
+  color: #8e9db5;
+  font-size: 11px;
+  margin: 4px 10px 8px;
 }
 .compare-ir article > header {
   padding: 7px;

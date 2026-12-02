@@ -23,12 +23,13 @@ function openCompare(): void {
   compareOpen.value = true
 }
 import EngineSettings from './components/EngineSettings.vue'
-import type { EngineId, EngineInfo } from '../../shared/engines'
+import { builtinEngines, type EngineId, type EngineInfo } from '../../shared/engines'
 import { prepareEngineSwitch } from './lib/prepare-engine-switch'
 const engineId = ref<EngineId>('rizin')
 const analysisModes = ref<Record<EngineId, 'fast' | 'full'>>({
   rizin: localStorage.getItem('binary-studio-mode:rizin') === 'fast' ? 'fast' : 'full',
   radare2: localStorage.getItem('binary-studio-mode:radare2') === 'fast' ? 'fast' : 'full',
+  angr: 'fast',
   ghidra: 'full'
 })
 const engines = shallowRef<EngineInfo[]>([])
@@ -87,6 +88,9 @@ async function switchEngine(id: EngineId): Promise<void> {
         sessionId: previousSession,
         info: previousInfo,
         functionAddress: sourceFunction,
+        functionByteAddress: selected.value?.byteAddress,
+        addressByteAddress: instructions.value.find((op) => op.address === previousAddress)
+          ?.byteAddress,
         address: previousAddress
       },
       opened
@@ -138,7 +142,7 @@ async function switchEngine(id: EngineId): Promise<void> {
         if (sessionId.value === overviewSession && analysisRevision.value === overviewRevision)
           overviewLoading.value = false
       })
-    engine.value = `${id === 'ghidra' ? 'Ghidra ' : ''}${opened.info.engineVersion} · ${opened.info.decompilerAvailable ? (id === 'rizin' ? 'rz-ghidra' : id === 'radare2' ? 'r2ghidra' : 'native decompiler') : 'decompiler unavailable'}`
+    engine.value = `${id === 'ghidra' ? 'Ghidra ' : ''}${opened.info.engineVersion} · ${opened.info.decompilerAvailable ? (id === 'rizin' ? 'rz-ghidra' : id === 'radare2' ? 'r2ghidra' : id === 'angr' ? 'angr decompiler' : 'native decompiler') : 'decompiler unavailable'}`
     status.value = locationNotice
   } catch (cause) {
     if (switching !== openRequest) return
@@ -424,8 +428,17 @@ async function analyze(mode: 'fast' | 'full' = analysisMode.value): Promise<void
   const activeSession = sessionId.value,
     activeRequest = openRequest
   const valid = (): boolean => sessionId.value === activeSession && activeRequest === openRequest
+  mode = builtinEngines
+    .find((engine) => engine.id === engineId.value)!
+    .analysisModes.some((supported) => supported === mode)
+    ? mode
+    : builtinEngines.find((engine) => engine.id === engineId.value)!.defaultAnalysisMode
   analysisMode.value = mode
-  analysisModes.value[engineId.value] = engineId.value === 'ghidra' ? 'full' : mode
+  analysisModes.value[engineId.value] = builtinEngines
+    .find((engine) => engine.id === engineId.value)!
+    .analysisModes.some((supported) => supported === mode)
+    ? mode
+    : builtinEngines.find((engine) => engine.id === engineId.value)!.defaultAnalysisMode
   localStorage.setItem(`binary-studio-mode:${engineId.value}`, analysisModes.value[engineId.value])
   localStorage.setItem('binary-studio-analysis-mode', mode)
   busy.value = true
@@ -473,8 +486,17 @@ async function analyze(mode: 'fast' | 'full' = analysisMode.value): Promise<void
   }
 }
 function setAnalysisMode(mode: 'fast' | 'full'): void {
+  mode = builtinEngines
+    .find((engine) => engine.id === engineId.value)!
+    .analysisModes.some((supported) => supported === mode)
+    ? mode
+    : builtinEngines.find((engine) => engine.id === engineId.value)!.defaultAnalysisMode
   analysisMode.value = mode
-  analysisModes.value[engineId.value] = engineId.value === 'ghidra' ? 'full' : mode
+  analysisModes.value[engineId.value] = builtinEngines
+    .find((engine) => engine.id === engineId.value)!
+    .analysisModes.some((supported) => supported === mode)
+    ? mode
+    : builtinEngines.find((engine) => engine.id === engineId.value)!.defaultAnalysisMode
   localStorage.setItem(`binary-studio-mode:${engineId.value}`, analysisModes.value[engineId.value])
   localStorage.setItem('binary-studio-analysis-mode', mode)
 }
@@ -538,10 +560,10 @@ async function checkEngine(): Promise<void> {
   try {
     const capability = await window.analysis.checkEngine(engineId.value)
     engine.value =
-      engineId.value === 'ghidra'
+      engineId.value === 'ghidra' || engineId.value === 'angr'
         ? capability.available
-          ? `Ghidra ${capability.version} · native decompiler`
-          : `Ghidra unavailable · ${capability.error ?? capability.diagnostic ?? ''}`
+          ? `${engineId.value} ${capability.version} · native decompiler`
+          : `${engineId.value} unavailable · ${capability.error ?? capability.diagnostic ?? ''}`
         : capability.available
           ? `${capability.version}${capability.pluginLoaded ? (engineId.value === 'rizin' ? ' · rz-ghidra loaded' : ' · r2ghidra loaded') : ' · decompiler unavailable'}`
           : 'Rizin unavailable'
@@ -631,12 +653,16 @@ onUnmounted(() => {
       <div class="welcome-symbol">⬡</div>
       <div class="eyebrow">BINARY ANALYSIS WORKSPACE</div>
       <h1>Understand what<br /><span>the machine sees.</span></h1>
-      <p>Static analysis with Rizin, radare2 and Ghidra.</p>
-      <button class="primary" :disabled="busy" @click="open()">
-        {{ busy ? 'Opening…' : 'Open a binary' }} <kbd>⌘ O</kbd>
-      </button>
+      <p>Static analysis with Rizin, radare2, Ghidra and angr.</p>
+      <div class="welcome-actions">
+        <button class="primary" :disabled="busy" @click="open()">
+          {{ busy ? 'Opening…' : 'Open a binary' }} <kbd>⌘ O</kbd>
+        </button>
+        <button class="welcome-settings" @click="engineSettingsOpen = true">
+          Settings · Analysis Engines
+        </button>
+      </div>
       <p v-if="error" role="alert">{{ error }}</p>
-      <button @click="engineSettingsOpen = true">Settings · Analysis Engines</button>
       <div class="drop-note">or drop a file anywhere in this window</div>
       <div v-if="recentFiles.length" class="recent-files">
         <span>RECENT FILES</span>
@@ -741,6 +767,34 @@ onUnmounted(() => {
   position: relative;
   text-align: center;
   margin-top: -30px;
+}
+.welcome-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.welcome-actions .primary {
+  min-width: 220px;
+}
+.welcome-settings {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid #343a46;
+  border-radius: 3px;
+  background: transparent;
+  color: #9ba4b3;
+  font-size: 11px;
+  cursor: pointer;
+}
+.welcome-settings:hover {
+  border-color: #505b6d;
+  background: #20252e;
+  color: #d7dce5;
+}
+.welcome-actions button:focus-visible {
+  outline: 2px solid #d57b4c;
+  outline-offset: 3px;
 }
 .welcome-symbol {
   font-size: 38px;

@@ -269,3 +269,34 @@ test('concurrent preparations retain independent targets when the older request 
   assert.equal(context.previous.sessionId, 'source')
   // Caller generation guards are outside this pure helper and need separate UI QA.
 })
+
+test('mode-bearing entries and instructions restore through explicit byte mappings', async () => {
+  const context = setup()
+  context.target.functions[2] = {
+    ...context.target.functions[2]!,
+    address: '0x4011',
+    byteAddress: '0x4010',
+    instructionMode: 'thumb'
+  }
+  context.api.getDisassembly = async (): Promise<Instruction[]> =>
+    instructions('0x4010').map((op) => ({
+      ...op,
+      address: `0x${(BigInt(op.address) | 1n).toString(16)}`,
+      byteAddress: op.address,
+      instructionMode: 'thumb'
+    }))
+  const prepared = await prepareEngineSwitch(
+    context.api,
+    {
+      ...context.from,
+      functionAddress: '0x1011',
+      functionByteAddress: '0x1010',
+      address: '0x1015',
+      addressByteAddress: '0x1014'
+    },
+    context.to
+  )
+  assert.equal(prepared.fn?.address, '0x4011')
+  assert.equal(prepared.address, '0x4015')
+  assert.equal(prepared.restored, true)
+})
