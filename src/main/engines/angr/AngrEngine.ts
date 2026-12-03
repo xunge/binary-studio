@@ -1,7 +1,10 @@
+import { detailContext, irDetailResult, readIRCursor } from '../core/IRPaging.ts'
+import { validateIRRequest, matchesIR, bindIRCursor, unbindIRCursor } from '../core/IRPaging.ts'
+import type { IRLanguage, IRFilter } from '../../../shared/ir.ts'
+import { getFileStatistics } from '../../analysis/FileStatistics.ts'
 import { z } from 'zod'
-import { randomUUID, createHash } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { stat, open } from 'node:fs/promises'
-import { createReadStream } from 'node:fs'
 import { resolve } from 'node:path'
 import type { BinaryAnalysisEngine } from '../core/BinaryAnalysisEngine.ts'
 import { UnsupportedCapability } from '../core/BinaryAnalysisEngine.ts'
@@ -471,21 +474,69 @@ export class AngrEngine implements BinaryAnalysisEngine {
       s.config.decompileTimeoutMs ?? 60000
     )
   }
+  async getIRStatementDetail(
+    id: string,
+    address: string,
+    language: IRLanguage,
+    statementId: string,
+    cursor?: string,
+    limit = 32768
+  ): Promise<import('../../../shared/ir.ts').IRStatementDetail> {
+    validateIRRequest(address, 1)
+    if (language !== 'vex' && language !== 'ail') throw new UnsupportedCapability('angr', language)
+    if (!Number.isInteger(limit) || limit < 1 || limit > 32768)
+      throw new Error('Invalid IR detail limit')
+    const s = this.get(id)
+    const context = detailContext(
+      {
+        sessionId: id,
+        analysisRevision: s.revision,
+        functionAddress: address,
+        language,
+        configuration: s.config
+      },
+      statementId
+    )
+    const offset = readIRCursor(context, cursor)
+    const data = await this.query(
+      s,
+      'getIRDetail',
+      { address, language, statementId, offset, limit },
+      z.object({
+        text: z.string().max(32769),
+        nextOffset: z.number().int().nonnegative().nullish()
+      })
+    )
+    return irDetailResult(context, statementId, 'text', data.text, data.nextOffset ?? undefined)
+  }
   async getIRPage(
     id: string,
     address: string,
-    language: 'vex' | 'ail',
+    language: IRLanguage,
     cursor?: string,
-    limit = 250
-  ): Promise<z.output<typeof schemas.irPageSchema>> {
+    limit = 250,
+    filter: IRFilter = {}
+  ): Promise<import('../../../shared/ir.ts').PagedIRResult> {
+    validateIRRequest(address, limit, filter)
+    if (language !== 'vex' && language !== 'ail') throw new UnsupportedCapability('angr', language)
     const s = this.get(id)
+    const filtered = Object.keys(filter).length > 0
+    const context = {
+      sessionId: id,
+      analysisRevision: s.revision,
+      functionAddress: address,
+      language,
+      filter,
+      configuration: s.config
+    }
+    const nativeCursor = filtered ? unbindIRCursor(context, cursor) : cursor
     const page = await this.query(
       s,
       'getIRPage',
       {
         address: addressSchema.parse(address),
         language: z.enum(['vex', 'ail']).parse(language),
-        ...(cursor ? { cursor: z.string().max(4096).parse(cursor) } : {}),
+        ...(nativeCursor ? { cursor: z.string().max(4096).parse(nativeCursor) } : {}),
         limit: z.number().int().min(1).max(500).parse(limit)
       },
       schemas.irPageSchema,
@@ -505,7 +556,14 @@ export class AngrEngine implements BinaryAnalysisEngine {
         warnings: [...page.warnings, 'IR response contains a bounded subset of the full function']
       }
     s.fieldStatus[language] = structuredClone(s.fieldStatus.ir)
-    return page
+    return filtered
+      ? {
+          ...page,
+          statements: page.statements.filter((row) => matchesIR(row, filter)),
+          nextCursor: page.nextCursor ? bindIRCursor(context, page.nextCursor) : undefined,
+          filter
+        }
+      : page
   }
   async getIntermediateRepresentation(id: string, address: string): Promise<IRResult> {
     return this.getIRPage(id, address, 'vex')
@@ -611,24 +669,10 @@ export class AngrEngine implements BinaryAnalysisEngine {
     return rows.map((r) => r.value ?? 0)
   }
   async getBinaryOverview(id: string): Promise<BinaryOverview> {
-    const s = this.get(id),
-      hashes = { md5: createHash('md5'), sha1: createHash('sha1'), sha256: createHash('sha256') },
-      counts = new Float64Array(256)
+    const s = this.get(id)
     await binaryIdentities.verify(s.identity)
-    let total = 0
-    for await (const raw of createReadStream(s.path)) {
-      if (s.closed) throw new Error('angr session closed')
-      const bytes = Buffer.isBuffer(raw) ? raw : Buffer.from(raw)
-      for (const hash of Object.values(hashes)) hash.update(bytes)
-      for (const byte of bytes) counts[byte]++
-      total += bytes.length
-    }
-    let entropy = 0
-    for (const count of counts)
-      if (count) {
-        const p = count / total
-        entropy -= p * Math.log2(p)
-      }
+    const statistics = await getFileStatistics(s.path, [], id)
+    this.get(id)
     const [info, sections, segments, functions, strings, symbols, imports, exports] =
       await Promise.all([
         this.getBinaryInfo(id),
@@ -642,11 +686,7 @@ export class AngrEngine implements BinaryAnalysisEngine {
       ])
     return {
       info,
-      hashes: {
-        md5: hashes.md5.digest('hex'),
-        sha1: hashes.sha1.digest('hex'),
-        sha256: hashes.sha256.digest('hex')
-      },
+      hashes: statistics.hashes,
       counts: {
         functions: functions.length,
         strings: strings.length,
@@ -657,7 +697,7 @@ export class AngrEngine implements BinaryAnalysisEngine {
       sections,
       segments,
       entropy: {
-        file: total ? entropy : null,
+        file: statistics.entropy.file,
         sections: sections.map((item) => ({ name: item.name, value: null }))
       },
       protections: { nx: 'unknown', pie: 'unknown', canary: 'unknown', relro: 'unknown' }

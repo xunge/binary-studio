@@ -23,6 +23,20 @@ export interface IRRow {
   raw?: PcodeOperation | AngrIRStatement
 }
 
+function isVarnode(value: unknown): value is PcodeVarnode {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    'addressSpace' in value &&
+    typeof value.addressSpace === 'string' &&
+    'offset' in value &&
+    typeof value.offset === 'string' &&
+    'size' in value &&
+    typeof value.size === 'number' &&
+    'kind' in value &&
+    typeof value.kind === 'string'
+  )
+}
 function addressKey(address: string): string {
   try {
     return /^(?:0x[\da-f]+|\d+)$/i.test(address) ? BigInt(address).toString(16) : address
@@ -66,20 +80,25 @@ export function normalizeIR(
       return candidates[0]
     return undefined
   }
-  if (result.language === 'vex' || result.language === 'ail') {
+  if ('statements' in result) {
     return result.statements.map((statement) => ({
       id: `${result.language}:${statement.id}`,
       language: result.language,
       address: statement.mapped ? statement.address : undefined,
       mapped: statement.mapped && statement.address !== undefined,
       addressSpace: statement.addressSpace,
-      basicBlock: statement.blockAddress,
+      basicBlock: statement.blockAddress || undefined,
       sequence: statement.index,
       kind: statement.kind,
       opcode: statement.opcode,
       type: statement.type,
       details: statement.details,
-      inputs: [],
+      inputs:
+        (result.language === 'pcode' || result.language === 'high-pcode') &&
+        Array.isArray(statement.details?.inputs)
+          ? statement.details.inputs.filter(isVarnode)
+          : [],
+      output: isVarnode(statement.details?.output) ? statement.details.output : undefined,
       text: statement.text,
       assembly:
         statement.mapped && statement.address

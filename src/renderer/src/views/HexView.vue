@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { formatHexRows } from '../lib/hex'
 import { inspectData, type InspectorFormat } from '../lib/data-inspector'
@@ -8,6 +8,8 @@ const props = defineProps<{
   sessionId: string
   api: AnalysisApi
   address?: string
+  addressMode?: 'virtual' | 'offset'
+  navigationRevision?: number
   endian?: string
 }>()
 const emit = defineEmits<{ navigate: [address: string] }>()
@@ -52,23 +54,32 @@ const virtualizer = useVirtualizer(
   }))
 )
 const virtualRows = computed(() => virtualizer.value.getVirtualItems())
+let request = 0
 watch(
-  () => props.address,
-  (address) => {
-    if (address && mode.value === 'virtual') {
-      addressInput.value = address
-      void load(address)
-    }
-  }
+  () => [props.sessionId, props.address, props.addressMode, props.navigationRevision] as const,
+  () => {
+    mode.value = props.addressMode ?? 'virtual'
+    addressInput.value = props.address || '0x0'
+    void load(addressInput.value)
+  },
+  { immediate: true }
 )
 watch(mode, () => {
+  request++
   selected.value = []
   page.value = []
   pageData.value = []
   error.value = ''
+  void load(addressInput.value)
+})
+onBeforeUnmount(() => {
+  request++
 })
 async function load(value = addressInput.value): Promise<void> {
-  if (!/^0x[\da-f]+$/i.test(value) || !props.sessionId) {
+  const current = ++request
+  const session = props.sessionId
+  const addressMode = mode.value
+  if (!/^0x[\da-f]{1,16}$/i.test(value) || !props.sessionId) {
     error.value = 'Enter a hexadecimal address'
     return
   }
@@ -76,15 +87,18 @@ async function load(value = addressInput.value): Promise<void> {
   error.value = ''
   addressInput.value = value
   try {
+    const data = await props.api.getHexData(session, value, pageSize, addressMode)
+    if (current !== request || session !== props.sessionId || addressMode !== mode.value) return
     pageAddress.value = BigInt(value)
-    pageData.value = await props.api.getHexData(props.sessionId, value, pageSize, mode.value)
-    page.value = pageData.value.map((byte) => byte.value ?? 0)
+    pageData.value = data
+    page.value = data.map((byte) => byte.value ?? 0)
   } catch (cause) {
+    if (current !== request) return
     page.value = []
     pageData.value = []
     error.value = String(cause)
   } finally {
-    loading.value = false
+    if (current === request) loading.value = false
   }
 }
 function nextPage(): void {

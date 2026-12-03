@@ -177,6 +177,7 @@ export class ComparisonExport {
                 : 'not-fetched'
           const provenance = data?.provenance ?? engine.result?.provenance
           const record: Record<string, unknown> = {
+            backend_type: provenance?.backendType ?? null,
             decompiler_version: provenance?.decompilerVersion ?? null,
             session_id: provenance?.sessionId ?? null,
             analysis_revision: provenance?.analysisRevision ?? null,

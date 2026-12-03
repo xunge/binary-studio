@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-03",
+  "stage": "completed, version 0.3.4",
+  "commands": [
+    {
+      "command": "npm run typecheck",
+      "exit": 0,
+      "seconds": 3.59,
+      "log": "/tmp/binary-studio-v034-release-gates/01.log"
+    },
+    {
+      "command": "npm run lint",
+      "exit": 0,
+      "seconds": 0.976,
+      "log": "/tmp/binary-studio-v034-release-gates/02.log"
+    },
+    {
+      "command": "npm test",
+      "exit": 0,
+      "seconds": 1.696,
+      "log": "/tmp/binary-studio-v034-release-gates/03.log"
+    },
+    {
+      "command": "npm run test:integration",
+      "exit": 0,
+      "seconds": 345.609,
+      "log": "/tmp/binary-studio-v034-release-gates/04.log"
+    },
+    {
+      "command": "npm run test:worker",
+      "exit": 0,
+      "seconds": 33.381,
+      "log": "/tmp/binary-studio-v034-release-gates/05.log"
+    },
+    {
+      "command": "npm run test:electron",
+      "exit": 0,
+      "seconds": 54.45,
+      "log": "/tmp/binary-studio-v034-release-gates/06.log"
+    },
+    {
+      "command": "npm run test:identity",
+      "exit": 0,
+      "seconds": 6.8,
+      "log": "/tmp/binary-studio-v034-release-gates/07.log"
+    },
+    {
+      "command": "npm run test:electron:stage-b",
+      "exit": 0,
+      "seconds": 27.07,
+      "log": "/tmp/binary-studio-v034-release-gates/08.log"
+    },
+    {
+      "command": "npm run test:electron:resident",
+      "exit": 0,
+      "seconds": 18.616,
+      "log": "/tmp/binary-studio-v034-release-gates/09.log"
+    },
+    {
+      "command": "npm run build",
+      "exit": 0,
+      "seconds": 6.366,
+      "log": "/tmp/binary-studio-v034-release-gates/10.log"
+    }
+  ],
+  "followup": {
+    "typecheckExit": 0,
+    "lintExit": 0,
+    "unit": {
+      "exit": 0,
+      "passed": 199,
+      "skipped": 0,
+      "log": "/tmp/binary-studio-v034-versioned-unit.log"
+    },
+    "integration": {
+      "exit": 0,
+      "passed": 92,
+      "skipped": 0,
+      "log": "/tmp/binary-studio-v034-reviewed-integration.log"
+    },
+    "reviewedGui": {
+      "buildExit": 0,
+      "stageBExit": 0,
+      "completeElectronExit": 0,
+      "identityExit": 0
+    },
+    "production": {
+      "buildExit": 0,
+      "packageExit": 0,
+      "cleanPackagedAppExit": 0,
+      "dmgExit": 0,
+      "mountedAppExit": 0,
+      "mountedArtifactSha256": "4cf45fa85d69ecbb48c29955fb1f341bbc9919bee7fccbdafb7d2354a80f4cc1",
+      "finalMainPreloadMatchesBuild": true
+    },
+    "failedAttempt": {
+      "initialPackagedColdStartExit": 1,
+      "oldNestedDistContentAssertionExit": 1,
+      "corrected": true
+    },
+    "finalGuiTaskRetryIdentityExit": 0,
+    "strictLintMaxWarnings": 0
+  }
+}

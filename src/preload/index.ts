@@ -1,7 +1,19 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { AnalysisApi } from '../shared/types'
 const methods = [
+  'getBackgroundTasks',
+  'cancelBackgroundTask',
+  'retryBackgroundTask',
+  'getLinearPage',
+  'cancelLinearPage',
+  'startSearch',
+  'getSearchPage',
+  'cancelSearch',
+  'startCIndex',
+  'getCIndex',
+  'cancelCIndex',
   'getIRPage',
+  'getIRStatementDetail',
   'createComparison',
   'getComparison',
   'cancelComparisonTask',
@@ -48,6 +60,8 @@ const api: AnalysisApi = Object.fromEntries(
     (...args: unknown[]) => ipcRenderer.invoke(`analysis:${name}`, ...args)
   ])
 ) as unknown as AnalysisApi
+api.exportFunctionIR = (id, address, language, filter) =>
+  ipcRenderer.invoke('ir:export-function', id, address, language, filter)
 api.getDroppedFilePath = (file): string => webUtils.getPathForFile(file)
 api.onLog = (callback): (() => void) => {
   const listener = (

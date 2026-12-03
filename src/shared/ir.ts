@@ -38,6 +38,14 @@ export interface AngrIRBlock {
   jumpkind?: string
   rawText?: string
 }
+export type IRLanguage = 'rizin-il' | 'esil' | 'pcode' | 'high-pcode' | 'vex' | 'ail'
+export interface IRFilter {
+  blockAddress?: string
+  instructionAddress?: string
+  rangeStart?: string
+  rangeEnd?: string
+  addressSpace?: string
+}
 interface AngrIRPage extends LegacyIRFields {
   sessionId: string
   analysisRevision: number
@@ -48,6 +56,8 @@ interface AngrIRPage extends LegacyIRFields {
   blocks: AngrIRBlock[]
   nextCursor?: string
   warnings: string[]
+  filter?: IRFilter
+  status?: 'success' | 'partial' | 'unsupported'
 }
 export interface VexIRResult extends AngrIRPage {
   language: 'vex'
@@ -55,5 +65,20 @@ export interface VexIRResult extends AngrIRPage {
 export interface AilIRResult extends AngrIRPage {
   language: 'ail'
 }
-export type PagedIRResult = VexIRResult | AilIRResult
+export interface NativeIRPage extends AngrIRPage {
+  language: 'rizin-il' | 'esil' | 'pcode' | 'high-pcode'
+}
+export type PagedIRResult = VexIRResult | AilIRResult | NativeIRPage
 export type IRResult = EsilIRResult | RizinILResult | PcodeIRResult | PagedIRResult
+
+export interface IRStatementDetail {
+  sessionId: string
+  analysisRevision: number
+  functionAddress: string
+  language: IRLanguage
+  statementId: string
+  format: 'json' | 'text'
+  text: string
+  nextCursor?: string
+  complete: boolean
+}

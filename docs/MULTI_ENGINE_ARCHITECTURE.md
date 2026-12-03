@@ -14,7 +14,6 @@ Difference observations distinguish raw same/different, unknown and Not Comparab
 
 ## Retained V0.3.2 foundations
 
-
 `BinaryIdentityService` captures a streaming SHA256 and stat fingerprint before import; each retained session keeps that immutable identity and its configuration snapshot. Verification detects inode/size/mtime/ctime changes before and after analysis and comparison queries. Stale results are rejected rather than merged. ELF ET_REL, ET_EXEC and ET_DYN are distinguished by the real header. Unknown phase timings are omitted/null, never synthesized as zero.
 
 `EngineManager` deduplicates pending and completed imports by window scope, source identity, engine, configuration and mode. Named leases separate the ordinary workbench from each comparison task. `ensureAnalyzed` coalesces concurrent analysis and reuses the matching completed revision. The pending-import record exists before backend startup; Main-only `onCreated` hooks expose ownership before metadata returns. Cancel removes only the caller's reference and terminates an import only when its last reference disappears. Epoch and cancellation guards reject late imports during shutdown.
@@ -28,7 +27,6 @@ Function queries are coalesced in a 64-entry LRU keyed by fixed SHA, engine/vers
 `ComparisonExport` writes one bounded record at a time to an adjacent private temporary file, verifies source identity again and renames only after success. IPC authorizes the owner and validates engine, UUID, address, field and format limits; Main's save picker chooses the only destination. Errors/cancellation remove the partial file. See [ENGINE_COMPARISON.md](ENGINE_COMPARISON.md), [COMPARISON_DATA_FORMAT.md](COMPARISON_DATA_FORMAT.md).
 
 ## Prior V0.3.1 implementation
-
 
 Full Ghidra is registered as a third backend through BinaryAnalysisEngine, EngineRegistry and EngineManager. Settings v2 preserves legacy two-engine configuration and formally passes an engine configuration object. Detection exceptions are isolated per engine. See [GHIDRA_ENGINE.md](GHIDRA_ENGINE.md) for the new implementation and [ENGINE_PERFORMANCE.md](ENGINE_PERFORMANCE.md) for measured overhead.
 
@@ -44,7 +42,7 @@ The compatible provenance API exposes identity/configuration/revision/timing inf
 
 Current implementation uses the existing Main → Preload → Renderer security boundary. Main registers Rizin and the optional radare2 backend in `EngineRegistry`. `EngineManager` records each UUID session's engine ID, version, revision, path and state. Session operations resolve through that mapping; window ownership is checked before engine lookup. Legacy `window.analysis` methods remain compatible, with an optional engine ID added to `openBinary` and `checkEngine`.
 
-`BinaryAnalysisEngine` describes the existing analysis operations plus detection, capabilities, linear disassembly and IR. `UnsupportedCapability` explicitly represents unsupported operations. Rizin IL is not implemented; radare2 exposes real ESIL only if `pdfj` supplies it. Linear/IR providers are backend interfaces in this stage, without new placeholder viewer buttons.
+`BinaryAnalysisEngine` describes the existing analysis operations plus detection, capabilities, linear disassembly and IR. `UnsupportedCapability` explicitly represents unsupported operations. Rizin 0.9.1 exposes real native RzIL where lifting is supported. radare2 ESIL uses actual structured instruction analysis. Linear and IR providers have independent paged viewers; capability labels distinguish defined-only browsing from decoding.
 
 The radare2 adapter shares the bounded NUL decoder, serialized command transport and JSON normalization with Rizin. Startup is explicit: Rizin uses `-0 -N -x`; radare2 uses `-q0 -N -e scr.color=0`, without writable/debug flags. The radare2-specific adapter normalizes actual 6.2.6 `addr` function/instruction fields to the shared offset contract, decodes Base64 instruction comments and fills incoming xref targets only from the actual queried address. The Rizin normalization hook remains an identity function. r2ghidra help accepts `pd:gj` and `pdgj`; actual decompilation uses `pdgj` with validated JSON. `pdc` is never substituted.
 
@@ -58,4 +56,19 @@ Renderer retains one session per engine for the current file. Switching opens/an
 
 ## Remaining scope
 
-angr, VEX/AIL, a resident PyGhidra worker, persistent project databases, complete Ground Truth evaluation, dynamic debugging, AI and plugin systems are not included. Existing linear disassembly remains a backend provider; no complete linear/search UI is claimed here.
+Persistent project databases, complete Ground Truth evaluation, dynamic debugging, AI and plugin systems remain outside this release. Four native engines, resident PyGhidra, VEX/AIL, bounded linear browsing and worker-backed search are implemented.
+
+## Optional Ghidra resident transport
+
+Ghidra's `ghidraBackend` is a configuration choice within the same `ghidra` Engine ID, not an additional analysis algorithm. Manager session/configuration identities include the backend snapshot; backend changes require a new session while existing ones retain their original process/project. `backendType` is included in provenance and the comparison record/CSV metadata.
+
+`core/JsonLineWorkerProcess.ts` and `core/JsonLineWorkerProtocol.ts` hold the shared bounded framing, serialization, request identity, deadlines, queue limits, sampled process-tree RSS and process-group cleanup. angr is a thin engine-specific launch wrapper over that transport. Ghidra uses its own fixed Python resources and business schema validators. Headless still uses its validated UUID-file Java protocol. Both retain owner-checked Main/preload/Renderer IPC and unchanged Electron security.
+
+Resident session/probe budgets are reserved before interpreter lookup/spawn. Active probes remain tracked through termination and project removal. Dead Worker processes invalidate cached session access; EngineManager marks failed leases and a fresh open creates a new session. Analysis and native query timings remain separate; nested native timings are not summed twice into session elapsed time.
+
+
+## V0.3.4 background budgets
+
+`analysis/ResourceBudget.ts` reserves memory before creating resident Python/JVM processes and statistics/search Worker Threads. Across these services the limit is eight workers and at most half of physical RAM, capped at 8,192 MiB (8 GiB on the verified 16 GiB host). Reservations release only after actual process/thread termination; failed construction rolls them back. Per-provider limits remain stricter where applicable: resident Ghidra at most two sessions/probes, search/index at most two active jobs, statistics two active/sixteen queued, task history 128 entries. Request/output/cache/native-decompiler limits remain separate. Oversubscription is an explicit error with a close-session/lower-budget suggestion.
+
+This accounting reserves configured resident process-tree limits and thread heap limits; it is **not** a claim that graphics, Rizin/radare2, transient Headless JVMs, native library allocations or the entire OS are physically capped at 8 GiB. Existing Headless execution stays serialized with a 2 GiB JVM heap, Compare concurrency stays capped at two and users explicitly select extra engines. RSS monitoring terminates resident workers that exceed their own configured process-tree bound. No silent engine fallback or unbounded automatic decompilation is introduced.

@@ -169,16 +169,23 @@ export async function checkComparisonWorkspace(check: ComparisonCheck): Promise<
     "document.querySelector('.compare-ir .language')?.textContent === 'Instruction P-code' && document.querySelectorAll('.compare-ir .ir-operation .opcode').length > 0"
   )
   await evaluate(
-    "[...document.querySelectorAll('.compare-ir .ir-filters button')].find(node => node.textContent.trim() === 'High P-code').click()"
+    "(()=>{const select=document.querySelector('.compare-ir [aria-label=\"IR language\"]');select.value='high-pcode';select.dispatchEvent(new Event('change',{bubbles:true}))})()"
   )
   await until(
     "document.querySelector('.compare-ir .language')?.textContent === 'High P-code' && document.querySelectorAll('.compare-ir .ir-operation .opcode').length > 0"
   )
   await irEngine('Rizin')
   await until(
-    "document.querySelector('.compare-ir .state.error')?.textContent.includes('Unsupported')"
+    "document.querySelector('.compare-ir .language')?.textContent === 'Rizin IL' && document.querySelectorAll('.compare-ir .ir-operation').length > 0"
   )
-  console.log('Compare: actual ESIL, instruction/high P-code, and explicit Rizin unsupported IR')
+  assert.ok(
+    await evaluate(
+      "document.querySelector('.ir-compatibility')?.textContent.includes('Not Comparable')"
+    )
+  )
+  console.log(
+    'Compare: actual ESIL, instruction/high P-code, RzIL and explicit cross-family Not Comparable'
+  )
 
   const saveCallsBefore = saveDialogCalls()
   await evaluate(`(() => {
@@ -220,8 +227,10 @@ export async function checkComparisonWorkspace(check: ComparisonCheck): Promise<
     assert.equal(record.field_status.cfg, 'fetched')
     assert.equal(record.field_status.pseudocode, 'fetched')
     if (engine === 'rizin') {
-      assert.equal(record.intermediate_representation, null)
-      assert.match(record.error?.ir ?? '', /unsupported capability/i)
+      assert.equal(record.intermediate_representation?.language, 'rizin-il')
+      assert.ok(record.intermediate_representation.instructions?.length)
+      const native = JSON.parse(record.intermediate_representation.instructions![0]!.text)
+      assert.equal(typeof native.opcode, 'string')
     } else if (engine === 'radare2') {
       assert.equal(record.intermediate_representation?.language, 'esil')
       assert.ok(record.intermediate_representation.instructions?.length)

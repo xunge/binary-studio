@@ -39,7 +39,7 @@ test('manager returns isolated settings copies and refuses unknown sessions', ()
 })
 test('unsupported IR reports an explicit capability error instead of empty output', async () => {
   await assert.rejects(
-    new RizinEngine().getIntermediateRepresentation('unopened', '0x0'),
+    new RizinEngine().getIRPage('unopened', '0x0', 'pcode'),
     UnsupportedCapability
   )
 })
@@ -56,4 +56,11 @@ test('disabled engines cannot create sessions', async () => {
   settings.engines.radare2.enabled = false
   manager.configure(settings)
   await assert.rejects(manager.openBinary('/tmp/not-used', 'radare2'), /disabled/)
+})
+
+test('RzIL is supported but unopened sessions report session errors', async () => {
+  await assert.rejects(
+    new RizinEngine().getIntermediateRepresentation('unopened', '0x0'),
+    /Invalid analysis session/
+  )
 })

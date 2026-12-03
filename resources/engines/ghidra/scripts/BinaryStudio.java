@@ -35,6 +35,36 @@ public class BinaryStudio extends HeadlessScript {
   }
   Map<String,Object> varnode(Varnode v) {return m("addressSpace",space(v.getAddress()),"offset",hex(v.getOffset()),"size",v.getSize(),"kind",v.isConstant()?"constant":v.isRegister()?"register":v.getAddress().isStackAddress()?"stack":v.isUnique()?"unique":"memory");}
   Map<String,Object> pcode(PcodeOp op) {List<Object> inputs=new ArrayList<>();for(Varnode v:op.getInputs())inputs.add(varnode(v));Map<String,Object> result=m("opcode",op.getMnemonic(),"sequence",op.getSeqnum().getTime(),"address",a(op.getSeqnum().getTarget()),"addressSpace",space(op.getSeqnum().getTarget()),"inputs",inputs);if(op.getOutput()!=null)result.put("output",varnode(op.getOutput()));if(op instanceof PcodeOpAST && ((PcodeOpAST)op).getParent()!=null)result.put("basicBlock",a(((PcodeOpAST)op).getParent().getStart()));return result;}
+  Map<String,Object> irPage(Function f,boolean high,int offset,int limit,int timeout,int detailOffset,int detailLimit) throws Exception {
+    List<Object> rows=new ArrayList<>(); int index=0,bytes=0; DecompInterface decompiler=null;
+    try {
+      Iterator<? extends PcodeOp> iterator;
+      if(high) {
+        decompiler=new DecompInterface();if(!decompiler.openProgram(currentProgram))throw new Exception(decompiler.getLastMessage());
+        DecompileResults result=decompiler.decompileFunction(f,timeout,monitor);
+        if(!result.decompileCompleted()||result.getHighFunction()==null)throw new Exception(result.getErrorMessage());
+        iterator=result.getHighFunction().getPcodeOps();
+      } else {
+        InstructionIterator instructions=currentProgram.getListing().getInstructions(f.getBody(),true);
+        BasicBlockModel model=new BasicBlockModel(currentProgram);
+        iterator=new Iterator<PcodeOp>() { PcodeOp[] local=new PcodeOp[0];int pos=0;
+          public boolean hasNext(){while(pos>=local.length&&instructions.hasNext()){local=instructions.next().getPcode();pos=0;}return pos<local.length;}
+          public PcodeOp next(){if(!hasNext())throw new NoSuchElementException();return local[pos++];}
+        };
+      }
+      BasicBlockModel model=new BasicBlockModel(currentProgram);
+      while(iterator.hasNext()) {monitor.checkCancelled();PcodeOp op=iterator.next();if(index++<offset)continue;
+        Map<String,Object> row=pcode(op);
+        if(!high){CodeBlock block=model.getFirstCodeBlockContaining(op.getSeqnum().getTarget(),monitor);if(block!=null)row.put("basicBlock",a(block.getFirstStartAddress()));}
+        int size=new Gson().toJson(row).getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+        if(detailOffset>=0) {String text=new Gson().toJson(row);int end=Math.min(text.length(),detailOffset+detailLimit);if(end<text.length()&&Character.isHighSurrogate(text.charAt(end-1)))end--;if(end==detailOffset&&end<text.length())end=Math.min(text.length(),end+2);return m("text",text.substring(Math.min(detailOffset,text.length()),end),"nextOffset",end<text.length()?end:null);}
+        if(size>32768){Map<String,Object> preview=new LinkedHashMap<>();for(String key:Arrays.asList("opcode","sequence","address","addressSpace","basicBlock"))if(row.containsKey(key))preview.put(key,row.get(key));preview.put("truncated",true);preview.put("detailAvailable",true);row=preview;size=new Gson().toJson(row).length();}
+        if(rows.size()>=limit||bytes+size>2097152)return m("operations",rows,"nextOffset",index-1);
+        rows.add(row);bytes+=size;
+      }
+      return m("operations",rows);
+    } finally {if(decompiler!=null)decompiler.dispose();}
+  }
   List<Object> refs(ReferenceIterator it) {List<Object> out=new ArrayList<>();while(it.hasNext()){Reference r=it.next();out.add(m("from",a(r.getFromAddress()),"to",a(r.getToAddress()),"fromSpace",space(r.getFromAddress()),"toSpace",space(r.getToAddress()),"type",r.getReferenceType().toString()));}return out;}
   Map<String,Object> metadata(String path) throws Exception {
     List<Object> sections=new ArrayList<>(),segments=new ArrayList<>(),functions=new ArrayList<>(),strings=new ArrayList<>(),symbols=new ArrayList<>(),imports=new ArrayList<>(),exports=new ArrayList<>();
@@ -107,6 +137,7 @@ public class BinaryStudio extends HeadlessScript {
         }
         else if(operation.equals("metadata"))data=metadata(path);
         else if(operation.equals("function")){Function f=currentProgram.getFunctionManager().getFunctionAt(toAddr(args[5]));if(f==null)throw new Exception("Function Not Found");data=bundle(f,Integer.parseInt(args[6]));}
+        else if(operation.equals("irPage")){Function f=currentProgram.getFunctionManager().getFunctionAt(toAddr(args[5]));if(f==null)throw new Exception("Function Not Found");data=irPage(f,args[6].equals("high"),Integer.parseInt(args[7]),Integer.parseInt(args[8]),Integer.parseInt(args[9]),args.length>10?Integer.parseInt(args[10]):-1,args.length>11?Integer.parseInt(args[11]):32768);}
         else if(operation.equals("linear")){List<Object> list=new ArrayList<>();InstructionIterator it=currentProgram.getListing().getInstructions(toAddr(args[5]),true);int remaining=Integer.parseInt(args[6]);while(remaining-->0&&it.hasNext())list.add(instruction(it.next()));data=list;}
         else if(operation.equals("refs")){Address addr=toAddr(args[5]);data=m("to",refs(currentProgram.getReferenceManager().getReferencesTo(addr)),"from",new ArrayList<>());List<Object> list=new ArrayList<>();for(Reference r:currentProgram.getReferenceManager().getReferencesFrom(addr))list.add(m("from",a(r.getFromAddress()),"to",a(r.getToAddress()),"type",r.getReferenceType().toString()));((Map<String,Object>)data).put("from",list);}
         else throw new Exception("Unknown operation");

@@ -1,6 +1,13 @@
+import { detailContext, irDetailResult } from '../core/IRPaging.ts'
+import { validateIRRequest, readIRCursor, makeIRPage, matchesIR } from '../core/IRPaging.ts'
+import type { IRLanguage, IRFilter, PagedIRResult, AngrIRStatement } from '../../../shared/ir.ts'
+import { getFileStatistics } from '../../analysis/FileStatistics.ts'
+import { z } from 'zod'
+import { findPyGhidraPython } from './PyGhidraDetector.ts'
+import { createGhidraWorker } from './GhidraWorkerProcess.ts'
+import type { JsonLineWorkerProcess } from '../core/JsonLineWorkerProcess.ts'
 import { binaryIdentities, type BinaryIdentity } from '../../analysis/BinaryIdentity.ts'
 import { randomUUID, createHash } from 'node:crypto'
-import { createReadStream } from 'node:fs'
 import { mkdtemp, readFile, rm, stat, open } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, basename, resolve } from 'node:path'
@@ -20,6 +27,10 @@ import { findGhidra, type GhidraInstallation } from './GhidraDetector.ts'
 import { ghidraScriptsDirectory, runGhidra, killGhidra } from './GhidraProcess.ts'
 import {
   metadataSchema,
+  cfgSchema,
+  callGraphSchema,
+  decompileSchema,
+  irSchema,
   bundleSchema,
   refsSchema,
   instructionsSchema,
@@ -29,6 +40,10 @@ import {
   type FunctionBundle
 } from './GhidraJsonParser.ts'
 interface Session {
+  pending?: number
+  closing?: Promise<void>
+  worker?: JsonLineWorkerProcess
+  queries: LruCache<string, Promise<unknown>>
   identity?: BinaryIdentity
   id: string
   path: string
@@ -123,35 +138,55 @@ export class GhidraEngine implements BinaryAnalysisEngine {
             ? 'Not Installed'
             : diagnostic.includes('timed out')
               ? 'Timeout'
-              : diagnostic.includes('Misconfigured')
-                ? 'Misconfigured'
-                : 'Failed'
+              : diagnostic.includes('Unsupported:')
+                ? 'Unsupported'
+                : diagnostic.includes('Misconfigured')
+                  ? 'Misconfigured'
+                  : 'Failed'
         }
       })
     return this.probe
   }
   private async detectActual(): Promise<EngineInfo> {
-    const installation = await findGhidra(this.config)
+    const config = structuredClone(this.config)
+    const installation = await findGhidra(config)
     const directory = await mkdtemp(join(tmpdir(), 'binary-studio-ghidra-probe-'))
     this.projects.add(directory)
-    const s = this.session('probe', directory, installation)
+    const s = this.session('probe', directory, installation, config)
     this.activeProbes.add(s)
-    const work = this.execute(s, 'probe', 'probe', [], false)
+    const work =
+      config.ghidraBackend === 'resident'
+        ? this.startResident(s).then(() =>
+            this.residentRequest(
+              s,
+              'probe',
+              this.residentParams(s),
+              config.startupTimeoutMs ?? 60000
+            )
+          )
+        : this.execute(s, 'probe', 'probe', [], false)
     s.chain = work.catch(() => {})
     try {
       const packet = probeSchema.parse(await work)
+      if (s.worker)
+        this.logger?.(
+          s.id,
+          `Test probe JVMstarts ${s.timings.jvmStarts ?? 0}; probe metrics ${JSON.stringify(s.timings)}`
+        )
       return {
         id: 'ghidra',
         name: 'Ghidra',
         version: installation.version,
         available: true,
-        enabled: this.config.enabled,
-        executablePath: installation.executable,
+        enabled: config.enabled,
+        executablePath: s.worker ? await findPyGhidraPython(config) : installation.executable,
         architectures: [...new Set(packet.languages.map((l) => l.processor))],
         formats: [],
         languageIds: packet.languages.map((l) => `${l.id} (${l.compilers.join(', ')})`),
         javaPath: installation.javaPath,
         javaVersion: packet.javaVersion,
+        pythonVersion: packet.pythonVersion,
+        dependencies: packet.dependencies,
         capabilities: {
           disassembly: true,
           linearDisassembly: true,
@@ -161,13 +196,13 @@ export class GhidraEngine implements BinaryAnalysisEngine {
         },
         decompiler: 'Ghidra',
         diagnostic:
+          (s.worker ? 'Resident PyGhidra: ' : 'Headless: ') +
           'Java Script and native decompiler self-test passed; actual target code verified per function. Memory Map rows identify Ghidra Memory Blocks/FileBytes sources. Only Full analysis mode is supported.',
         projectUrl: 'https://github.com/NationalSecurityAgency/ghidra',
         status: 'Available'
       }
     } finally {
-      this.activeProbes.delete(s)
-      await this.removeProject(directory)
+      await this.closeProbe(s)
     }
   }
   async checkEngine(): Promise<import('../../../shared/types/index.ts').EngineStatus> {
@@ -189,34 +224,157 @@ export class GhidraEngine implements BinaryAnalysisEngine {
   async getCapabilities(): Promise<EngineInfo['capabilities']> {
     return (await this.detect()).capabilities
   }
-  private session(path: string, directory: string, installation: GhidraInstallation): Session {
+  private session(
+    path: string,
+    directory: string,
+    installation: GhidraInstallation,
+    config = this.config
+  ): Session {
     return {
       id: randomUUID(),
       path,
       directory,
       installation,
-      config: structuredClone(this.config),
+      config: structuredClone(config),
       closed: false,
       revision: 0,
       chain: Promise.resolve(),
       abort: new AbortController(),
       references: new LruCache(128),
+      queries: new LruCache(32),
       bundles: new LruCache(16),
       timings: {},
       warnings: []
     }
   }
+  private residentParams(s: Session): Record<string, unknown> {
+    return {
+      installDirectory: s.installation.directory,
+      javaHome: s.installation.javaHome,
+      jvmMemoryLimit: s.config.jvmMemoryLimit ?? 1024,
+      maxResponseBytes: s.config.maxResponseBytes ?? 8 * 1024 * 1024
+    }
+  }
+  private async startResident(s: Session): Promise<void> {
+    if ((s.config.maxWorkerMemory ?? 4096) > 8192)
+      throw new Error('Misconfigured: Ghidra worker budget maximum 8192 MiB')
+    // Registered sessions/probes reserve their budget before any asynchronous spawn work.
+    const resident = [...this.sessions.values(), ...this.activeProbes].filter(
+      (item) => !item.closed && item.config.ghidraBackend === 'resident'
+    )
+    if (
+      resident.length > 2 ||
+      resident.reduce((sum, item) => sum + (item.config.maxWorkerMemory ?? 4096), 0) > 8192
+    )
+      throw new Error('Resident Ghidra memory/session budget reached; close an existing session')
+    const python = await findPyGhidraPython(s.config)
+    if (s.closed) throw new Error('Ghidra session closed')
+    s.worker = createGhidraWorker(
+      python,
+      s.id,
+      s.config,
+      s.installation,
+      (child) => {
+        s.child = child
+      },
+      (text) => this.logger?.(s.id, text)
+    )
+    void s.worker.closed.then(() => {
+      if (!s.closed && this.sessions.has(s.id))
+        void this.closeBinary(s.id).catch((cause: unknown) =>
+          this.logger?.(s.id, `Ghidra worker cleanup failed: ${String(cause)}`)
+        )
+    })
+  }
+  private async residentRequest(
+    s: Session,
+    operation: string,
+    params: Record<string, unknown>,
+    timeout = s.config.queryTimeoutMs ?? 60000
+  ): Promise<unknown> {
+    if (s.closed || !s.worker?.alive) throw new Error('Ghidra resident session closed')
+    const start = performance.now()
+    const packet = await s.worker.request(operation, params, timeout)
+    if (packet.status === 'failed' || packet.status === 'unsupported')
+      throw new Error(
+        `${packet.status === 'unsupported' ? 'Unsupported: ' : ''}${packet.error?.message ?? 'Ghidra worker failed'}`
+      )
+    const data = z
+      .object({
+        result: z.unknown(),
+        metrics: z.record(z.string(), z.number().finite().nonnegative())
+      })
+      .parse(packet.data)
+    Object.assign(s.timings, data.metrics)
+    s.timings[operation] = (s.timings[operation] ?? 0) + performance.now() - start
+    for (const warning of packet.warnings)
+      if (s.warnings.length < 24 && !s.warnings.includes(warning)) s.warnings.push(warning)
+    return data.result
+  }
+  private residentQuery<T>(
+    s: Session,
+    operation: string,
+    address: string,
+    schema: z.ZodType<T>,
+    extra: Record<string, unknown> = {}
+  ): Promise<T> {
+    if (!/^0x[\da-f]{1,16}$/i.test(address)) throw new Error('Invalid Ghidra address')
+    const key = JSON.stringify([s.revision, operation, address, extra])
+    const cached = s.queries.get(key)
+    if (cached) {
+      s.timings.adapterCacheHits = (s.timings.adapterCacheHits ?? 0) + 1
+      return cached as Promise<T>
+    }
+    const timeout =
+      operation === 'decompile' || (operation === 'ir' && extra.stage === 'high')
+        ? (s.config.decompileTimeoutMs ?? 60000)
+        : (s.config.queryTimeoutMs ?? 60000)
+    const work = this.enqueue(s, async () =>
+      schema.parse(
+        await this.residentRequest(
+          s,
+          operation,
+          {
+            address,
+            ...(operation === 'decompile' || operation === 'ir'
+              ? { timeoutSeconds: Math.max(1, Math.floor(timeout / 1000)) }
+              : {}),
+            ...extra
+          },
+          timeout
+        )
+      )
+    )
+    s.queries.set(key, work)
+    void work.catch(() => s.queries.delete(key))
+    return work
+  }
+  isSessionValid(id: string): boolean {
+    const s = this.sessions.get(id)
+    return !!s && !s.closed && (s.config.ghidraBackend !== 'resident' || s.worker?.alive === true)
+  }
   private get(id: string): Session {
     const s = this.sessions.get(id)
-    if (!s || s.closed) throw new Error('Invalid Ghidra session')
+    if (!s || !this.isSessionValid(id)) {
+      if (s && !s.closed)
+        void this.closeBinary(id).catch((cause: unknown) =>
+          this.logger?.(id, `Ghidra worker cleanup failed: ${String(cause)}`)
+        )
+      throw new Error('Invalid Ghidra session; reopen and analyze the file')
+    }
     return s
   }
   private enqueue<T>(s: Session, task: () => Promise<T>): Promise<T> {
+    if ((s.pending ?? 0) >= 32)
+      return Promise.reject(new Error('Ghidra query queue limit exceeded'))
+    s.pending = (s.pending ?? 0) + 1
     const work = async (): Promise<T> => {
       if (s.closed) throw new Error('Ghidra session closed')
       return task()
     }
-    const result = s.chain.then(work, work)
+    const result = s.chain.then(work, work).finally(() => {
+      s.pending = Math.max(0, (s.pending ?? 1) - 1)
+    })
     s.chain = result.catch(() => {})
     return result
   }
@@ -320,19 +478,36 @@ export class GhidraEngine implements BinaryAnalysisEngine {
     onCreated?: (sessionId: string) => void
   ): Promise<{ sessionId: string; info: BinaryInfo }> {
     if (!path) throw new Error('Binary path is required')
+    const config = structuredClone(this.config)
     path = resolve(path)
     if (!(await stat(path)).isFile()) throw new Error('Binary path must be a regular file')
     const identity = await binaryIdentities.capture(path)
-    const installation = await findGhidra(this.config)
+    const installation = await findGhidra(config)
     const directory = await mkdtemp(join(tmpdir(), 'binary-studio-ghidra-'))
     this.projects.add(directory)
-    const s = this.session(path, directory, installation)
+    const s = this.session(path, directory, installation, config)
     s.identity = identity
     this.sessions.set(s.id, s)
     try {
       onCreated?.(s.id)
       s.metadata = metadataSchema.parse(
-        await this.enqueue(s, () => this.execute(s, 'import', 'metadata', [], false))
+        await this.enqueue(s, async () => {
+          if (s.config.ghidraBackend !== 'resident')
+            return this.execute(s, 'import', 'metadata', [], false)
+          await this.startResident(s)
+          await this.residentRequest(
+            s,
+            'open',
+            {
+              ...this.residentParams(s),
+              path: s.path,
+              projectDirectory: s.directory,
+              analysisOptions: s.config.analysisOptions ?? {}
+            },
+            s.config.startupTimeoutMs ?? 60000
+          )
+          return this.residentRequest(s, 'metadata', {})
+        })
       )
       return { sessionId: s.id, info: s.metadata.info }
     } catch (cause) {
@@ -345,10 +520,20 @@ export class GhidraEngine implements BinaryAnalysisEngine {
       throw new UnsupportedCapability('ghidra', 'Fast mode; use Full Ghidra auto-analysis')
     const s = this.get(id)
     await this.enqueue(s, async () => {
+      s.queries.clear()
       s.bundles.clear()
       s.references.clear()
       this.logger?.(id, 'Starting Ghidra Full automatic analysis on existing Program…')
-      s.metadata = metadataSchema.parse(await this.execute(s, 'analysis', 'metadata', [], true))
+      if (s.worker) {
+        await this.residentRequest(
+          s,
+          'analyze',
+          {},
+          s.config.analysisTimeoutMs ?? s.config.timeoutMs
+        )
+        s.metadata = metadataSchema.parse(await this.residentRequest(s, 'metadata', {}))
+      } else
+        s.metadata = metadataSchema.parse(await this.execute(s, 'analysis', 'metadata', [], true))
       s.revision++
       this.logger?.(id, 'Ghidra analysis complete; metadata cached.')
     })
@@ -374,21 +559,35 @@ export class GhidraEngine implements BinaryAnalysisEngine {
     s.closed = true
     s.abort.abort()
     this.sessions.delete(id)
+    s.queries.clear()
     s.bundles.clear()
     s.references.clear()
+    if (s.worker && !s.pending && s.worker.alive)
+      await s.worker.request('close', {}, 1500).catch(() => {})
+    await s.worker?.close()
     if (s.child) killGhidra(s.child)
     await s.chain.catch(() => {})
     await this.removeProject(s.directory)
   }
+  private closeProbe(s: Session, interrupt = false): Promise<void> {
+    if (s.closing) return s.closing
+    s.closed = true
+    s.abort.abort()
+    s.closing = (async () => {
+      try {
+        if (!interrupt && s.worker?.alive) await s.worker.request('close', {}, 1500).catch(() => {})
+        await s.worker?.close()
+        if (s.child) killGhidra(s.child)
+        await s.chain.catch(() => {})
+        await this.removeProject(s.directory)
+      } finally {
+        this.activeProbes.delete(s)
+      }
+    })()
+    return s.closing
+  }
   async closeAll(): Promise<void> {
-    const probes = [...this.activeProbes]
-    for (const s of probes) {
-      s.closed = true
-      s.abort.abort()
-      if (s.child) killGhidra(s.child)
-    }
-    await Promise.all(probes.map((s) => s.chain.catch(() => {})))
-    await Promise.all(probes.map((s) => this.removeProject(s.directory)))
+    await Promise.all([...this.activeProbes].map((s) => this.closeProbe(s, true)))
     await Promise.all([...this.sessions.keys()].map((id) => this.closeBinary(id)))
   }
   private metadata(id: string): GhidraMetadata {
@@ -424,8 +623,16 @@ export class GhidraEngine implements BinaryAnalysisEngine {
   }
   invalidateFunction(id: string, address: string): void {
     const s = this.get(id)
+    s.queries.clear()
     s.bundles.delete(`${id}:${s.revision}:${address}`)
     s.references.delete(`${s.revision}:${address}`)
+    if (s.worker) {
+      if (!/^0x[\da-f]{1,16}$/i.test(address)) throw new Error('Invalid Ghidra address')
+      void this.enqueue(s, () => this.residentRequest(s, 'invalidate', { address })).catch(
+        (cause: unknown) =>
+          this.logger?.(s.id, `Ghidra cache invalidation failed: ${String(cause)}`)
+      )
+    }
   }
   private async bundle(id: string, address: string): Promise<FunctionBundle> {
     const s = this.get(id)
@@ -482,38 +689,174 @@ export class GhidraEngine implements BinaryAnalysisEngine {
     id: string,
     address: string
   ): Promise<import('../../../shared/types/index.ts').Instruction[]> {
+    const s = this.get(id)
+    if (s.worker) return this.residentQuery(s, 'disassembly', address, instructionsSchema)
     return (await this.bundle(id, address)).instructions
   }
   async getBasicBlocks(
     id: string,
     address: string
   ): Promise<import('../../../shared/types/index.ts').BasicBlock[]> {
-    return (await this.bundle(id, address)).graph.blocks
+    return (await this.getControlFlowGraph(id, address)).blocks
   }
   async getControlFlowGraph(
     id: string,
     address: string
   ): Promise<import('../../../shared/types/index.ts').ControlFlowGraph> {
+    const s = this.get(id)
+    if (s.worker) return this.residentQuery(s, 'cfg', address, cfgSchema)
     return (await this.bundle(id, address)).graph
   }
   async getFunctionCallGraph(
     id: string,
     address: string
   ): Promise<import('../../../shared/types/index.ts').FunctionCallGraph> {
+    const s = this.get(id)
+    if (s.worker) return this.residentQuery(s, 'callgraph', address, callGraphSchema)
     return (await this.bundle(id, address)).callGraph
   }
   async decompileFunction(
     id: string,
     address: string
   ): Promise<import('../../../shared/types/index.ts').DecompileResult> {
+    const s = this.get(id)
+    if (s.worker) return this.residentQuery(s, 'decompile', address, decompileSchema)
     const data = (await this.bundle(id, address)).decompile
     if ('error' in data) throw new Error(data.error)
     return data
+  }
+  async getIRStatementDetail(
+    id: string,
+    address: string,
+    language: IRLanguage,
+    statementId: string,
+    cursor?: string,
+    limit = 32768
+  ): Promise<import('../../../shared/ir.ts').IRStatementDetail> {
+    validateIRRequest(address, 1)
+    if (!Number.isInteger(limit) || limit < 1 || limit > 32768)
+      throw new Error('Invalid IR detail limit')
+    if (language !== 'pcode' && language !== 'high-pcode')
+      throw new UnsupportedCapability('ghidra', language)
+    const match = statementId.match(/^(pcode|high-pcode):(\d+)$/)
+    if (!match || match[1] !== language) throw new Error('Invalid IR statement identity')
+    const s = this.get(id)
+    const context = detailContext(
+      {
+        sessionId: id,
+        analysisRevision: s.revision,
+        functionAddress: address,
+        language,
+        configuration: s.config
+      },
+      statementId
+    )
+    const detailOffset = readIRCursor(context, cursor)
+    const offset = Number(match[2])
+    const stage = language === 'high-pcode' ? 'high' : 'instruction'
+    const timeoutSeconds = Math.max(1, Math.floor((s.config.decompileTimeoutMs ?? 60000) / 1000))
+    const data = z
+      .object({ text: z.string().max(32769), nextOffset: z.number().int().nonnegative().nullish() })
+      .parse(
+        await this.enqueue(s, () =>
+          s.worker
+            ? this.residentRequest(s, 'irPage', {
+                address,
+                stage,
+                offset,
+                limit: 1,
+                timeoutSeconds,
+                detailOffset,
+                detailLimit: limit
+              })
+            : this.execute(
+                s,
+                'irPage',
+                'irPage',
+                [
+                  address,
+                  stage,
+                  String(offset),
+                  '1',
+                  String(timeoutSeconds),
+                  String(detailOffset),
+                  String(limit)
+                ],
+                false
+              )
+        )
+      )
+    return irDetailResult(context, statementId, 'json', data.text, data.nextOffset ?? undefined)
+  }
+  async getIRPage(
+    id: string,
+    address: string,
+    language: IRLanguage,
+    cursor?: string,
+    limit = 250,
+    filter: IRFilter = {}
+  ): Promise<PagedIRResult> {
+    validateIRRequest(address, limit, filter)
+    if (language !== 'pcode' && language !== 'high-pcode')
+      throw new UnsupportedCapability('ghidra', language)
+    const s = this.get(id)
+    const context = {
+      sessionId: id,
+      analysisRevision: s.revision,
+      functionAddress: address,
+      language,
+      filter,
+      configuration: s.config
+    }
+    const offset = readIRCursor(context, cursor)
+    const stage = language === 'high-pcode' ? 'high' : 'instruction'
+    const timeoutSeconds = Math.max(1, Math.floor((s.config.decompileTimeoutMs ?? 60000) / 1000))
+    const schema = z.object({
+      operations: z.array(z.record(z.string(), z.unknown())).max(500),
+      nextOffset: z.number().int().nonnegative().optional()
+    })
+    const data = schema.parse(
+      await this.enqueue(s, () =>
+        s.worker
+          ? this.residentRequest(s, 'irPage', { address, stage, offset, limit, timeoutSeconds })
+          : this.execute(
+              s,
+              'irPage',
+              'irPage',
+              [address, stage, String(offset), String(limit), String(timeoutSeconds)],
+              false
+            )
+      )
+    )
+    const statements: AngrIRStatement[] = data.operations
+      .map((row, index) => ({
+        id: `${language}:${offset + index}`,
+        index: offset + index,
+        kind: 'operation',
+        text: JSON.stringify(row),
+        address: typeof row.address === 'string' ? row.address : undefined,
+        addressSpace: typeof row.addressSpace === 'string' ? row.addressSpace : undefined,
+        blockAddress: typeof row.basicBlock === 'string' ? row.basicBlock : '',
+        mapped: typeof row.address === 'string',
+        opcode: typeof row.opcode === 'string' ? row.opcode : undefined,
+        details: row
+      }))
+      .filter((row) => matchesIR(row, filter))
+    return makeIRPage(
+      context,
+      statements,
+      data.nextOffset,
+      statements.some((row) => row.details?.truncated)
+        ? ['IRTruncated: load full operation detail']
+        : []
+    )
   }
   async getIntermediateRepresentation(
     id: string,
     address: string
   ): Promise<import('../../../shared/engines.ts').IRResult> {
+    const s = this.get(id)
+    if (s.worker) return this.residentQuery(s, 'ir', address, irSchema, { stage: 'high' })
     const data = await this.bundle(id, address)
     return { ...data.ir, ...('error' in data.decompile ? { highError: data.decompile.error } : {}) }
   }
@@ -525,6 +868,7 @@ export class GhidraEngine implements BinaryAnalysisEngine {
     if (!Number.isInteger(count) || count < 1 || count > 1024)
       throw new Error('Invalid instruction count')
     const s = this.get(id)
+    if (s.worker) return this.residentQuery(s, 'linear', address, instructionsSchema, { count })
     return this.enqueue(s, async () =>
       instructionsSchema.parse(
         await this.execute(s, 'linear', 'linear', [address, String(count)], false)
@@ -533,6 +877,7 @@ export class GhidraEngine implements BinaryAnalysisEngine {
   }
   private async refs(id: string, address: string): Promise<ReturnType<typeof refsSchema.parse>> {
     const s = this.get(id)
+    if (s.worker) return this.residentQuery(s, 'refs', address, refsSchema)
     const key = `${s.revision}:${address}`
     const cached = s.references.get(key)
     if (cached) return cached
@@ -642,33 +987,11 @@ export class GhidraEngine implements BinaryAnalysisEngine {
   async getBinaryOverview(id: string): Promise<BinaryOverview> {
     const s = this.get(id),
       data = this.metadata(id)
-    const hashes = {
-      md5: createHash('md5'),
-      sha1: createHash('sha1'),
-      sha256: createHash('sha256')
-    }
-    const counts = new Float64Array(256)
-    let total = 0
-    for await (const raw of createReadStream(s.path)) {
-      if (s.closed) throw new Error('Ghidra session closed')
-      const bytes = Buffer.isBuffer(raw) ? raw : Buffer.from(raw)
-      for (const hash of Object.values(hashes)) hash.update(bytes)
-      for (const byte of bytes) counts[byte]++
-      total += bytes.length
-    }
-    let entropy = 0
-    for (const count of counts)
-      if (count) {
-        const p = count / total
-        entropy -= p * Math.log2(p)
-      }
+    const statistics = await getFileStatistics(s.path, [], id)
+    this.get(id)
     return {
       info: data.info,
-      hashes: {
-        md5: hashes.md5.digest('hex'),
-        sha1: hashes.sha1.digest('hex'),
-        sha256: hashes.sha256.digest('hex')
-      },
+      hashes: statistics.hashes,
       counts: {
         functions: data.functions.length,
         strings: data.strings.length,
@@ -679,7 +1002,7 @@ export class GhidraEngine implements BinaryAnalysisEngine {
       sections: data.sections,
       segments: data.segments,
       entropy: {
-        file: total ? entropy : null,
+        file: statistics.entropy.file,
         sections: data.sections.map((item) => ({ name: item.name, value: null }))
       },
       protections: { nx: 'unknown', pie: 'unknown', canary: 'unknown', relro: 'unknown' }
@@ -689,8 +1012,10 @@ export class GhidraEngine implements BinaryAnalysisEngine {
     const s = this.get(id)
     const identity = s.identity ?? (await binaryIdentities.capture(s.path))
     await binaryIdentities.verify(identity)
+    this.get(id)
     return {
       binarySha256: identity.binarySha256,
+      backendType: s.config.ghidraBackend ?? 'headless',
       engineId: 'ghidra',
       engineVersion: s.installation.version,
       decompilerId: 'ghidra',
@@ -699,16 +1024,41 @@ export class GhidraEngine implements BinaryAnalysisEngine {
       analysisRevision: s.revision,
       analysisConfigHash: createHash('sha256').update(JSON.stringify(s.config)).digest('hex'),
       elapsedMs: Object.entries(s.timings)
-        .filter(([k]) => ['import', 'analysis', 'function', 'linear', 'refs'].includes(k))
+        .filter(([k]) =>
+          (s.config.ghidraBackend === 'resident'
+            ? [
+                'open',
+                'analyze',
+                'metadata',
+                'disassembly',
+                'cfg',
+                'callgraph',
+                'decompile',
+                'ir',
+                'linear',
+                'refs',
+                'invalidate'
+              ]
+            : ['import', 'analysis', 'function', 'linear', 'refs']
+          ).includes(k)
+        )
         .reduce((sum, [, v]) => sum + v, 0),
-      cacheHit: !!s.timings.cacheHits,
+      cacheHit: !!(s.timings.cacheHits || s.timings.adapterCacheHits),
       completeness: 'partial',
       warnings: [
         'Only Full analysis supported',
         'Memory Blocks and FileBytes mappings are not original sections/segments',
         ...s.warnings
       ],
-      timings: { ...s.timings }
+      timings: {
+        ...s.timings,
+        ...(s.config.ghidraBackend === 'resident' && s.timings.analyze !== undefined
+          ? { analysis: s.timings.analyze }
+          : {}),
+        ...(s.worker
+          ? { workerRssBytes: s.worker.lastRssBytes, workerPeakRssBytes: s.worker.peakRssBytes }
+          : {})
+      }
     }
   }
 }

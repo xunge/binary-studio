@@ -1,30 +1,42 @@
-# IR Viewer — 0.3.3
+# IR Viewer — 0.3.4
 
-Use **Open view → IR Viewer**, **View → IR Viewer**, or **Show IR Viewer** in the command palette. Compare also includes an IR tab. The viewer requests the selected function from the typed `getIntermediateRepresentation` API and independently fetches original assembly. No external command string is exposed.
+Open **View → IR Viewer** or **Show IR Viewer** in the command palette. Compare includes the same viewer. Requests load the selected function through the typed `getIRPage` API; inactive tabs do not request IR. Assembly is fetched independently for real address joins.
 
-| Provider | Actual representation |
-| --- | --- |
-| radare2 | ESIL instructions, from the existing validated provider |
-| Full Ghidra | Instruction P-code and High P-code from the retained Program |
-| angr | Real lifted VEX and simplified Clinic `cc_graph` AIL, with independent stages |
-| Rizin | Unsupported; Rizin IL is not implemented |
+| Provider    | Actual representation                                                                              |
+| ----------- | -------------------------------------------------------------------------------------------------- |
+| Rizin       | RzIL from Rizin 0.9.1 `aoj` instruction `rzil` objects; never ESIL substituted under an RzIL label |
+| radare2     | Verbatim ESIL from instruction analysis                                                            |
+| Full Ghidra | Instruction P-code from Listing instructions; High P-code from the native HighFunction             |
+| angr        | Lifted VEX/IRSB and simplified Clinic `cc_graph` AIL, with distinct stages                         |
 
-Select Function/Block/Current instruction scope (Block is available for paged angr IR), Instruction/High level, block grouping and search. Rows retain machine address, assembly, raw IR, opcode, inputs/output, address space, exact offset, size and real basic-block metadata where present. A field absent from the engine stays unknown. ESIL remains verbatim. Varnode offsets and 64-bit addresses remain hexadecimal strings; P-code and ESIL are never described as LLVM IR.
+Rizin 0.9.1 was checked directly: `ao?` advertises `aoi`/`aoip`, and real ARM64 `aoj` returns nested `rzil` objects including `seq`, `storew` and `set`. An instruction without native lifting is an explicit Unsupported row with Partial warnings. Architecture support remains Rizin's own support; missing operations are not invented. Addresses, offsets and varnode sizes retain backend values. P-code, ESIL and RzIL are not LLVM IR.
 
-Instruction P-code remains available if High P-code fails; the actual High error is displayed. Empty results are not filled with guessed operations. Block grouping uses only provided block metadata. Assembly joins use exact numeric address plus compatible address-space identity. Same offsets in different spaces are not merged. Search covers the actual assembly/IR/varnode metadata; current-instruction filtering uses the same address-space rules.
+Function, block and mapped instruction scope use actual backend block/address metadata. The API also accepts a half-open address range and an address-space filter. Search and copy apply to loaded operations. Page size is selectable from 1 to 500 operations. Rows are virtualized; the viewer retains eight pages and shows when earlier pages were released. A missing instruction mapping remains missing. Assembly joins use the numeric address and compatible address space, preserving 64-bit precision and avoiding ambiguous joins.
 
-Rows are virtualized. Inactive tabs do not eagerly request IR. Session/function/request generations discard old responses. Copy exports the displayed representation; JSON export retains the structured IR and real metadata through Main's save dialog. Click a row to locate its machine address in ordinary Disassembly/CFG or the corresponding comparison context.
+## Backend pages and operation details
 
-The existing shared IR union keeps language-specific data instead of inventing an artificial common semantic instruction set. VEX and AIL now have real providers. Future SIR/VEX variants require an actual provider and typed format; SIR and LLVM IR are not implemented here.
+`getIRPage(sessionId, functionAddress, language, cursor?, limit?, filter?)` accepts `rizin-il`, `esil`, `pcode`, `high-pcode`, `vex` and `ail`. Filters support `blockAddress`, `instructionAddress`, `rangeStart`, `rangeEnd` and `addressSpace`. Cursors authenticate session, analysis revision, function, language and query scope. Native-provider cursors also include the session's configuration snapshot. Stale, forged and foreign cursors are rejected. Existing unfiltered VEX/AIL cursors keep their worker protocol compatibility.
 
-Unit tests cover varnode formatting/widths, address precision/space separation, actual-data joins, verbatim ESIL, missing High retention, search and instruction scope. Real tests validate radare2 ESIL and both Ghidra levels; Electron opens both levels and checks Rizin Unsupported. No GUI performance claim is derived from in-process cache measurements.
+Rizin walks analyzed basic-block ranges and requests bounded native instruction batches. Ghidra walks native Listing/HighFunction iterators and serializes only the requested page. It does not obtain a giant function Bundle before making an IR page. High P-code still requires the native decompiler to create its HighFunction; paging does not remove that native analysis cost. Headless and resident modes use the same native defaults, without changing DecompileOptions. No IR query eagerly requests C for all functions.
 
-## True backend pagination and actual stages
+Native RzIL/P-code operations exceeding the preview budget become explicitly marked previews. **Load full operation detail** requests the original operation, followed by **Load next detail chunk** when needed. `getIRStatementDetail` returns at most 32,768 UTF-16 code units per chunk with an authenticated continuation bound to the function, revision, language, statement and configuration. Chunk boundaries do not split surrogate pairs. RzIL/P-code details are original structured JSON; ESIL/VEX/AIL details are original backend text. The viewer retains eight chunks for up to eight operations and identifies released chunks.
 
-For angr the viewer calls `getIRPage(sessionId, functionAddress, language, cursor?, limit?)`. VEX comes from Block.vex/IRSB statements, next and jumpkind. Only actual IMark associations create instruction targets. AIL comes from the actual successful Decompiler Clinic `cc_graph`; it is simplified Clinic output, not raw unoptimized AIL or final region-simplified AIL. Missing instruction tags remain unmapped. AIL failure leaves VEX/CFG/listing available.
+Ghidra native serialized operation previews are bounded at 32 KiB. Rizin previews are shortened above 32 KiB. Ghidra page payload accounting allows 2 MiB of native operations before the shared response envelope; statements are limited to 500. Rizin additionally limits native command batches to 64 instructions and approximately 2 MiB of statement payload, with transport limits still enforced. Rizin must receive the native JSON for an individual instruction before shortening its preview. These bounds do not imply that the native decompiler/lifter itself has constant memory usage.
 
-The backend authenticates cursor binding to session/revision/function/language/stage, and rejects stale or foreign cursors. It does not serialize the entire function first. Limits apply to statement count, expression nodes/text, blocks and the complete encoded response including envelope/warnings. A single oversized statement is explicitly truncated with metadata and Partial/IRTruncated warnings while its backend object is preserved; the cursor still advances. The viewer retains at most eight pages, indicates unread continuation/retained subset, supports raw or structured text, search, copy and Main-dialog JSON export. Export is the actual retained subset, never a claim that the entire function IR was fetched.
+angr retains its stricter complete-envelope accounting and bounded expression traversal. Oversized statements carry `IRTruncated` metadata. Detail queries recover their original native statement text. Block `next` expressions can also be preview-truncated; such exports retain Partial status when a full block expression was not recovered. Missing AIL or native high analysis is not replaced with guessed operations. A failed High P-code query attempts Instruction P-code and displays the original High error.
 
-Native Python code-point offsets from supported angr codegen positions are converted to UTF-16, preserving exclusive ends and genuine instruction tags. Missing mappings do not produce fake annotations. Controlled astral-Unicode, IMark, AIL-expression and giant-statement tests supplement real ELF/PE/Mach-O results. A real controlled Thumb decoder checks mode-bearing addresses against byte addresses, but complete ARM32 format support is unverified.
+## Loaded export and complete function export
 
-Different IR languages, compatible-version mismatches and different analysis stages are Not Comparable. Raw representation comparison within a compatible type is descriptive; no unified imaginary semantic instruction set or correctness score exists. See [ANGR_ENGINE.md](ANGR_ENGINE.md), [ANGR_WORKER_PROTOCOL.md](ANGR_WORKER_PROTOCOL.md) and [TEST_REPORT.md](TEST_REPORT.md).
+**Export loaded pages** saves the frontend's retained representation and filters, with explicit scope, discarded-page count and partial/completeness metadata. It is a view snapshot.
+
+**Export entire function** opens Main's native save dialog and streams every backend page from the beginning with backpressure. It is independent of retained pages, search, page size and the selected local scope. For preview-truncated operations, each page's `fullStatementDetails` contains `{ statementId, format, chunks }`; concatenate the chunks, then parse JSON when `format` is `json`, to recover the complete original operation. Missing detail support, changed identity or revision, a stale cursor, cancellation and write failures cannot publish a completed file.
+
+Exports write a private adjacent temporary file and rename it only after EOF and ownership checks. Cancellation is shown through Background Tasks; it stops between native requests without killing a shared engine session. Session close and app shutdown wait for export cleanup, including temporary-file removal. Original unsupported lifting or unrecovered data retains Partial status; consuming all pages does not turn unavailable semantics into complete data. No progress percentage is invented when the total is unknown.
+
+Different IR languages, incompatible versions and different analysis stages are **Not Comparable**. Compare retains the real representation labels and only offers descriptive raw differences, without interpreting cross-family text as a semantic correctness score.
+
+## Verification
+
+`tests/integration/ir-paging.test.mjs` checks actual RzIL, ESIL, Instruction P-code, High P-code, VEX and AIL with successive small pages, streaming export over multiple native pages, detail-chunk recovery, scoped cursor rejection and stale revisions. `tests/unit/ir-paging.test.ts` checks cursor binding, all six streaming representations, original long-operation chunk export and cancellation during a native query. `tests/unit/ir-export-ipc.test.ts` checks atomic native-dialog publication and awaited cancellation cleanup. Existing formatting tests cover address-space joins, verbatim ESIL, varnode widths and missing High retention. `scripts/check-ir-window.mts` exercises real RzIL paging, native save-dialog export, mapped scope and native High P-code through the rendered controls; its result must come from the Electron run, not from backend timing.
+
+GUI acceptance supplies the native save-dialog return destination to make the export repeatable; the real Main handler, all backend pages and resulting complete file are verified. OS dialog appearance and manual button interaction are not visually tested.

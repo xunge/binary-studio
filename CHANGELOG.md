@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased — macOS application identity
+## 0.3.4 — 2026-12-03
+
+- Added opt-in resident PyGhidra with one retained JVM, Program and DecompInterface, independent lazy queries, bounded shared JSONL transport, backend configuration migration and explicit provenance. Headless remains the default.
+- Fixed resident/headless native decompiler option parity, invalid worker reuse, resource reservations and phase accounting; retained raw failed and interrupted benchmark evidence alongside successful small/30-function large-file comparisons.
+- Added virtualized Function/Linear browsing, capability-aware code/data/unmapped pages, safe backward-boundary warnings and linked address/file-offset navigation. Fixed early-open startup races and stale function content after data navigation.
+- Added worker-backed scoped global search, streaming wildcard bytes, assembly sequences, annotations and observed C, plus explicit bounded cancellable temporary C indexing.
+- Added actual RzIL and authenticated scoped paging for all six IR representations, long-operation detail chunks, full-function streaming export and atomic cancellation cleanup.
+- Moved hashes/entropy into streaming statistics workers and added a bounded unified task panel with real states, cancellation and supported retries.
+- Excluded historical root dist artifacts from ASAR and verified the actual ARM64 application and mounted DMG with packaged resident/search/statistics workers.
+- Fixed shared-session task teardown and full IR export identity verification after independent review.
+- Extended true engine, Python, Electron, identity and packaged-resource acceptance; retained four-engine Compare, Monaco Diff, exports, application ID, profile and security settings.
+
+## macOS application identity follow-up
 
 - Unified Binary Studio package/product/bundle/window/About names, added the native macOS appMenu (About, Hide, Quit), and retained existing menus and shortcuts.
 - Added a signed project-local macOS development runtime with atomic cache publication, Vite HMR/devtools and unchanged installed Electron files.

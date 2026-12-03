@@ -1,7 +1,7 @@
 {
   "name": "binary-studio",
   "productName": "Binary Studio",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Cross-platform static binary analysis and comparison workspace powered by Rizin, radare2, Ghidra and angr",
   "main": "./out/main/index.js",
   "author": "Binary Studio",
@@ -15,7 +15,7 @@
     "dev": "node scripts/dev.mts",
     "dev:mac": "node scripts/dev.mts --mac",
     "dev:mac:prepare": "node scripts/macos-runtime.mts",
-    "build": "npm run typecheck && electron-vite build",
+    "build": "node scripts/build-search-worker.mts && npm run typecheck && electron-vite build",
     "postinstall": "install-electron && electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run build && electron-builder --win",
@@ -25,7 +25,10 @@
     "test:integration": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/integration/*.test.*",
     "test:electron": "npm run build && electron scripts/check-open-window.mts",
     "test:identity": "npm run build && electron scripts/check-app-identity.mts",
-    "test:worker": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-angr-worker.mts"
+    "test:worker": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-angr-worker.mts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-pyghidra-worker.mts",
+    "test:electron:resident": "npm run build && electron scripts/check-ghidra-resident-window.mts",
+    "test:electron:stage-b": "npm run build && electron scripts/check-stage-b-window.mts",
+    "test:packaged": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/check-packaged-resident.mts"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",

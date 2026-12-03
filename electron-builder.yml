@@ -3,6 +3,7 @@ productName: Binary Studio
 directories:
   buildResources: build
 files:
+  - '!dist{,/**/*}'
   - '!**/.vscode/*'
   - '!src/*'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
@@ -12,6 +13,10 @@ files:
 extraResources:
   - from: resources/engines
     to: engines
+    filter:
+      - '**/*'
+      - '!**/__pycache__/**'
+      - '!**/*.pyc'
 asarUnpack:
   - resources/**
 win:

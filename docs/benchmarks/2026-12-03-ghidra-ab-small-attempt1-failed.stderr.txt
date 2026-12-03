@@ -1,0 +1,2431 @@
+[headless/0] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/0] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/0] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/0] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/0] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/0] INFO  Class search complete (514 ms) (ClassSearcher)  
+
+[headless/0] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/0] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/0] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/0] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] WARN  Neither the -import parameter nor the -process parameter was specified; therefore, the specified prescripts and/or postscripts will be executed without any type of program context. (HeadlessAnalyzer)  
+
+[headless/0] INFO  Headless startup complete (1175 ms) (AnalyzeHeadless)  
+
+[headless/0] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/0] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/0] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/0] INFO  Creating project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-probe-NXmFoi/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  Creating project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-probe-NXmFoi/binary-studio (DefaultProject)  
+
+[headless/0] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-probe-NXmFoi/bb234326-e049-4b29-bb3c-92a7df008e68.json' 'bb234326-e049-4b29-bb3c-92a7df008e68' '1d8a265a-0f9b-464e-9107-d0573e6aec9e' 'probe' 'probe'  (HeadlessAnalyzer)  
+
+[headless/0] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/0] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/0] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/0] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/0] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/0] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/0] INFO  Class search complete (527 ms) (ClassSearcher)  
+
+[headless/0] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/0] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/0] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/0] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Headless startup complete (982 ms) (AnalyzeHeadless)  
+
+[headless/0] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/0] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/0] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/0] INFO  Creating project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  Creating project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (DefaultProject)  
+
+[headless/0] INFO  REPORT: Processing input files:  (HeadlessAnalyzer)  
+
+[headless/0] INFO       project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  IMPORTING: file:///Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  Using Loader: Mac OS X Mach-O (ProgramLoader)  
+
+[headless/0] INFO  Using Language/Compiler: AARCH64:LE:64:AppleSilicon:default (ProgramLoader)  
+
+[headless/0] INFO  Using Library Search Path: [., /System/Library/dyld/dyld_shared_cache_arm64e, /System/Library/dyld/dyld_shared_cache_x86_64, /System/Library/dyld/dyld_shared_cache_x86_64h, /System/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e, /System/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_x86_64, /System/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_x86_64h, /Users/xunge/Library/Java/Extensions, /Library/Java/Extensions, /Network/Library/Java/Extensions, /System/Library/Java/Extensions, /usr/lib/java] (ProgramLoader)  
+
+[headless/0] INFO  Additional info:
+Loading file:///Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0?MD5=209d0bb45958818fe808b0050d89290e...
+Discovered 3 DYLD_CHAINED_PTR_64_OFFSET chained pointers.
+Fixed up 3 chained pointers.
+------------------------------------------------
+
+Linking the External Programs of 'demo_arm64_O0' to imported libraries...
+  [/usr/lib/libSystem.B.dylib] -> not found in project
+------------------------------------------------
+
+ (ProgramLoader)  
+
+[headless/0] INFO  IMPORTING: Loaded 0 additional files (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/4d66007f-a63b-40f4-9172-129cfa47efd6.json' '4d66007f-a63b-40f4-9172-129cfa47efd6' '01365843-3bdd-4f44-a113-af179654485a' 'metadata' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0'  (HeadlessAnalyzer)  
+
+[headless/0] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/0] INFO  /demo_arm64_O0: file created (xunge) (LocalFileSystem)  
+
+[headless/0] INFO  REPORT: Save succeeded for: /demo_arm64_O0 (binary-studio:/demo_arm64_O0) (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Import succeeded (HeadlessAnalyzer)  
+
+[headless/0] Starting Ghidra Full automatic analysis on existing Program…
+[headless/0] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/0] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/0] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/0] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/0] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/0] INFO  Class search complete (540 ms) (ClassSearcher)  
+
+[headless/0] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/0] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/0] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/0] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Headless startup complete (1075 ms) (AnalyzeHeadless)  
+
+[headless/0] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/0] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/0] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessProject)  
+
+[headless/0] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  ANALYZING all memory and code: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  Added 42 source map entries (DWARFImporter)  
+
+[headless/0] INFO  DWARF ver[5], 1 compUnits, 31 DIES, import - total elapsed: 61ms (DWARFImportSummary)  
+
+[headless/0] INFO  DWARF data type import - elapsed: 11ms (DWARFImportSummary)  
+
+[headless/0] INFO  DWARF func & symbol import - elapsed: 38ms (DWARFImportSummary)  
+
+[headless/0] INFO  DWARF types imported: 12 (DWARFImportSummary)  
+
+[headless/0] INFO  DWARF enums from macros - elapsed: 1ms (DWARFImportSummary)  
+
+[headless/0] INFO  DWARF compile dirs: [/Users/xunge/project/binary-studio/binary-studio] (DWARFImportSummary)  
+
+[headless/0] INFO  DWARF producers: [Apple clang version 17.0.0 (clang-1700.4.4.1)] (DWARFImportSummary)  
+
+[headless/0] INFO  DWARF source languages: [DW_LANG_C11] (DWARFImportSummary)  
+
+[headless/0] INFO  DWARF compUnit: /Users/xunge/project/binary-studio/binary-studio/tests/samples/demo.c (DWARFImportSummary)  
+
+[headless/0] ERROR DWARF un-recoverable expressions: (DWARFImportSummary)  
+
+[headless/0] ERROR   DW_OP_breg31 -> 4 (DWARFImportSummary)  
+
+[headless/0] ERROR   DW_OP_reg29 -> 2 (DWARFImportSummary)  
+
+[headless/0] ERROR   DW_OP_fbreg -> 6 (DWARFImportSummary)  
+
+[headless/0] ERROR   DW_OP_reg31 -> 1 (DWARFImportSummary)  
+
+[headless/0] INFO  hit non-returning function, restarting decompiler switch analyzer later (DecompilerSwitchAnalyzer)  
+
+[headless/0] INFO  Packed database cache: /var/tmp/xunge-ghidra/packed-db-cache (PackedDatabaseCache)  
+
+[headless/0] INFO  Applied data type archive: mac_osx (ApplyDataArchiveAnalyzer)  
+
+[headless/0] INFO  -----------------------------------------------------
+    AARCH64 ELF PLT Thunks                     0.000 secs
+    ASCII Strings                              0.129 secs
+    Apply Data Archives                        0.203 secs
+    Basic Constant Reference Analyzer          0.012 secs
+    Call Convention ID                         0.460 secs
+    Call-Fixup Installer                       0.001 secs
+    Create Address Tables                      0.012 secs
+    Create Function                            0.000 secs
+    DWARF                                      0.087 secs
+    Data Reference                             0.002 secs
+    Decompiler Switch Analysis                 0.016 secs
+    Decompiler Switch Analysis - One Time      0.000 secs
+    Demangler GNU                              0.010 secs
+    Disassemble Entry Points                   0.043 secs
+    Embedded Media                             0.004 secs
+    External Entry References                  0.000 secs
+    External Symbol Resolver                   0.004 secs
+    Function ID                                0.025 secs
+    Function Start Search                      0.003 secs
+    Function Start Search After Code           0.000 secs
+    Function Start Search After Data           0.001 secs
+    Mach-O Function Starts                     0.004 secs
+    Non-Returning Functions - Discovered       0.000 secs
+    Non-Returning Functions - Known            0.008 secs
+    Reference                                  0.002 secs
+    Shared Return Calls                        0.001 secs
+    Source Language Support                    0.005 secs
+    Stack                                      0.012 secs
+    Subroutine References                      0.001 secs
+    Variadic Function Signature Override       0.456 secs
+-----------------------------------------------------
+     Total Time   1 secs
+-----------------------------------------------------
+ (AutoAnalysisManager)  
+
+[headless/0] INFO  REPORT: Analysis succeeded for file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/3d37a833-99f1-4089-8dc0-8a9f74689161.json' '3d37a833-99f1-4089-8dc0-8a9f74689161' '01365843-3bdd-4f44-a113-af179654485a' 'metadata' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0'  (HeadlessAnalyzer)  
+
+[headless/0] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/0] INFO  ANALYZING changes made by post scripts: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Post-analysis succeeded for file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] Ghidra analysis complete; metadata cached.
+[headless/0] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/0] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/0] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/0] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/0] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/0] INFO  Class search complete (594 ms) (ClassSearcher)  
+
+[headless/0] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/0] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/0] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/0] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Headless startup complete (1038 ms) (AnalyzeHeadless)  
+
+[headless/0] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/0] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/0] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessProject)  
+
+[headless/0] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/d243e005-4702-46ee-b936-b4e97cf1e847.json' 'd243e005-4702-46ee-b936-b4e97cf1e847' '01365843-3bdd-4f44-a113-af179654485a' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x1000004b0' '60'  (HeadlessAnalyzer)  
+
+[headless/0] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=1 offset=0x4b0 op=assembly cache=cold function result; OS cache uncontrolled ms=2805.637 error=none
+[benchmark] headless round=1 offset=0x4b0 op=assembly cache=hot immediate repeat; inspect actual cache counters ms=0.025 error=none
+[headless/0] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/0] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/0] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/0] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/0] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/0] INFO  Class search complete (556 ms) (ClassSearcher)  
+
+[headless/0] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/0] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/0] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/0] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Headless startup complete (1014 ms) (AnalyzeHeadless)  
+
+[headless/0] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/0] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/0] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessProject)  
+
+[headless/0] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/1df38291-49d8-479a-9e1d-a37de359a863.json' '1df38291-49d8-479a-9e1d-a37de359a863' '01365843-3bdd-4f44-a113-af179654485a' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x1000004b0' '60'  (HeadlessAnalyzer)  
+
+[headless/0] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=1 offset=0x4b0 op=cfg cache=cold function result; OS cache uncontrolled ms=2810.762 error=none
+[benchmark] headless round=1 offset=0x4b0 op=cfg cache=hot immediate repeat; inspect actual cache counters ms=0.011 error=none
+[headless/0] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/0] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/0] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/0] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/0] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/0] INFO  Class search complete (567 ms) (ClassSearcher)  
+
+[headless/0] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/0] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/0] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/0] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Headless startup complete (1021 ms) (AnalyzeHeadless)  
+
+[headless/0] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/0] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/0] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessProject)  
+
+[headless/0] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/be3a1e9a-0798-4a49-a0e2-755cc68aafc1.json' 'be3a1e9a-0798-4a49-a0e2-755cc68aafc1' '01365843-3bdd-4f44-a113-af179654485a' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x1000004b0' '60'  (HeadlessAnalyzer)  
+
+[headless/0] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=1 offset=0x4b0 op=decompile cache=cold function result; OS cache uncontrolled ms=2776.496 error=none
+[benchmark] headless round=1 offset=0x4b0 op=decompile cache=hot immediate repeat; inspect actual cache counters ms=0.012 error=none
+[headless/0] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/0] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/0] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/0] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/0] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/0] INFO  Class search complete (570 ms) (ClassSearcher)  
+
+[headless/0] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/0] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/0] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/0] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Headless startup complete (1048 ms) (AnalyzeHeadless)  
+
+[headless/0] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/0] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/0] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessProject)  
+
+[headless/0] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/dd132ab8-c7cc-44c7-a4b3-866b28092d8a.json' 'dd132ab8-c7cc-44c7-a4b3-866b28092d8a' '01365843-3bdd-4f44-a113-af179654485a' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x1000004b0' '60'  (HeadlessAnalyzer)  
+
+[headless/0] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=1 offset=0x4b0 op=pcode cache=cold function result; OS cache uncontrolled ms=2833.984 error=none
+[benchmark] headless round=1 offset=0x4b0 op=pcode cache=hot immediate repeat; inspect actual cache counters ms=0.016 error=none
+[headless/0] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/0] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/0] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/0] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/0] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/0] INFO  Class search complete (587 ms) (ClassSearcher)  
+
+[headless/0] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/0] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/0] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/0] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Headless startup complete (1036 ms) (AnalyzeHeadless)  
+
+[headless/0] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/0] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/0] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessProject)  
+
+[headless/0] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/e5954144-6b0c-4113-9212-f5dd797f44ee.json' 'e5954144-6b0c-4113-9212-f5dd797f44ee' '01365843-3bdd-4f44-a113-af179654485a' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000554' '60'  (HeadlessAnalyzer)  
+
+[headless/0] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=1 offset=0x554 op=assembly cache=cold function result; OS cache uncontrolled ms=2805.296 error=none
+[benchmark] headless round=1 offset=0x554 op=assembly cache=hot immediate repeat; inspect actual cache counters ms=0.013 error=none
+[headless/0] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/0] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/0] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/0] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/0] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/0] INFO  Class search complete (574 ms) (ClassSearcher)  
+
+[headless/0] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/0] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/0] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/0] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Headless startup complete (1024 ms) (AnalyzeHeadless)  
+
+[headless/0] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/0] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/0] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessProject)  
+
+[headless/0] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/8dcb3149-0c3a-4786-8c6f-e7b798f2a687.json' '8dcb3149-0c3a-4786-8c6f-e7b798f2a687' '01365843-3bdd-4f44-a113-af179654485a' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000554' '60'  (HeadlessAnalyzer)  
+
+[headless/0] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=1 offset=0x554 op=cfg cache=cold function result; OS cache uncontrolled ms=2778.846 error=none
+[benchmark] headless round=1 offset=0x554 op=cfg cache=hot immediate repeat; inspect actual cache counters ms=0.017 error=none
+[headless/0] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/0] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/0] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/0] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/0] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/0] INFO  Class search complete (581 ms) (ClassSearcher)  
+
+[headless/0] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/0] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/0] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/0] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Headless startup complete (1094 ms) (AnalyzeHeadless)  
+
+[headless/0] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/0] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/0] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessProject)  
+
+[headless/0] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/17f08d8c-bc76-4346-83d5-2531a9cad9bd.json' '17f08d8c-bc76-4346-83d5-2531a9cad9bd' '01365843-3bdd-4f44-a113-af179654485a' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000554' '60'  (HeadlessAnalyzer)  
+
+[headless/0] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=1 offset=0x554 op=decompile cache=cold function result; OS cache uncontrolled ms=2922.160 error=none
+[benchmark] headless round=1 offset=0x554 op=decompile cache=hot immediate repeat; inspect actual cache counters ms=0.018 error=none
+[headless/0] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/0] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/0] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/0] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/0] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/0] INFO  Class search complete (577 ms) (ClassSearcher)  
+
+[headless/0] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/0] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/0] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/0] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Headless startup complete (1012 ms) (AnalyzeHeadless)  
+
+[headless/0] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/0] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/0] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessProject)  
+
+[headless/0] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/43528da1-1d46-45da-afc0-4f8777682acd.json' '43528da1-1d46-45da-afc0-4f8777682acd' '01365843-3bdd-4f44-a113-af179654485a' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000554' '60'  (HeadlessAnalyzer)  
+
+[headless/0] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=1 offset=0x554 op=pcode cache=cold function result; OS cache uncontrolled ms=2817.987 error=none
+[benchmark] headless round=1 offset=0x554 op=pcode cache=hot immediate repeat; inspect actual cache counters ms=0.013 error=none
+[headless/0] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/0] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/0] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/0] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/0] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/0] INFO  Class search complete (572 ms) (ClassSearcher)  
+
+[headless/0] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/0] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/0] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/0] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Headless startup complete (1063 ms) (AnalyzeHeadless)  
+
+[headless/0] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/0] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/0] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessProject)  
+
+[headless/0] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/615fd169-0734-42f4-8f78-be45848166ff.json' '615fd169-0734-42f4-8f78-be45848166ff' '01365843-3bdd-4f44-a113-af179654485a' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000594' '60'  (HeadlessAnalyzer)  
+
+[headless/0] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=1 offset=0x594 op=assembly cache=cold function result; OS cache uncontrolled ms=2841.040 error=none
+[benchmark] headless round=1 offset=0x594 op=assembly cache=hot immediate repeat; inspect actual cache counters ms=0.017 error=none
+[headless/0] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/0] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/0] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/0] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/0] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/0] INFO  Class search complete (565 ms) (ClassSearcher)  
+
+[headless/0] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/0] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/0] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/0] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Headless startup complete (1022 ms) (AnalyzeHeadless)  
+
+[headless/0] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/0] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/0] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessProject)  
+
+[headless/0] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/39b301e5-d490-4157-b13a-68d37dd19dc6.json' '39b301e5-d490-4157-b13a-68d37dd19dc6' '01365843-3bdd-4f44-a113-af179654485a' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000594' '60'  (HeadlessAnalyzer)  
+
+[headless/0] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=1 offset=0x594 op=cfg cache=cold function result; OS cache uncontrolled ms=2819.887 error=none
+[benchmark] headless round=1 offset=0x594 op=cfg cache=hot immediate repeat; inspect actual cache counters ms=0.013 error=none
+[headless/0] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/0] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/0] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/0] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/0] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/0] INFO  Class search complete (690 ms) (ClassSearcher)  
+
+[headless/0] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/0] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/0] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/0] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Headless startup complete (1223 ms) (AnalyzeHeadless)  
+
+[headless/0] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/0] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/0] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessProject)  
+
+[headless/0] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/81426658-300c-4856-9e91-b2612de62876.json' '81426658-300c-4856-9e91-b2612de62876' '01365843-3bdd-4f44-a113-af179654485a' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000594' '60'  (HeadlessAnalyzer)  
+
+[headless/0] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=1 offset=0x594 op=decompile cache=cold function result; OS cache uncontrolled ms=3086.467 error=none
+[benchmark] headless round=1 offset=0x594 op=decompile cache=hot immediate repeat; inspect actual cache counters ms=0.015 error=none
+[headless/0] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/0] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/0] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/0] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/0] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/0] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/0] INFO  Class search complete (588 ms) (ClassSearcher)  
+
+[headless/0] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/0] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/0] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/0] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/0] INFO  Headless startup complete (1067 ms) (AnalyzeHeadless)  
+
+[headless/0] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/0] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/0] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessAnalyzer)  
+
+[headless/0] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/binary-studio (HeadlessProject)  
+
+[headless/0] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-lBfVeZ/be595dbc-92c3-487d-ae2e-11ff93fab5b0.json' 'be595dbc-92c3-487d-ae2e-11ff93fab5b0' '01365843-3bdd-4f44-a113-af179654485a' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000594' '60'  (HeadlessAnalyzer)  
+
+[headless/0] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/0] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=1 offset=0x594 op=pcode cache=cold function result; OS cache uncontrolled ms=3062.049 error=none
+[benchmark] headless round=1 offset=0x594 op=pcode cache=hot immediate repeat; inspect actual cache counters ms=0.011 error=none
+[benchmark] headless round=1 offset=0x4b0 op=assembly cache=repeat first function; bounded cache may evict; inspect counters ms=0.004 error=none
+[benchmark] headless round=1 offset=0x4b0 op=cfg cache=repeat first function; bounded cache may evict; inspect counters ms=0.008 error=none
+[benchmark] headless round=1 offset=0x4b0 op=decompile cache=repeat first function; bounded cache may evict; inspect counters ms=0.003 error=none
+[benchmark] headless round=1 offset=0x4b0 op=pcode cache=repeat first function; bounded cache may evict; inspect counters ms=0.003 error=none
+[resident/0] Test probe JVMstarts 1; probe metrics {"jvmStarts":1,"imports":0,"analyses":0,"analysisRuns":0,"decompilations":0,"decompileCalls":0,"programOpens":0,"decompilerOpens":0,"queries":1,"cacheHits":0,"revision":0,"startupMs":1288.6562089552172,"analysisThreadPoolSize":3,"probeProgramOpens":1,"probeDecompilerOpens":1,"probeDecompilations":1,"lastQueryMs":2389.5623339922167,"probeMs":2389.5623339922167,"probe":2438.8183329999956}
+[resident/0] Starting Ghidra Full automatic analysis on existing Program…
+[resident/0] Ghidra analysis complete; metadata cached.
+[benchmark] resident round=1 offset=0x4b0 op=assembly cache=cold function result; OS cache uncontrolled ms=64.643 error=none
+[benchmark] resident round=1 offset=0x4b0 op=assembly cache=hot immediate repeat; inspect actual cache counters ms=0.010 error=none
+[benchmark] resident round=1 offset=0x4b0 op=cfg cache=cold function result; OS cache uncontrolled ms=9.051 error=none
+[benchmark] resident round=1 offset=0x4b0 op=cfg cache=hot immediate repeat; inspect actual cache counters ms=0.010 error=none
+[benchmark] resident round=1 offset=0x4b0 op=decompile cache=cold function result; OS cache uncontrolled ms=16.636 error=none
+[benchmark] resident round=1 offset=0x4b0 op=decompile cache=hot immediate repeat; inspect actual cache counters ms=0.010 error=none
+[benchmark] resident round=1 offset=0x4b0 op=pcode cache=cold function result; OS cache uncontrolled ms=17.878 error=none
+[benchmark] resident round=1 offset=0x4b0 op=pcode cache=hot immediate repeat; inspect actual cache counters ms=0.013 error=none
+[benchmark] resident round=1 offset=0x554 op=assembly cache=cold function result; OS cache uncontrolled ms=1.530 error=none
+[benchmark] resident round=1 offset=0x554 op=assembly cache=hot immediate repeat; inspect actual cache counters ms=0.007 error=none
+[benchmark] resident round=1 offset=0x554 op=cfg cache=cold function result; OS cache uncontrolled ms=2.221 error=none
+[benchmark] resident round=1 offset=0x554 op=cfg cache=hot immediate repeat; inspect actual cache counters ms=0.017 error=none
+[benchmark] resident round=1 offset=0x554 op=decompile cache=cold function result; OS cache uncontrolled ms=4.020 error=none
+[benchmark] resident round=1 offset=0x554 op=decompile cache=hot immediate repeat; inspect actual cache counters ms=0.009 error=none
+[benchmark] resident round=1 offset=0x554 op=pcode cache=cold function result; OS cache uncontrolled ms=7.572 error=none
+[benchmark] resident round=1 offset=0x554 op=pcode cache=hot immediate repeat; inspect actual cache counters ms=0.013 error=none
+[benchmark] resident round=1 offset=0x594 op=assembly cache=cold function result; OS cache uncontrolled ms=2.658 error=none
+[benchmark] resident round=1 offset=0x594 op=assembly cache=hot immediate repeat; inspect actual cache counters ms=0.013 error=none
+[benchmark] resident round=1 offset=0x594 op=cfg cache=cold function result; OS cache uncontrolled ms=3.796 error=none
+[benchmark] resident round=1 offset=0x594 op=cfg cache=hot immediate repeat; inspect actual cache counters ms=0.006 error=none
+[benchmark] resident round=1 offset=0x594 op=decompile cache=cold function result; OS cache uncontrolled ms=8.549 error=none
+[benchmark] resident round=1 offset=0x594 op=decompile cache=hot immediate repeat; inspect actual cache counters ms=0.010 error=none
+[benchmark] resident round=1 offset=0x594 op=pcode cache=cold function result; OS cache uncontrolled ms=12.804 error=none
+[benchmark] resident round=1 offset=0x594 op=pcode cache=hot immediate repeat; inspect actual cache counters ms=0.006 error=none
+[benchmark] resident round=1 offset=0x4b0 op=assembly cache=repeat first function; bounded cache may evict; inspect counters ms=2.013 error=none
+[benchmark] resident round=1 offset=0x4b0 op=cfg cache=repeat first function; bounded cache may evict; inspect counters ms=3.836 error=none
+[benchmark] resident round=1 offset=0x4b0 op=decompile cache=repeat first function; bounded cache may evict; inspect counters ms=4.636 error=none
+[benchmark] resident round=1 offset=0x4b0 op=pcode cache=repeat first function; bounded cache may evict; inspect counters ms=9.384 error=none
+[resident/1] Test probe JVMstarts 1; probe metrics {"jvmStarts":1,"imports":0,"analyses":0,"analysisRuns":0,"decompilations":0,"decompileCalls":0,"programOpens":0,"decompilerOpens":0,"queries":1,"cacheHits":0,"revision":0,"startupMs":1298.0983330053277,"analysisThreadPoolSize":3,"probeProgramOpens":1,"probeDecompilerOpens":1,"probeDecompilations":1,"lastQueryMs":2444.2047910415567,"probeMs":2444.2047910415567,"probe":2473.8230419999963}
+[resident/1] Starting Ghidra Full automatic analysis on existing Program…
+[resident/1] Ghidra analysis complete; metadata cached.
+[benchmark] resident round=2 offset=0x4b0 op=assembly cache=cold function result; OS cache uncontrolled ms=16.665 error=none
+[benchmark] resident round=2 offset=0x4b0 op=assembly cache=hot immediate repeat; inspect actual cache counters ms=0.015 error=none
+[benchmark] resident round=2 offset=0x4b0 op=cfg cache=cold function result; OS cache uncontrolled ms=10.429 error=none
+[benchmark] resident round=2 offset=0x4b0 op=cfg cache=hot immediate repeat; inspect actual cache counters ms=0.008 error=none
+[benchmark] resident round=2 offset=0x4b0 op=decompile cache=cold function result; OS cache uncontrolled ms=19.830 error=none
+[benchmark] resident round=2 offset=0x4b0 op=decompile cache=hot immediate repeat; inspect actual cache counters ms=0.007 error=none
+[benchmark] resident round=2 offset=0x4b0 op=pcode cache=cold function result; OS cache uncontrolled ms=22.433 error=none
+[benchmark] resident round=2 offset=0x4b0 op=pcode cache=hot immediate repeat; inspect actual cache counters ms=0.013 error=none
+[benchmark] resident round=2 offset=0x554 op=assembly cache=cold function result; OS cache uncontrolled ms=7.902 error=none
+[benchmark] resident round=2 offset=0x554 op=assembly cache=hot immediate repeat; inspect actual cache counters ms=0.005 error=none
+[benchmark] resident round=2 offset=0x554 op=cfg cache=cold function result; OS cache uncontrolled ms=2.263 error=none
+[benchmark] resident round=2 offset=0x554 op=cfg cache=hot immediate repeat; inspect actual cache counters ms=0.004 error=none
+[benchmark] resident round=2 offset=0x554 op=decompile cache=cold function result; OS cache uncontrolled ms=4.737 error=none
+[benchmark] resident round=2 offset=0x554 op=decompile cache=hot immediate repeat; inspect actual cache counters ms=0.005 error=none
+[benchmark] resident round=2 offset=0x554 op=pcode cache=cold function result; OS cache uncontrolled ms=6.511 error=none
+[benchmark] resident round=2 offset=0x554 op=pcode cache=hot immediate repeat; inspect actual cache counters ms=0.007 error=none
+[benchmark] resident round=2 offset=0x594 op=assembly cache=cold function result; OS cache uncontrolled ms=3.313 error=none
+[benchmark] resident round=2 offset=0x594 op=assembly cache=hot immediate repeat; inspect actual cache counters ms=0.004 error=none
+[benchmark] resident round=2 offset=0x594 op=cfg cache=cold function result; OS cache uncontrolled ms=3.688 error=none
+[benchmark] resident round=2 offset=0x594 op=cfg cache=hot immediate repeat; inspect actual cache counters ms=0.009 error=none
+[benchmark] resident round=2 offset=0x594 op=decompile cache=cold function result; OS cache uncontrolled ms=8.335 error=none
+[benchmark] resident round=2 offset=0x594 op=decompile cache=hot immediate repeat; inspect actual cache counters ms=0.005 error=none
+[benchmark] resident round=2 offset=0x594 op=pcode cache=cold function result; OS cache uncontrolled ms=12.874 error=none
+[benchmark] resident round=2 offset=0x594 op=pcode cache=hot immediate repeat; inspect actual cache counters ms=0.006 error=none
+[benchmark] resident round=2 offset=0x4b0 op=assembly cache=repeat first function; bounded cache may evict; inspect counters ms=2.400 error=none
+[benchmark] resident round=2 offset=0x4b0 op=cfg cache=repeat first function; bounded cache may evict; inspect counters ms=3.021 error=none
+[benchmark] resident round=2 offset=0x4b0 op=decompile cache=repeat first function; bounded cache may evict; inspect counters ms=5.231 error=none
+[benchmark] resident round=2 offset=0x4b0 op=pcode cache=repeat first function; bounded cache may evict; inspect counters ms=8.091 error=none
+[headless/1] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/1] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/1] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/1] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/1] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/1] INFO  Class search complete (592 ms) (ClassSearcher)  
+
+[headless/1] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/1] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/1] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/1] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] WARN  Neither the -import parameter nor the -process parameter was specified; therefore, the specified prescripts and/or postscripts will be executed without any type of program context. (HeadlessAnalyzer)  
+
+[headless/1] INFO  Headless startup complete (1059 ms) (AnalyzeHeadless)  
+
+[headless/1] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/1] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/1] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/1] INFO  Creating project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-probe-PVQkvP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  Creating project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-probe-PVQkvP/binary-studio (DefaultProject)  
+
+[headless/1] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-probe-PVQkvP/455a6464-0a58-4784-a5b9-0fe15761322a.json' '455a6464-0a58-4784-a5b9-0fe15761322a' '5fc8e919-ac59-43fa-acf6-71c675dcc5b3' 'probe' 'probe'  (HeadlessAnalyzer)  
+
+[headless/1] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/1] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/1] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/1] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/1] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/1] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/1] INFO  Class search complete (544 ms) (ClassSearcher)  
+
+[headless/1] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/1] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/1] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/1] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Headless startup complete (1011 ms) (AnalyzeHeadless)  
+
+[headless/1] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/1] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/1] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/1] INFO  Creating project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  Creating project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (DefaultProject)  
+
+[headless/1] INFO  REPORT: Processing input files:  (HeadlessAnalyzer)  
+
+[headless/1] INFO       project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  IMPORTING: file:///Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  Using Loader: Mac OS X Mach-O (ProgramLoader)  
+
+[headless/1] INFO  Using Language/Compiler: AARCH64:LE:64:AppleSilicon:default (ProgramLoader)  
+
+[headless/1] INFO  Using Library Search Path: [., /System/Library/dyld/dyld_shared_cache_arm64e, /System/Library/dyld/dyld_shared_cache_x86_64, /System/Library/dyld/dyld_shared_cache_x86_64h, /System/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e, /System/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_x86_64, /System/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_x86_64h, /Users/xunge/Library/Java/Extensions, /Library/Java/Extensions, /Network/Library/Java/Extensions, /System/Library/Java/Extensions, /usr/lib/java] (ProgramLoader)  
+
+[headless/1] INFO  Additional info:
+Loading file:///Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0?MD5=209d0bb45958818fe808b0050d89290e...
+Discovered 3 DYLD_CHAINED_PTR_64_OFFSET chained pointers.
+Fixed up 3 chained pointers.
+------------------------------------------------
+
+Linking the External Programs of 'demo_arm64_O0' to imported libraries...
+  [/usr/lib/libSystem.B.dylib] -> not found in project
+------------------------------------------------
+
+ (ProgramLoader)  
+
+[headless/1] INFO  IMPORTING: Loaded 0 additional files (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/df888aba-cf14-4afb-9800-d4f120d15312.json' 'df888aba-cf14-4afb-9800-d4f120d15312' 'f4b41dac-9343-4be8-bec5-4a2b1d40fca5' 'metadata' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0'  (HeadlessAnalyzer)  
+
+[headless/1] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/1] INFO  /demo_arm64_O0: file created (xunge) (LocalFileSystem)  
+
+[headless/1] INFO  REPORT: Save succeeded for: /demo_arm64_O0 (binary-studio:/demo_arm64_O0) (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Import succeeded (HeadlessAnalyzer)  
+
+[headless/1] Starting Ghidra Full automatic analysis on existing Program…
+[headless/1] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/1] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/1] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/1] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/1] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/1] INFO  Class search complete (548 ms) (ClassSearcher)  
+
+[headless/1] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/1] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/1] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/1] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Headless startup complete (1090 ms) (AnalyzeHeadless)  
+
+[headless/1] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/1] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/1] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessProject)  
+
+[headless/1] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  ANALYZING all memory and code: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  Added 42 source map entries (DWARFImporter)  
+
+[headless/1] INFO  DWARF ver[5], 1 compUnits, 31 DIES, import - total elapsed: 41ms (DWARFImportSummary)  
+
+[headless/1] INFO  DWARF data type import - elapsed: 9ms (DWARFImportSummary)  
+
+[headless/1] INFO  DWARF func & symbol import - elapsed: 24ms (DWARFImportSummary)  
+
+[headless/1] INFO  DWARF types imported: 12 (DWARFImportSummary)  
+
+[headless/1] INFO  DWARF compile dirs: [/Users/xunge/project/binary-studio/binary-studio] (DWARFImportSummary)  
+
+[headless/1] INFO  DWARF producers: [Apple clang version 17.0.0 (clang-1700.4.4.1)] (DWARFImportSummary)  
+
+[headless/1] INFO  DWARF source languages: [DW_LANG_C11] (DWARFImportSummary)  
+
+[headless/1] INFO  DWARF compUnit: /Users/xunge/project/binary-studio/binary-studio/tests/samples/demo.c (DWARFImportSummary)  
+ERROR DWARF un-recoverable expressions: (DWARFImportSummary)  
+
+[headless/1] ERROR   DW_OP_breg31 -> 4 (DWARFImportSummary)  
+
+[headless/1] ERROR   DW_OP_reg29 -> 2 (DWARFImportSummary)  
+
+[headless/1] ERROR   DW_OP_fbreg -> 6 (DWARFImportSummary)  
+
+[headless/1] ERROR   DW_OP_reg31 -> 1 (DWARFImportSummary)  
+
+[headless/1] INFO  hit non-returning function, restarting decompiler switch analyzer later (DecompilerSwitchAnalyzer)  
+
+[headless/1] INFO  Packed database cache: /var/tmp/xunge-ghidra/packed-db-cache (PackedDatabaseCache)  
+
+[headless/1] INFO  Applied data type archive: mac_osx (ApplyDataArchiveAnalyzer)  
+
+[headless/1] INFO  -----------------------------------------------------
+    AARCH64 ELF PLT Thunks                     0.000 secs
+    ASCII Strings                              0.137 secs
+    Apply Data Archives                        0.151 secs
+    Basic Constant Reference Analyzer          0.008 secs
+    Call Convention ID                         0.460 secs
+    Call-Fixup Installer                       0.001 secs
+    Create Address Tables                      0.010 secs
+    Create Function                            0.000 secs
+    DWARF                                      0.060 secs
+    Data Reference                             0.003 secs
+    Decompiler Switch Analysis                 0.008 secs
+    Decompiler Switch Analysis - One Time      0.000 secs
+    Demangler GNU                              0.008 secs
+    Disassemble Entry Points                   0.029 secs
+    Embedded Media                             0.002 secs
+    External Entry References                  0.000 secs
+    External Symbol Resolver                   0.001 secs
+    Function ID                                0.019 secs
+    Function Start Search                      0.004 secs
+    Function Start Search After Code           0.000 secs
+    Function Start Search After Data           0.001 secs
+    Mach-O Function Starts                     0.004 secs
+    Non-Returning Functions - Discovered       0.000 secs
+    Non-Returning Functions - Known            0.005 secs
+    Reference                                  0.001 secs
+    Shared Return Calls                        0.001 secs
+    Source Language Support                    0.005 secs
+    Stack                                      0.012 secs
+    Subroutine References                      0.000 secs
+    Variadic Function Signature Override       0.461 secs
+-----------------------------------------------------
+     Total Time   1 secs
+-----------------------------------------------------
+ (AutoAnalysisManager)  
+
+[headless/1] INFO  REPORT: Analysis succeeded for file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/2eb046e3-ac87-4a1c-bed4-713338e07138.json' '2eb046e3-ac87-4a1c-bed4-713338e07138' 'f4b41dac-9343-4be8-bec5-4a2b1d40fca5' 'metadata' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0'  (HeadlessAnalyzer)  
+
+[headless/1] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/1] INFO  ANALYZING changes made by post scripts: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Post-analysis succeeded for file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] Ghidra analysis complete; metadata cached.
+[headless/1] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/1] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/1] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/1] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/1] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/1] INFO  Class search complete (595 ms) (ClassSearcher)  
+
+[headless/1] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/1] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/1] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/1] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Headless startup complete (1087 ms) (AnalyzeHeadless)  
+
+[headless/1] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/1] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/1] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessProject)  
+
+[headless/1] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/a7e16264-6528-46db-b035-33492339a17c.json' 'a7e16264-6528-46db-b035-33492339a17c' 'f4b41dac-9343-4be8-bec5-4a2b1d40fca5' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x1000004b0' '60'  (HeadlessAnalyzer)  
+
+[headless/1] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=2 offset=0x4b0 op=assembly cache=cold function result; OS cache uncontrolled ms=2909.121 error=none
+[benchmark] headless round=2 offset=0x4b0 op=assembly cache=hot immediate repeat; inspect actual cache counters ms=0.008 error=none
+[headless/1] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/1] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/1] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/1] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/1] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/1] INFO  Class search complete (639 ms) (ClassSearcher)  
+
+[headless/1] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/1] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/1] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/1] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Headless startup complete (1111 ms) (AnalyzeHeadless)  
+
+[headless/1] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/1] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/1] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessProject)  
+
+[headless/1] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/5dad6b28-2815-4e7e-b6f1-def1950d16bc.json' '5dad6b28-2815-4e7e-b6f1-def1950d16bc' 'f4b41dac-9343-4be8-bec5-4a2b1d40fca5' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x1000004b0' '60'  (HeadlessAnalyzer)  
+
+[headless/1] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=2 offset=0x4b0 op=cfg cache=cold function result; OS cache uncontrolled ms=2866.927 error=none
+[benchmark] headless round=2 offset=0x4b0 op=cfg cache=hot immediate repeat; inspect actual cache counters ms=0.008 error=none
+[headless/1] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/1] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/1] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/1] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/1] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/1] INFO  Class search complete (556 ms) (ClassSearcher)  
+
+[headless/1] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/1] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/1] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/1] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Headless startup complete (1043 ms) (AnalyzeHeadless)  
+
+[headless/1] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/1] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/1] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessProject)  
+
+[headless/1] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/84111d6f-4fcc-4dc6-960e-ad2b190049fe.json' '84111d6f-4fcc-4dc6-960e-ad2b190049fe' 'f4b41dac-9343-4be8-bec5-4a2b1d40fca5' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x1000004b0' '60'  (HeadlessAnalyzer)  
+
+[headless/1] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=2 offset=0x4b0 op=decompile cache=cold function result; OS cache uncontrolled ms=2851.130 error=none
+[benchmark] headless round=2 offset=0x4b0 op=decompile cache=hot immediate repeat; inspect actual cache counters ms=0.011 error=none
+[headless/1] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/1] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/1] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/1] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/1] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/1] INFO  Class search complete (575 ms) (ClassSearcher)  
+
+[headless/1] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/1] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/1] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/1] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Headless startup complete (1046 ms) (AnalyzeHeadless)  
+
+[headless/1] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/1] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/1] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessProject)  
+
+[headless/1] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/f278fdfb-6184-4469-bd39-c899cf41f16b.json' 'f278fdfb-6184-4469-bd39-c899cf41f16b' 'f4b41dac-9343-4be8-bec5-4a2b1d40fca5' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x1000004b0' '60'  (HeadlessAnalyzer)  
+
+[headless/1] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=2 offset=0x4b0 op=pcode cache=cold function result; OS cache uncontrolled ms=2882.343 error=none
+[benchmark] headless round=2 offset=0x4b0 op=pcode cache=hot immediate repeat; inspect actual cache counters ms=0.007 error=none
+[headless/1] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/1] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/1] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/1] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/1] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/1] INFO  Class search complete (968 ms) (ClassSearcher)  
+
+[headless/1] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/1] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/1] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/1] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Headless startup complete (1820 ms) (AnalyzeHeadless)  
+
+[headless/1] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/1] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/1] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessProject)  
+
+[headless/1] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/38319dc2-b0f1-49de-acda-6167bf032243.json' '38319dc2-b0f1-49de-acda-6167bf032243' 'f4b41dac-9343-4be8-bec5-4a2b1d40fca5' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000554' '60'  (HeadlessAnalyzer)  
+
+[headless/1] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=2 offset=0x554 op=assembly cache=cold function result; OS cache uncontrolled ms=4519.299 error=none
+[benchmark] headless round=2 offset=0x554 op=assembly cache=hot immediate repeat; inspect actual cache counters ms=0.005 error=none
+[headless/1] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/1] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/1] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/1] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/1] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/1] INFO  Class search complete (1031 ms) (ClassSearcher)  
+
+[headless/1] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/1] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/1] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/1] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Headless startup complete (1924 ms) (AnalyzeHeadless)  
+
+[headless/1] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/1] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/1] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessProject)  
+
+[headless/1] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/4d4c445a-de44-408e-8d26-e418658c2c97.json' '4d4c445a-de44-408e-8d26-e418658c2c97' 'f4b41dac-9343-4be8-bec5-4a2b1d40fca5' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000554' '60'  (HeadlessAnalyzer)  
+
+[headless/1] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=2 offset=0x554 op=cfg cache=cold function result; OS cache uncontrolled ms=4509.909 error=none
+[benchmark] headless round=2 offset=0x554 op=cfg cache=hot immediate repeat; inspect actual cache counters ms=0.007 error=none
+[headless/1] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/1] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/1] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/1] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/1] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/1] INFO  Class search complete (863 ms) (ClassSearcher)  
+
+[headless/1] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/1] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/1] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/1] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Headless startup complete (1607 ms) (AnalyzeHeadless)  
+
+[headless/1] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/1] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/1] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessProject)  
+
+[headless/1] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/58234f47-3235-4269-ba09-e1916547ee43.json' '58234f47-3235-4269-ba09-e1916547ee43' 'f4b41dac-9343-4be8-bec5-4a2b1d40fca5' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000554' '60'  (HeadlessAnalyzer)  
+
+[headless/1] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=2 offset=0x554 op=decompile cache=cold function result; OS cache uncontrolled ms=4357.831 error=none
+[benchmark] headless round=2 offset=0x554 op=decompile cache=hot immediate repeat; inspect actual cache counters ms=0.005 error=none
+[headless/1] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/1] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/1] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/1] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/1] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/1] INFO  Class search complete (840 ms) (ClassSearcher)  
+
+[headless/1] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/1] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/1] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/1] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Headless startup complete (1614 ms) (AnalyzeHeadless)  
+
+[headless/1] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/1] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/1] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessProject)  
+
+[headless/1] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/1207f6a1-f175-4466-95c9-0bd1167758dd.json' '1207f6a1-f175-4466-95c9-0bd1167758dd' 'f4b41dac-9343-4be8-bec5-4a2b1d40fca5' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000554' '60'  (HeadlessAnalyzer)  
+
+[headless/1] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=2 offset=0x554 op=pcode cache=cold function result; OS cache uncontrolled ms=4681.636 error=none
+[benchmark] headless round=2 offset=0x554 op=pcode cache=hot immediate repeat; inspect actual cache counters ms=0.013 error=none
+[headless/1] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/1] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/1] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/1] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/1] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/1] INFO  Class search complete (1036 ms) (ClassSearcher)  
+
+[headless/1] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/1] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/1] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/1] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Headless startup complete (1876 ms) (AnalyzeHeadless)  
+
+[headless/1] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/1] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/1] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessProject)  
+
+[headless/1] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/edf29c77-1adf-4c11-b2ad-5512f1406a2e.json' 'edf29c77-1adf-4c11-b2ad-5512f1406a2e' 'f4b41dac-9343-4be8-bec5-4a2b1d40fca5' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000594' '60'  (HeadlessAnalyzer)  
+
+[headless/1] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=2 offset=0x594 op=assembly cache=cold function result; OS cache uncontrolled ms=4831.557 error=none
+[benchmark] headless round=2 offset=0x594 op=assembly cache=hot immediate repeat; inspect actual cache counters ms=0.012 error=none
+[headless/1] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/1] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/1] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/1] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/1] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/1] INFO  Class search complete (1050 ms) (ClassSearcher)  
+
+[headless/1] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/1] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/1] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/1] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Headless startup complete (1939 ms) (AnalyzeHeadless)  
+
+[headless/1] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/1] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/1] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessProject)  
+
+[headless/1] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/68f61869-a0b4-47d0-b0f5-f4295bce15d7.json' '68f61869-a0b4-47d0-b0f5-f4295bce15d7' 'f4b41dac-9343-4be8-bec5-4a2b1d40fca5' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000594' '60'  (HeadlessAnalyzer)  
+
+[headless/1] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=2 offset=0x594 op=cfg cache=cold function result; OS cache uncontrolled ms=4799.100 error=none
+[benchmark] headless round=2 offset=0x594 op=cfg cache=hot immediate repeat; inspect actual cache counters ms=0.010 error=none
+[headless/1] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/1] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/1] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/1] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/1] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/1] INFO  Class search complete (622 ms) (ClassSearcher)  
+
+[headless/1] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/1] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/1] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/1] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Headless startup complete (1140 ms) (AnalyzeHeadless)  
+
+[headless/1] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/1] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/1] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessProject)  
+
+[headless/1] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/06c900dd-ef71-492e-8a71-3db94cb46bd3.json' '06c900dd-ef71-492e-8a71-3db94cb46bd3' 'f4b41dac-9343-4be8-bec5-4a2b1d40fca5' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000594' '60'  (HeadlessAnalyzer)  
+
+[headless/1] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=2 offset=0x594 op=decompile cache=cold function result; OS cache uncontrolled ms=3756.461 error=none
+[benchmark] headless round=2 offset=0x594 op=decompile cache=hot immediate repeat; inspect actual cache counters ms=0.018 error=none
+[headless/1] openjdk version "25.0.5.1" 2026-11-17
+
+[headless/1] OpenJDK Runtime Environment Homebrew (build 25.0.5.1)
+OpenJDK 64-Bit Server VM Homebrew (build 25.0.5.1, mixed mode)
+
+[headless/1] INFO  Using log config file: jar:file:/opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+
+[headless/1] INFO  Using log file: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/application.log (LoggingInitialization)  
+
+[headless/1] INFO  Loading user preferences: /Users/xunge/Library/ghidra/ghidra_12.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Loading previous preferences: /Users/xunge/Library/ghidra/ghidra_12.1.2_PUBLIC/preferences (Preferences)  
+
+[headless/1] INFO  Searching for classes... (ClassSearcher)  
+
+[headless/1] INFO  Class search complete (636 ms) (ClassSearcher)  
+
+[headless/1] INFO  Initializing SSL Context (DefaultSSLContextInitializer)  
+
+[headless/1] INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+
+[headless/1] INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+
+[headless/1] INFO  Loaded 1 trusted CA certificates from the OS trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Loaded 106 trusted CA certificates from the Java default trust store. (DefaultTrustManagerFactory)  
+
+[headless/1] INFO  Headless startup complete (1174 ms) (AnalyzeHeadless)  
+
+[headless/1] INFO  Class searcher loaded 60 extension points (19 false positives) (ClassSearcher)  
+
+[headless/1] INFO  HEADLESS Script Paths:
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Decompiler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FunctionID/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/FileFormats/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/8051/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/VersionTracking/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BSim/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/Atmel/ghidra_scripts
+    /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Swift/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/DATA/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Debug/Debugger/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/JVM/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Processors/PIC/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PDB/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/BytePatterns/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/PyGhidra/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/Base/ghidra_scripts
+    /opt/homebrew/Cellar/ghidra/12.2/libexec/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts (HeadlessAnalyzer)  
+
+[headless/1] INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening existing project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessAnalyzer)  
+
+[headless/1] INFO  Opening project: /var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/binary-studio (HeadlessProject)  
+
+[headless/1] INFO  REPORT: Processing project file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Execute script: BinaryStudio.java '/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-ghidra-EpmuJP/f0f7e90d-d035-4a56-a4a8-ed5ad103fa8a.json' 'f0f7e90d-d035-4a56-a4a8-ed5ad103fa8a' 'f4b41dac-9343-4be8-bec5-4a2b1d40fca5' 'function' '/Users/xunge/project/binary-studio/binary-studio/tests/samples/generated/demo_arm64_O0' '0x100000594' '60'  (HeadlessAnalyzer)  
+
+[headless/1] INFO  SCRIPT: /Users/xunge/project/binary-studio/binary-studio/resources/engines/ghidra/scripts/BinaryStudio.java (HeadlessAnalyzer)  
+
+[headless/1] INFO  REPORT: Save succeeded for processed file: /demo_arm64_O0 (HeadlessAnalyzer)  
+
+[benchmark] headless round=2 offset=0x594 op=pcode cache=cold function result; OS cache uncontrolled ms=3649.044 error=none
+[benchmark] headless round=2 offset=0x594 op=pcode cache=hot immediate repeat; inspect actual cache counters ms=0.011 error=none
+[benchmark] headless round=2 offset=0x4b0 op=assembly cache=repeat first function; bounded cache may evict; inspect counters ms=0.005 error=none
+[benchmark] headless round=2 offset=0x4b0 op=cfg cache=repeat first function; bounded cache may evict; inspect counters ms=0.004 error=none
+[benchmark] headless round=2 offset=0x4b0 op=decompile cache=repeat first function; bounded cache may evict; inspect counters ms=0.003 error=none
+[benchmark] headless round=2 offset=0x4b0 op=pcode cache=repeat first function; bounded cache may evict; inspect counters ms=0.003 error=none

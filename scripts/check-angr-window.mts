@@ -174,7 +174,7 @@ export async function checkAngrWorkspace(check: AngrWindowCheck): Promise<void> 
   await select('[aria-label="IR presentation"]', 'text')
   await until("document.querySelector('.ir-view .raw-text pre')?.textContent.length > 10")
   await select('[aria-label="IR presentation"]', 'structured')
-  await select('[aria-label="angr IR language"]', 'ail')
+  await select('[aria-label="IR language"]', 'ail')
   await until(
     "document.querySelector('.ir-view .language')?.textContent.includes('AIL') && document.querySelectorAll('.ir-operation').length > 0"
   )
@@ -269,7 +269,7 @@ export async function checkAngrWorkspace(check: AngrWindowCheck): Promise<void> 
   await until(
     "document.querySelector('.compare-ir .language')?.textContent.includes('VEX') && document.querySelectorAll('.compare-ir .ir-operation').length > 0"
   )
-  await select('.compare-ir [aria-label="angr IR language"]', 'ail')
+  await select('.compare-ir [aria-label="IR language"]', 'ail')
   await until(
     "document.querySelector('.compare-ir .language')?.textContent.includes('AIL') && document.querySelectorAll('.compare-ir .ir-operation').length > 0"
   )

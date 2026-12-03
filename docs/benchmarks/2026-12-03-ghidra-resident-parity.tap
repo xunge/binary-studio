@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: real Headless/Resident parity and reuse: demo_arm64_O0
+ok 1 - real Headless/Resident parity and reuse: demo_arm64_O0
+  ---
+  duration_ms: 22282.521375
+  type: 'test'
+  ...
+# Subtest: real Headless/Resident parity and reuse: demo_x86_64.elf.o
+ok 2 - real Headless/Resident parity and reuse: demo_x86_64.elf.o
+  ---
+  duration_ms: 22181.689416
+  type: 'test'
+  ...
+# Subtest: real Headless/Resident parity and reuse: demo_x86_64.exe
+ok 3 - real Headless/Resident parity and reuse: demo_x86_64.exe
+  ---
+  duration_ms: 28487.134041
+  type: 'test'
+  ...
+# Subtest: real resident cancellation releases pending import PID/project
+ok 4 - real resident cancellation releases pending import PID/project
+  ---
+  duration_ms: 45.064084
+  type: 'test'
+  ...
+# Subtest: real backend configuration change creates isolated session and retains current backend
+ok 5 - real backend configuration change creates isolated session and retains current backend
+  ---
+  duration_ms: 6145.234375
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 79259.154208

@@ -17,6 +17,7 @@ export const comparisonCsvFields = [
   'architecture',
   'engine',
   'engine_version',
+  'backend_type',
   'decompiler_version',
   'session_id',
   'analysis_revision',

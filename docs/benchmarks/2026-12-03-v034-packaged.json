@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-03",
+  "version": "0.3.4",
+  "dmg": "/Users/xunge/project/binary-studio/binary-studio/dist/v034-release/Binary Studio-0.3.4-arm64.dmg",
+  "bytes": 169982945,
+  "sha256": "4cf45fa85d69ecbb48c29955fb1f341bbc9919bee7fccbdafb7d2354a80f4cc1",
+  "metadata": {
+    "CFBundleName": "Binary Studio",
+    "CFBundleDisplayName": "Binary Studio",
+    "CFBundleIdentifier": "com.binarystudio.app",
+    "CFBundleShortVersionString": "0.3.4",
+    "CFBundleIconFile": "icon.icns",
+    "LSApplicationCategoryType": "public.app-category.developer-tools"
+  },
+  "iconSha256": "a0a56eae1a8df32d2030ac9e4d2c7e9e4fe15b1e50d93b4a7612b5f9309d1a0b",
+  "resources": [
+    {
+      "path": "statistics/worker.mjs",
+      "sha256": "b48eb534b699c1ccef3255dae86faca3488bb32ce3634afa2b6c123b85e58601"
+    },
+    {
+      "path": "search/worker.cjs",
+      "sha256": "3c6677e493f8721bb9d71c88812069930a121a8cf1b3a2b5b9fc5db91dae6716"
+    },
+    {
+      "path": "ghidra/worker.py",
+      "sha256": "20f972aece457cee202e49b695fc3ae045a696043b1f9ed9523cde8f2b98310e"
+    },
+    {
+      "path": "ghidra/analysis.py",
+      "sha256": "91fc74fab127b84dfa3d0ea46a2e0ae2232fa95924c3b7586e37f48ed7540b86"
+    },
+    {
+      "path": "ghidra/requirements.txt",
+      "sha256": "c04aa54ac90f8e6b980ea66f7ac6e48209d955ee902bed63b21e1a9b3e6287e6"
+    },
+    {
+      "path": "ghidra/protocol.py",
+      "sha256": "a9106970d35cb6ab761d202a5b1f4f60dded8a859837d85374bcc7f2d2947d6c"
+    },
+    {
+      "path": "ghidra/ir.py",
+      "sha256": "b6012aedc0fe690da5bd16ea9f1bd0cd9edf5d113674449e4c26d34206064aeb"
+    },
+    {
+      "path": "ghidra/decompiler.py",
+      "sha256": "f83654d246825556f08f6410fd5424b4d20b81fc1ae4ce4b9c59638a69663ff3"
+    },
+    {
+      "path": "angr/worker.py",
+      "sha256": "359e08fb3375a75cbe38ff3172e55af2fe6628323f2a1d786dfcd73c37d1bbc4"
+    },
+    {
+      "path": "angr/fixture.py",
+      "sha256": "f78a7aef391d4c4040f6d22dbc66b9c070a523fb5de77ab8399377ed45e977f1"
+    },
+    {
+      "path": "angr/detection.py",
+      "sha256": "faa2c746ed26efde0878ef6dcc7abcf4e09b5f3a0de8bd08364ea07721b9a159"
+    },
+    {
+      "path": "angr/analysis.py",
+      "sha256": "19b5973c70aafd07f528445fe3790e33328fb255e3ff6d1014d93f571a615d06"
+    },
+    {
+      "path": "angr/requirements.txt",
+      "sha256": "caa2edfa979e7f550d049ac20cd0b108c004a51f4e11e67694790ed7e93eb35f"
+    },
+    {
+      "path": "angr/protocol.py",
+      "sha256": "d70f0911f9bb2948a13d7c195c8eeff31771e627c3708b3820ca5a706993437b"
+    },
+    {
+      "path": "angr/ir.py",
+      "sha256": "205c531ecea2bc6807a4bebf92eec4bcc91a423079bbc7a5152c4dedd8482964"
+    },
+    {
+      "path": "angr/README.md",
+      "sha256": "ecad72c3b330009b4d4a5a11859e7ea453b6a0fb6087fa09a32e498834161878"
+    },
+    {
+      "path": "angr/.gitignore",
+      "sha256": "862263fa1f46c20f0d1e4dac5ffcc75abd55c08211b2c3864c5f8764b9d87793"
+    },
+    {
+      "path": "angr/loader.py",
+      "sha256": "0990df8c8ff371c8982bef8e2d9cbd68180fba6ad181f8f99be1ff8b83caf7cf"
+    },
+    {
+      "path": "angr/decompiler.py",
+      "sha256": "d4ba8eebcf479faf14630eda3582c0d52d84939e7e0e9c7a6a0f3bd5701e3a57"
+    },
+    {
+      "path": "ghidra/scripts/BinaryStudio.java",
+      "sha256": "d250483b3f76b0c5cee519b0d52373661c6c68e18185a7ebbbcb4780d5aa0acc"
+    }
+  ],
+  "mountedApplicationExit": 0,
+  "signing": "unsigned local acceptance; no notarization",
+  "scope": "actual packaged renderer and real preload IPC; native visual appearance not inspected",
+  "asarBytes": 201915636
+}

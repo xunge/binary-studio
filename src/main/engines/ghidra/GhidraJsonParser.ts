@@ -191,7 +191,8 @@ const ir: z.ZodType<IRResult> = z.object({
   language: z.literal('pcode'),
   instructions: z.array(z.object({ address: addressSchema, text: z.string() })),
   pcode: z.array(pcode),
-  high: z.array(pcode)
+  high: z.array(pcode),
+  highError: z.string().optional()
 })
 export const bundleSchema = z.object({
   timings: z.object({ nativeDecompileMs: z.number(), queryExportMs: z.number() }).optional(),
@@ -205,6 +206,8 @@ export const bundleSchema = z.object({
 })
 export type FunctionBundle = z.infer<typeof bundleSchema>
 export const probeSchema = z.object({
+  pythonVersion: z.string().optional(),
+  dependencies: z.record(z.string(), z.string().nullable()).optional(),
   nativeDecompilerVerified: z.literal(true),
   languages: z.array(
     z.object({ id: z.string(), processor: z.string(), compilers: z.array(z.string()) })
@@ -233,4 +236,12 @@ export function parseGhidraEnvelope(
   if (packet.status !== 'success')
     throw new Error(packet.errors.join('\n') || 'Ghidra script failed')
   return packet.data
+}
+
+// Resident queries validate only the requested business result.
+export {
+  decompile as decompileSchema,
+  cfg as cfgSchema,
+  callGraph as callGraphSchema,
+  ir as irSchema
 }

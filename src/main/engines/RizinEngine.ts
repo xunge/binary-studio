@@ -1,7 +1,18 @@
+import {
+  validateIRRequest,
+  readIRCursor,
+  makeIRPage,
+  matchesIR,
+  detailContext,
+  irDetailResult,
+  detailChunk
+} from './core/IRPaging.ts'
+import type { IRLanguage, IRFilter, PagedIRResult, AngrIRStatement } from '../../shared/ir.ts'
+import { getFileStatistics } from '../analysis/FileStatistics.ts'
 import type { EngineId, EngineInfo, IRResult, EngineConfiguration } from '../../shared/engines.ts'
 import { UnsupportedCapability, type BinaryAnalysisEngine } from './core/BinaryAnalysisEngine.ts'
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { open, type FileHandle } from 'node:fs/promises'
 import { promisify } from 'node:util'
@@ -51,6 +62,8 @@ type Session = {
   functionsCache?: Promise<BinaryFunction[]>
   sectionsCache?: Promise<BinarySection[]>
   segmentsCache?: Promise<BinarySegment[]>
+  irConfiguration?: { executable: string; timeout: number }
+  revision?: number
   rawInfo?: JsonObject
 }
 const hex = (v: unknown): string => {
@@ -110,7 +123,7 @@ export class RizinEngine implements BinaryAnalysisEngine {
         linearDisassembly: status.available,
         cfg: status.available,
         decompiler: status.pluginLoaded,
-        ir: this.engineId === 'radare2' && status.available
+        ir: status.available
       },
       decompiler: status.pluginLoaded
         ? this.engineId === 'rizin'
@@ -184,19 +197,160 @@ export class RizinEngine implements BinaryAnalysisEngine {
       }
     })
   }
-  async getIntermediateRepresentation(id: string, address: string): Promise<IRResult> {
-    if (this.engineId !== 'radare2') throw new UnsupportedCapability(this.engineId, 'Rizin IL')
-    const rows = arr(
-      await this.json(this.get(id), `pdfj @ ${hex(address)}`).then((value) =>
-        value && typeof value === 'object' && !Array.isArray(value) ? value.ops : undefined
-      )
+  async getIRStatementDetail(
+    id: string,
+    address: string,
+    language: IRLanguage,
+    statementId: string,
+    cursor?: string,
+    limit = 32768
+  ): Promise<import('../../shared/ir.ts').IRStatementDetail> {
+    validateIRRequest(address, 1)
+    if (language !== (this.engineId === 'rizin' ? 'rizin-il' : 'esil'))
+      throw new UnsupportedCapability(this.engineId, language)
+    const s = this.get(id)
+    const context = detailContext(
+      {
+        sessionId: id,
+        analysisRevision: s.revision ?? 0,
+        functionAddress: hex(address),
+        language,
+        configuration: s.irConfiguration
+      },
+      statementId
     )
-    const instructions = rows
-      .filter((row) => typeof row.esil === 'string' && row.esil.length > 0)
-      .map((row) => ({ address: hex(row.offset), text: fieldString(row, 'esil') }))
-    if (!instructions.length)
-      throw new UnsupportedCapability(this.engineId, 'ESIL for this function')
-    return { language: 'esil', instructions }
+    const offset = readIRCursor(context, cursor)
+    const parts = statementId.split(':')
+    if (parts.length !== 2 || parts.some((part) => !/^0x[\da-f]{1,16}$/i.test(part)))
+      throw new Error('Invalid IR statement identity')
+    const blocks = arr(await this.json(s, `afbj @ ${hex(address)}`))
+    const block = blocks.find((row) => hex(row.addr) === parts[0])
+    if (
+      !block ||
+      BigInt(parts[1]) < BigInt(parts[0]) ||
+      BigInt(parts[1]) >= BigInt(parts[0]) + BigInt(String(block.size))
+    )
+      throw new Error('IR statement outside function')
+    const row = arr(await this.json(s, `aoj 1 @ ${parts[1]}`))[0]
+    const raw = language === 'rizin-il' ? row?.rzil : row?.esil
+    if (raw === undefined) throw new UnsupportedCapability(this.engineId, 'IR detail unavailable')
+    const chunk = detailChunk(typeof raw === 'string' ? raw : JSON.stringify(raw), offset, limit)
+    return irDetailResult(
+      context,
+      statementId,
+      typeof raw === 'string' ? 'text' : 'json',
+      chunk.text,
+      chunk.nextOffset
+    )
+  }
+  async getIRPage(
+    id: string,
+    address: string,
+    language: IRLanguage,
+    cursor?: string,
+    limit = 250,
+    filter: IRFilter = {}
+  ): Promise<PagedIRResult> {
+    validateIRRequest(address, limit, filter)
+    if (language !== (this.engineId === 'rizin' ? 'rizin-il' : 'esil'))
+      throw new UnsupportedCapability(this.engineId, language)
+    const s = this.get(id)
+    const context = {
+      sessionId: id,
+      analysisRevision: s.revision ?? 0,
+      functionAddress: hex(address),
+      language,
+      filter,
+      configuration: s.irConfiguration
+    }
+    let offset = readIRCursor(context, cursor)
+    const blocks = arr(await this.json(s, `afbj @ ${hex(address)}`))
+    if (!blocks.length)
+      throw new UnsupportedCapability(this.engineId, 'IR: no analyzed function blocks')
+    const statements: AngrIRStatement[] = []
+    const warnings: string[] = []
+    let index = 0
+    let next: number | undefined
+    outer: for (const block of blocks) {
+      const start = BigInt(hex(block.addr))
+      const end = start + BigInt(String(block.size ?? 0))
+      if (offset >= index + Number(end - start)) {
+        index += Number(end - start)
+        continue
+      }
+      let position = start + BigInt(Math.max(0, offset - index))
+      while (position < end) {
+        const rows = arr(await this.json(s, `aoj ${Math.min(limit, 64)} @ ${hex(position)}`))
+        if (!rows.length) {
+          warnings.push(`No instruction analysis at ${hex(position)}`)
+          break
+        }
+        const previousPosition = position
+        for (const row of rows) {
+          const at = BigInt(hex(row.addr ?? row.offset))
+          if (at >= end) break
+          const size = fieldNumber(row, 'size')
+          if (size <= 0 || at < position)
+            throw new Error('Invalid instruction analysis; IR cannot advance')
+          const raw = language === 'rizin-il' ? row.rzil : row.esil
+          const supported =
+            language === 'rizin-il'
+              ? !!raw && typeof raw === 'object'
+              : typeof raw === 'string' && raw.length > 0
+          const statement: AngrIRStatement = {
+            id: `${hex(block.addr)}:${hex(at)}`,
+            index: index + Number(at - start),
+            kind: supported ? 'instruction' : 'unsupported',
+            blockAddress: hex(block.addr),
+            address: hex(at),
+            mapped: true,
+            text: supported
+              ? typeof raw === 'string'
+                ? raw
+                : JSON.stringify(raw)
+              : 'Unsupported instruction lifting',
+            details: { raw: raw ?? null, assembly: row.opcode ?? null, bytes: row.bytes ?? null },
+            opcode:
+              typeof raw === 'object' && raw && !Array.isArray(raw)
+                ? fieldString(raw, 'opcode')
+                : undefined
+          }
+          const nextOffset = index + Number(at - start) + size
+          if (matchesIR(statement, filter)) {
+            if (Buffer.byteLength(JSON.stringify(statement)) > 32768) {
+              statement.text = statement.text.slice(0, 8192)
+              statement.details = {
+                truncated: true,
+                detailAvailable: true,
+                assembly: row.opcode ?? null,
+                bytes: row.bytes ?? null
+              }
+              warnings.push(`IRTruncated: load full operation detail at ${statement.address}`)
+            }
+            statements.push(statement)
+            if (!supported) warnings.push(`Unsupported lifting at ${statement.address}`)
+          }
+          position = at + BigInt(size)
+          if (
+            statements.length >= limit ||
+            Buffer.byteLength(JSON.stringify(statements)) > 2 * 1024 * 1024
+          ) {
+            next = nextOffset
+            break outer
+          }
+        }
+        if (position === previousPosition)
+          throw new Error('IR instruction analysis did not advance')
+        if (BigInt(hex(rows.at(-1)?.addr ?? rows.at(-1)?.offset)) < position && position >= end)
+          break
+      }
+      index += Number(end - start)
+      offset = index
+    }
+    return makeIRPage(context, statements, next, [...new Set(warnings)])
+  }
+  async getIntermediateRepresentation(id: string, address: string): Promise<IRResult> {
+    return this.getIRPage(id, address, this.engineId === 'rizin' ? 'rizin-il' : 'esil')
   }
   private sessions = new Map<string, Session>()
   async closeAll(): Promise<void> {
@@ -307,6 +461,7 @@ export class RizinEngine implements BinaryAnalysisEngine {
       fileHandle,
       decoder: new NulFrameDecoder(),
       chain: Promise.resolve(),
+      irConfiguration: { executable: this.rizinPath, timeout: this.analysisTimeout },
       cancelled: false,
       closed: false,
       state: 'starting',
@@ -497,6 +652,7 @@ export class RizinEngine implements BinaryAnalysisEngine {
   async analyzeBinary(id: string, mode: 'fast' | 'full' = 'full'): Promise<void> {
     const s = this.get(id)
     s.cancelled = false
+    s.revision = (s.revision ?? 0) + 1
     s.callGraphIndex = undefined
     s.functionsCache = undefined
     s.sectionsCache = undefined
@@ -801,32 +957,6 @@ export class RizinEngine implements BinaryAnalysisEngine {
     const { bytesRead } = await fileHandle.read(buffer, 0, length, Number(offset))
     return buffer.subarray(0, bytesRead)
   }
-  private async fileEntropy(
-    fileHandle: FileHandle,
-    offset: bigint,
-    length: number
-  ): Promise<number | null> {
-    const counts = new Uint32Array(256)
-    let remaining = length,
-      position = offset,
-      total = 0
-    while (remaining > 0) {
-      const bytes = await this.readExact(position, Math.min(65536, remaining), fileHandle)
-      if (!bytes.length) break
-      for (const byte of bytes) counts[byte]++
-      total += bytes.length
-      position += BigInt(bytes.length)
-      remaining -= bytes.length
-    }
-    if (!total) return null
-    let value = 0
-    for (const count of counts)
-      if (count) {
-        const probability = count / total
-        value -= probability * Math.log2(probability)
-      }
-    return value
-  }
   async getBinaryOverview(id: string): Promise<BinaryOverview> {
     const session = this.get(id)
     const [sections, segments, functions, strings, symbols, imports, exports] = await Promise.all([
@@ -838,49 +968,8 @@ export class RizinEngine implements BinaryAnalysisEngine {
       this.getImports(id),
       this.getExports(id)
     ])
-    const digest = {
-      md5: createHash('md5'),
-      sha1: createHash('sha1'),
-      sha256: createHash('sha256')
-    }
-    const fileSize = BigInt(session.info.size)
-    const counts = new Uint32Array(256)
-    let offset = 0n,
-      total = 0
-    while (offset < fileSize) {
-      const chunk = await this.readExact(
-        offset,
-        Number(fileSize - offset > 65536n ? 65536n : fileSize - offset),
-        session.fileHandle
-      )
-      if (!chunk.length) break
-      for (const hash of Object.values(digest)) hash.update(chunk)
-      for (const byte of chunk) counts[byte]++
-      total += chunk.length
-      offset += BigInt(chunk.length)
-    }
-    let entropy: number | null = null
-    if (total) {
-      let value = 0
-      for (const count of counts)
-        if (count) {
-          const probability = count / total
-          value -= probability * Math.log2(probability)
-        }
-      entropy = value
-    }
-    const sectionEntropy = await Promise.all(
-      sections.map(async (section) => {
-        const size = BigInt(section.size)
-        const offset = BigInt(section.offset)
-        const fileLength = size > fileSize - offset ? fileSize - offset : size
-        const value =
-          fileLength > 0n && fileLength <= BigInt(Number.MAX_SAFE_INTEGER)
-            ? await this.fileEntropy(session.fileHandle, offset, Number(fileLength))
-            : null
-        return { name: section.name, value }
-      })
-    )
+    const statistics = await getFileStatistics(session.info.path, sections, id)
+    this.get(id)
     const protection = (key: string): 'enabled' | 'disabled' | 'unknown' =>
       typeof session.rawInfo?.[key] === 'boolean'
         ? session.rawInfo[key]
@@ -889,9 +978,7 @@ export class RizinEngine implements BinaryAnalysisEngine {
         : 'unknown'
     return {
       info: session.info,
-      hashes: Object.fromEntries(
-        Object.entries(digest).map(([key, hash]) => [key, hash.digest('hex')])
-      ) as BinaryOverview['hashes'],
+      hashes: statistics.hashes,
       counts: {
         functions: functions.length,
         strings: strings.length,
@@ -901,7 +988,7 @@ export class RizinEngine implements BinaryAnalysisEngine {
       },
       sections,
       segments,
-      entropy: { file: entropy, sections: sectionEntropy },
+      entropy: statistics.entropy,
       protections: {
         nx: protection('nx'),
         pie: protection('pie'),

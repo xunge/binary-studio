@@ -25,6 +25,8 @@ function openCompare(): void {
 import EngineSettings from './components/EngineSettings.vue'
 import { builtinEngines, type EngineId, type EngineInfo } from '../../shared/engines'
 import { prepareEngineSwitch } from './lib/prepare-engine-switch'
+const initializing = ref(true)
+let pendingInitialOpen: { path?: string } | undefined
 const engineId = ref<EngineId>('rizin')
 const analysisModes = ref<Record<EngineId, 'fast' | 'full'>>({
   rizin: localStorage.getItem('binary-studio-mode:rizin') === 'fast' ? 'fast' : 'full',
@@ -37,9 +39,12 @@ const engineSettingsOpen = ref(false)
 const engineSessions = new Map<EngineId, { sessionId: string; info: BinaryInfo }>()
 async function refreshEngines(): Promise<void> {
   engines.value = await window.analysis.detectEngines()
-  if (!info.value) {
-    engineId.value = (await window.analysis.getEngineSettings()).defaultEngine
-    analysisMode.value = analysisModes.value[engineId.value]
+  if (!info.value && !busy.value) {
+    const settings = await window.analysis.getEngineSettings()
+    if (!info.value && !busy.value) {
+      engineId.value = settings.defaultEngine
+      analysisMode.value = analysisModes.value[engineId.value]
+    }
   }
 }
 let pendingEngine: EngineId | null = null
@@ -158,7 +163,7 @@ async function switchEngine(id: EngineId): Promise<void> {
 }
 import CommandPalette from './components/CommandPalette.vue'
 import { useNavigationStore } from './stores/navigation'
-import { findContainingFunction } from './lib/function-address'
+import { resolveNavigationTarget, type NavigationView } from './lib/navigation-target'
 const navigation = useNavigationStore()
 const analysis = window.analysis
 const info = shallowRef<BinaryInfo | null>(null),
@@ -209,6 +214,11 @@ function readRecentFiles(): string[] {
   }
 }
 async function open(path?: string): Promise<void> {
+  if (initializing.value) {
+    pendingInitialOpen = { path }
+    status.value = 'Loading analysis engine settings'
+    return
+  }
   if (busy.value) return
   let opening = openRequest
   try {
@@ -279,7 +289,7 @@ async function open(path?: string): Promise<void> {
 }
 function openDroppedFile(event: DragEvent): void {
   const file = event.dataTransfer?.files[0]
-  if (busy.value || !file) return
+  if (busy.value || initializing.value || !file) return
   const path = analysis.getDroppedFilePath(file)
   if (path) void open(path)
   else error.value = 'Drop a file from the filesystem.'
@@ -358,19 +368,52 @@ async function loadCallGraph(): Promise<void> {
     if (current === callGraphRequest) callGraphLoading.value = false
   }
 }
-async function navigate(address: string, record = true): Promise<void> {
+async function navigate(
+  address: string,
+  record = true,
+  requestedView?: NavigationView
+): Promise<void> {
   if (!sessionId.value || !/^0x[\da-f]+$/i.test(address)) return
-  const fn = findContainingFunction(functions.value, address, info.value?.addressSpace)
+  const target = resolveNavigationTarget(
+    functions.value,
+    address,
+    info.value?.addressSpace,
+    requestedView
+  )
+  const fn = target.fn
   if (!fn) {
+    request++
+    graphRequest++
+    callGraphRequest++
+    selected.value = null
+    instructions.value = []
+    graph.value = null
+    callGraph.value = null
+    graphFor = ''
+    callGraphFor = ''
+    graphLoading.value = false
+    callGraphLoading.value = false
+    graphError.value = ''
+    callGraphError.value = ''
+    navigation.focusFunction(undefined)
     if (record) navigation.navigateToAddress(address, 'manual')
+    status.value = 'Ready'
+    window.dispatchEvent(new CustomEvent('binary-studio:show-panel', { detail: target.view }))
     return
   }
   if (fn && selected.value?.address !== fn.address) {
+    const expectedRequest = request + 1
+    const activeSession = sessionId.value
     await selectFunction(fn, false)
+    if (request !== expectedRequest || sessionId.value !== activeSession) return
     navigation.focusFunction(fn.address)
     if (record) navigation.navigateToAddress(address, 'manual')
+    if (target.view)
+      window.dispatchEvent(new CustomEvent('binary-studio:show-panel', { detail: target.view }))
     return
   }
+  if (target.view)
+    window.dispatchEvent(new CustomEvent('binary-studio:show-panel', { detail: target.view }))
   navigation.focusFunction(fn?.address)
   if (record) navigation.navigateToAddress(address, 'manual')
   const current = ++request
@@ -384,7 +427,11 @@ async function navigate(address: string, record = true): Promise<void> {
     if (current === request) error.value = String(cause)
   }
 }
+function navigateFromWorkbench(address: string, view?: NavigationView): void {
+  void navigate(address, true, view)
+}
 async function closeFile(): Promise<void> {
+  pendingInitialOpen = undefined
   pendingEngine = null
   busy.value = false
   openRequest++
@@ -620,19 +667,32 @@ function onKey(event: KeyboardEvent): void {
   }
 }
 onMounted(async () => {
-  recentFiles.value = readRecentFiles()
-  try {
-    await refreshEngines()
-    engineId.value = (await window.analysis.getEngineSettings()).defaultEngine
-  } catch (cause) {
-    error.value = String(cause)
-  }
-  await checkEngine()
+  // Subscribe before settings or engine detection can yield: early menu commands must not be lost.
   disposeLog = window.analysis.onLog((event) => {
     if (event.sessionId === sessionId.value) appendLog(event.message)
   })
   disposeCommand = window.analysis.onAppCommand(handleAppCommand)
   window.addEventListener('keydown', onKey)
+  recentFiles.value = readRecentFiles()
+  try {
+    const settings = await window.analysis.getEngineSettings()
+    if (!info.value && !busy.value) engineId.value = settings.defaultEngine
+  } catch (cause) {
+    error.value = String(cause)
+  } finally {
+    initializing.value = false
+  }
+  if (pendingInitialOpen) {
+    const pending = pendingInitialOpen
+    pendingInitialOpen = undefined
+    void open(pending.path)
+  }
+  try {
+    await refreshEngines()
+  } catch (cause) {
+    error.value = String(cause)
+  }
+  await checkEngine()
 })
 onUnmounted(() => {
   disposeLog?.()
@@ -655,7 +715,7 @@ onUnmounted(() => {
       <h1>Understand what<br /><span>the machine sees.</span></h1>
       <p>Static analysis with Rizin, radare2, Ghidra and angr.</p>
       <div class="welcome-actions">
-        <button class="primary" :disabled="busy" @click="open()">
+        <button class="primary" :disabled="busy || initializing" @click="open()">
           {{ busy ? 'Opening…' : 'Open a binary' }} <kbd>⌘ O</kbd>
         </button>
         <button class="welcome-settings" @click="engineSettingsOpen = true">
@@ -666,7 +726,12 @@ onUnmounted(() => {
       <div class="drop-note">or drop a file anywhere in this window</div>
       <div v-if="recentFiles.length" class="recent-files">
         <span>RECENT FILES</span>
-        <button v-for="path in recentFiles" :key="path" :disabled="busy" @click="open(path)">
+        <button
+          v-for="path in recentFiles"
+          :key="path"
+          :disabled="busy || initializing"
+          @click="open(path)"
+        >
           {{ path.split(/[\\/]/).pop() }}
         </button>
       </div>
@@ -706,7 +771,7 @@ onUnmounted(() => {
     @engine-change="switchEngine"
     @engine-settings="engineSettingsOpen = true"
     @select="selectFunction"
-    @navigate="navigate"
+    @navigate="navigateFromWorkbench"
     @close="closeFile"
     @analyze="analyze"
     @analysis-mode-change="setAnalysisMode"

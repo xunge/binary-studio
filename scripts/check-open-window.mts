@@ -137,8 +137,15 @@ app.once('web-contents-created', (_, contents) => {
       await evaluate(
         "const disassemblyView = document.querySelector('select[aria-label=\"Open view\"]'); disassemblyView.value='disassembly'; disassemblyView.dispatchEvent(new Event('change', {bubbles:true}))"
       )
+      await until("document.querySelectorAll('.instruction-row').length === 0")
+      await until("document.querySelector('.ir-operation') === null")
+      await evaluate(
+        "Array.from(document.querySelectorAll('.function-list button')).find(b=>b.textContent.includes('print_result')).click()"
+      )
       await until("document.querySelector('.instruction-row')?.clientHeight > 0")
-      console.log('workspace rendered')
+      console.log(
+        'workspace rendered; data navigation cleared stale function and explicit function selection restored code'
+      )
       await evaluate(
         "Array.from(document.querySelectorAll('.function-list button')).find(b=>b.textContent.includes('print_result')).click()"
       )

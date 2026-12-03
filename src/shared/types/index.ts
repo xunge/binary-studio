@@ -1,3 +1,6 @@
+import type { TasksApi } from '../tasks'
+import type { SearchApi } from '../search'
+import type { LinearApi } from '../linear'
 import type {
   ComparisonJob,
   ComparisonFunctionData,
@@ -196,7 +199,7 @@ export interface EngineCapabilities {
   error?: string
 }
 export type EngineStatus = EngineCapabilities
-export interface AnalysisApi {
+export interface AnalysisApi extends SearchApi, LinearApi, TasksApi {
   createComparison(
     sessionId: string,
     engines: EngineId[],
@@ -226,12 +229,27 @@ export interface AnalysisApi {
   saveEngineSettings(settings: EngineSettings): Promise<EngineSettings>
   browseEngineExecutable(): Promise<string | null>
   getAnalysisProvenance(sessionId: string): Promise<AnalysisProvenance>
+  exportFunctionIR(
+    sessionId: string,
+    address: string,
+    language: import('../ir').IRLanguage,
+    filter?: import('../ir').IRFilter
+  ): Promise<{ canceled: boolean; path?: string; pages?: number; statements?: number }>
+  getIRStatementDetail(
+    sessionId: string,
+    address: string,
+    language: import('../ir').IRLanguage,
+    statementId: string,
+    cursor?: string,
+    limit?: number
+  ): Promise<import('../ir').IRStatementDetail>
   getIRPage(
     sessionId: string,
     address: string,
-    language: 'vex' | 'ail',
+    language: import('../ir').IRLanguage,
     cursor?: string,
-    limit?: number
+    limit?: number,
+    filter?: import('../ir').IRFilter
   ): Promise<import('../ir').PagedIRResult>
   getIntermediateRepresentation(sessionId: string, address: string): Promise<IRResult>
   checkEngine(engineId?: EngineId): Promise<EngineStatus>

@@ -128,10 +128,14 @@ onMounted(async () => {
             >
           </header>
           <label v-if="engine.id !== 'angr'"
-            >Executable
+            >{{ engine.id === 'ghidra' ? 'Headless executable (optional)' : 'Executable' }}
             <input
               v-model="settings.engines[engine.id].executablePath"
-              :placeholder="engine.executablePath || 'Auto detect from PATH / Homebrew'"
+              :placeholder="
+                engine.id === 'ghidra'
+                  ? 'Auto detect support/analyzeHeadless from installation / PATH'
+                  : engine.executablePath || 'Auto detect from PATH / Homebrew'
+              "
             /><button :disabled="busy" @click="browse(engine.id)">Browse</button></label
           >
           <label
@@ -220,6 +224,45 @@ onMounted(async () => {
             </template>
           </template>
           <template v-if="engine.id === 'ghidra'">
+            <label
+              >Backend
+              <select v-model="settings.engines.ghidra.ghidraBackend" aria-label="Ghidra backend">
+                <option value="headless">Headless</option>
+                <option value="resident">Resident Worker (PyGhidra)</option>
+              </select>
+            </label>
+            <template v-if="settings.engines.ghidra.ghidraBackend === 'resident'">
+              <label
+                >Python interpreter
+                <input
+                  v-model="settings.engines.ghidra.pythonPath"
+                  placeholder="BINARY_STUDIO_PYGHIDRA_PYTHON / ~/.binary-studio/engines/pyghidra/bin/python"
+                />
+                <button :disabled="busy" @click="browse('ghidra', 'pythonPath')">Browse</button>
+              </label>
+              <label
+                >JVM memory limit (MiB)
+                <input
+                  v-model.number="settings.engines.ghidra.jvmMemoryLimit"
+                  type="number"
+                  min="256"
+                  max="8192"
+                />
+              </label>
+              <label
+                >Worker process tree memory budget (MiB)
+                <input
+                  v-model.number="settings.engines.ghidra.maxWorkerMemory"
+                  type="number"
+                  min="256"
+                  max="8192"
+                />
+              </label>
+              <p>
+                Uses an existing PyGhidra environment. Startup verifies real JVM and native
+                decompiler capabilities. Backend changes apply to new sessions.
+              </p>
+            </template>
             <label
               >Ghidra installation directory
               <input

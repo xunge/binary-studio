@@ -16,6 +16,11 @@ import type {
 } from '../../../shared/types'
 import { useNavigationStore } from '../stores/navigation'
 import DisassemblyView from '../views/DisassemblyView.vue'
+import LinearDisassemblyView from '../views/LinearDisassemblyView.vue'
+import SearchView from '../views/SearchView.vue'
+import BackgroundTasksView from '../views/BackgroundTasksView.vue'
+import type { SearchAnnotation } from '../../../shared/search'
+import type { NavigationView } from '../lib/navigation-target'
 import GraphView from '../views/GraphView.vue'
 import FunctionCallGraphView from '../views/FunctionCallGraphView.vue'
 import HexView from '../views/HexView.vue'
@@ -64,7 +69,7 @@ const emit = defineEmits<{
   engineChange: [id: EngineId]
   engineSettings: []
   select: [fn: BinaryFunction]
-  navigate: [address: string]
+  navigate: [address: string, view?: NavigationView]
   close: []
   analyze: [mode: 'fast' | 'full']
   analysisModeChange: [mode: 'fast' | 'full']
@@ -77,6 +82,55 @@ const emit = defineEmits<{
   commandPalette: []
 }>()
 const navigation = useNavigationStore()
+const disassemblyMode = ref<'function' | 'linear'>('function')
+const hexTarget = ref<{ address: string; mode: 'virtual' | 'offset'; revision: number } | null>(
+  null
+)
+const searchAnnotations = computed<SearchAnnotation[]>(() => {
+  const entries = new Map<string, SearchAnnotation>()
+  const add = (address: string, comment?: string, bookmark?: string): void => {
+    const previous = entries.get(address) || { address }
+    entries.set(address, {
+      address,
+      comment: [previous.comment, comment].filter(Boolean).join('\n') || undefined,
+      bookmark: bookmark || previous.bookmark
+    })
+  }
+  for (const [address, value] of Object.entries(annotations.value.functions))
+    add(address, [value.name, value.comment].filter(Boolean).join(' · '))
+  for (const [address, comment] of Object.entries(annotations.value.instructions))
+    add(address, comment)
+  for (const bookmark of bookmarks.value)
+    add(
+      bookmark.address,
+      undefined,
+      [bookmark.label, annotations.value.bookmarkNotes[bookmark.address]]
+        .filter(Boolean)
+        .join(' · ')
+    )
+  return [...entries.values()]
+})
+function navigateSearch(address: string, mode: 'virtual' | 'offset'): void {
+  if (mode === 'offset') {
+    hexTarget.value = { address, mode, revision: (hexTarget.value?.revision ?? 0) + 1 }
+    openSelectedView('hex')
+  } else {
+    hexTarget.value = null
+    emit('navigate', address)
+  }
+}
+function navigateToView(address: string, view: NavigationView): void {
+  if (view === 'hex')
+    hexTarget.value = { address, mode: 'virtual', revision: (hexTarget.value?.revision ?? 0) + 1 }
+  emit('navigate', address, view)
+  if (view === 'xrefs') void loadXrefs(address)
+}
+watch(
+  () => navigation.currentAddress,
+  () => {
+    if (hexTarget.value?.mode === 'virtual') hexTarget.value = null
+  }
+)
 interface Bookmark {
   address: string
   label: string
@@ -310,11 +364,18 @@ function openPanel(id: string, title: string): void {
   })
 }
 function openSelectedView(id: string): void {
+  if (id === 'linear') {
+    disassemblyMode.value = 'linear'
+    dockApi.value?.getPanel('disassembly')?.api.setActive()
+    return
+  }
   if (id === 'disassembly') {
     dockApi.value?.getPanel('disassembly')?.api.setActive()
     return
   }
   const titles: Record<string, string> = {
+    search: 'Global Search',
+    tasks: 'Background Tasks',
     ir: 'IR Viewer',
     overview: 'Overview',
     memorymap: 'Memory Map',
@@ -397,17 +458,21 @@ function goToAddress(): void {
   const value = prompt('Virtual address (hex)')
   if (value) emit('navigate', value)
 }
-async function loadXrefs(): Promise<void> {
-  if (!navigation.currentAddress) return
+let xrefRequest = 0
+async function loadXrefs(address = navigation.currentAddress): Promise<void> {
+  if (!address) return
+  const current = ++xrefRequest
+  const session = props.sessionId
   xrefsLoading.value = true
   xrefsError.value = ''
   xrefs.value = []
   try {
-    xrefs.value = await props.api.getXrefsTo(props.sessionId, navigation.currentAddress)
+    const result = await props.api.getXrefsTo(session, address)
+    if (current === xrefRequest && session === props.sessionId) xrefs.value = result
   } catch (cause) {
-    xrefsError.value = String(cause)
+    if (current === xrefRequest) xrefsError.value = String(cause)
   } finally {
-    xrefsLoading.value = false
+    if (current === xrefRequest) xrefsLoading.value = false
   }
 }
 async function showXrefs(): Promise<void> {
@@ -549,6 +614,7 @@ function resetLayout(): void {
         <select
           aria-label="Analysis Engine"
           :value="engineId"
+          :disabled="!engines?.length"
           @change="emit('engineChange', ($event.target as HTMLSelectElement).value as EngineId)"
         >
           <option
@@ -619,6 +685,9 @@ function resetLayout(): void {
         >
           <option value="">Open view…</option>
           <option value="disassembly">Disassembly</option>
+          <option value="linear">Linear Disassembly</option>
+          <option value="search">Global Search</option>
+          <option value="tasks">Background Tasks</option>
           <option value="overview">Overview</option>
           <option value="memorymap">Memory Map</option>
           <option value="graph">Graph</option>
@@ -758,15 +827,56 @@ function resetLayout(): void {
             </div>
           </div></template
         >
-        <template #panel-disassembly
-          ><DisassemblyView
-            :instructions="annotatedInstructions"
+        <template #panel-disassembly>
+          <div class="disassembly-container">
+            <div class="disassembly-mode" role="group" aria-label="Disassembly mode">
+              <button
+                :aria-pressed="disassemblyMode === 'function'"
+                @click="disassemblyMode = 'function'"
+              >
+                Function Mode
+              </button>
+              <button
+                :aria-pressed="disassemblyMode === 'linear'"
+                @click="disassemblyMode = 'linear'"
+              >
+                Linear Mode
+              </button>
+            </div>
+            <DisassemblyView
+              v-if="disassemblyMode === 'function'"
+              :instructions="annotatedInstructions"
+              :current-address="navigation.currentAddress"
+              :function-name="displayFunctionName(selected)"
+              @navigate="emit('navigate', $event)"
+              @select="navigation.selectInstruction($event.address)"
+              @edit-comment="editInstructionComment"
+            />
+            <LinearDisassemblyView
+              v-else
+              :api="api"
+              :session-id="sessionId"
+              :engine-id="engineId || 'rizin'"
+              :current-address="navigation.currentAddress"
+              :functions="functions"
+              @navigate="emit('navigate', $event)"
+              @select="navigation.selectInstruction($event.address)"
+              @hex="navigateToView($event, 'hex')"
+              @xrefs="navigateToView($event, 'xrefs')"
+              @decompile="navigateToView($event, 'decompiler')"
+            />
+          </div>
+        </template>
+        <template #panel-search
+          ><SearchView
+            :api="api"
+            :session-id="sessionId"
+            :engine-id="engineId"
             :current-address="navigation.currentAddress"
-            :function-name="displayFunctionName(selected)"
-            @navigate="emit('navigate', $event)"
-            @select="navigation.selectInstruction($event.address)"
-            @edit-comment="editInstructionComment"
+            :annotations="searchAnnotations"
+            @navigate="navigateSearch"
         /></template>
+        <template #panel-tasks><BackgroundTasksView :api="api" :session-id="sessionId" /></template>
         <template #panel-overview
           ><BinaryOverviewView
             :overview="overview"
@@ -780,12 +890,7 @@ function resetLayout(): void {
             :session-id="sessionId"
             :endian="info.endian"
             @navigate="emit('navigate', $event)"
-            @hex="
-              (address) => {
-                openSelectedView('hex')
-                emit('navigate', address)
-              }
-            "
+            @hex="navigateToView($event, 'hex')"
         /></template>
         <template #panel-graph
           ><GraphView
@@ -808,7 +913,10 @@ function resetLayout(): void {
           ><HexView
             :api="api"
             :session-id="sessionId"
-            :address="hexAddress"
+            :address="hexTarget?.address || hexAddress"
+            :address-mode="hexTarget?.mode || 'virtual'"
+            :navigation-revision="hexTarget?.revision"
+            :endian="info.endian"
             @navigate="emit('navigate', $event)"
         /></template>
         <template #panel-decompiler
@@ -901,6 +1009,37 @@ function resetLayout(): void {
   </div>
 </template>
 <style scoped>
+.disassembly-container {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.disassembly-container > .disassembly-view,
+.disassembly-container > .linear-view {
+  flex: 1;
+  min-height: 0;
+}
+.disassembly-mode {
+  display: flex;
+  gap: 6px;
+  padding: 4px 10px;
+  background: #181b22;
+  border-bottom: 1px solid #2a2e38;
+}
+.disassembly-mode button {
+  border: 1px solid #363d48;
+  background: #20242d;
+  color: #9ba6b6;
+  padding: 3px 8px;
+  cursor: pointer;
+  font-size: 10px;
+}
+.disassembly-mode button[aria-pressed='true'] {
+  border-color: #d57b4c;
+  color: #dfa76b;
+}
+
 .workbench-shell {
   height: 100%;
   display: flex;

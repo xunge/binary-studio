@@ -53,3 +53,36 @@ for (const id of ['rizin', 'radare2']) {
     }
   )
 }
+
+test('closing active workspace tasks preserves a real engine retained by Compare', async () => {
+  const { BackgroundTasks } = await import('../../src/main/analysis/BackgroundTasks.ts')
+  const engine = new RizinEngine()
+  const manager = new EngineManager()
+  manager.register(engine)
+  const tasks = new BackgroundTasks()
+  const opened = await manager.openBinary(sample, 'rizin', 'same-window', 'workbench')
+  try {
+    const shared = await manager.openBinary(sample, 'rizin', 'same-window', 'comparison')
+    assert.equal(shared.sessionId, opened.sessionId)
+    assert.equal(manager.leaseCount(opened.sessionId), 2)
+    await manager.analyzeBinary(opened.sessionId, 'fast')
+    const functions = await engine.getFunctions(opened.sessionId)
+    const fn = functions.find((row) => row.name.includes('sum_selected'))
+    assert.ok(fn)
+    const task = tasks.start(opened.sessionId, 'IR Query', 'real RzIL', () =>
+      engine.cancelAnalysis(opened.sessionId)
+    )
+    const pending = engine.getIRPage(opened.sessionId, fn.address, 'rizin-il', undefined, 2)
+    tasks.close(opened.sessionId, false)
+    await manager.releaseBinary(opened.sessionId, 'workbench')
+    const ir = await pending
+    tasks.finish(task)
+    assert.equal(manager.leaseCount(opened.sessionId), 1)
+    assert.equal(ir.statements.length, 2)
+    assert.ok((await engine.getDisassembly(opened.sessionId, fn.address)).length > 0)
+    await manager.releaseBinary(opened.sessionId, 'comparison')
+    assert.throws(() => manager.getSession(opened.sessionId), /Invalid/)
+  } finally {
+    await manager.closeAll()
+  }
+})

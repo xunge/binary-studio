@@ -2,7 +2,7 @@
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import type { AnalysisApi, BinaryFunction, Instruction } from '../../../shared/types'
-import type { IRResult, PagedIRResult } from '../../../shared/ir'
+import type { IRResult, PagedIRResult, IRLanguage, IRFilter } from '../../../shared/ir'
 import {
   filterIRRows,
   scopeIRRows,
@@ -34,19 +34,103 @@ const assemblyError = ref('')
 const actionMessage = ref('')
 const level = ref<IRLevel>('instruction')
 const scope = ref<IRScope>('function')
-const language = ref<'vex' | 'ail'>('vex')
+const pageSize = ref(250)
+const language = ref<IRLanguage>(
+  props.engineId === 'ghidra'
+    ? 'pcode'
+    : props.engineId === 'rizin'
+      ? 'rizin-il'
+      : props.engineId === 'radare2'
+        ? 'esil'
+        : 'vex'
+)
 const presentation = ref<'structured' | 'text'>('structured')
 const selectedBlock = ref('')
+const backendFilter = computed<IRFilter>(() =>
+  scope.value === 'instruction' && props.currentAddress
+    ? { instructionAddress: props.currentAddress }
+    : scope.value === 'block' && selectedBlock.value
+      ? { blockAddress: selectedBlock.value }
+      : {}
+)
 const pages = shallowRef<PagedIRResult[]>([])
 const loadingMore = ref(false)
+const exporting = ref(false)
+async function exportAll(): Promise<void> {
+  if (!props.fn || exporting.value) return
+  exporting.value = true
+  try {
+    const response = await props.api.exportFunctionIR(
+      props.sessionId,
+      props.fn.address,
+      language.value
+    )
+    actionMessage.value = response.canceled
+      ? 'Export canceled'
+      : `Exported ${response.statements} operations across ${response.pages} pages`
+  } catch (cause) {
+    actionMessage.value = `Export failed: ${String(cause)}`
+  } finally {
+    exporting.value = false
+  }
+}
+interface DetailState {
+  chunks: string[]
+  nextCursor?: string
+  loading: boolean
+  error?: string
+  released: number
+}
+const operationDetails = ref(new Map<string, DetailState>())
+async function loadDetail(row: IRRow): Promise<void> {
+  if (!props.fn) return
+  const previous = operationDetails.value.get(row.id)
+  if (previous?.loading) return
+  const requestGeneration = generation
+  const nativeId = row.raw && 'id' in row.raw ? row.raw.id : row.id
+  const state: DetailState = {
+    chunks: previous?.chunks ?? [],
+    nextCursor: previous?.nextCursor,
+    loading: true,
+    released: previous?.released ?? 0
+  }
+  operationDetails.value.set(row.id, state)
+  try {
+    const detail = await props.api.getIRStatementDetail(
+      props.sessionId,
+      props.fn.address,
+      row.language,
+      nativeId,
+      state.nextCursor,
+      32768
+    )
+    if (requestGeneration !== generation) return
+    const chunks = [...state.chunks, detail.text]
+    operationDetails.value.set(row.id, {
+      chunks: chunks.slice(-8),
+      nextCursor: detail.nextCursor,
+      loading: false,
+      released: state.released + Math.max(0, chunks.length - 8)
+    })
+    if (operationDetails.value.size > 8)
+      operationDetails.value.delete(operationDetails.value.keys().next().value!)
+  } catch (cause) {
+    if (requestGeneration === generation)
+      operationDetails.value.set(row.id, { ...state, loading: false, error: String(cause) })
+  }
+}
 const discardedPages = ref(0)
 const isAngr = computed(() => props.engineId === 'angr')
 const pagedResult = computed(() => {
   const value = result.value
-  return value?.language === 'vex' || value?.language === 'ail' ? value : null
+  return value && 'statements' in value ? value : null
 })
+const knownBlocks = ref<string[]>([])
 const blockAddresses = computed(() => [
-  ...new Set(normalized.value.flatMap((row) => (row.basicBlock ? [row.basicBlock] : [])))
+  ...new Set([
+    ...knownBlocks.value,
+    ...normalized.value.flatMap((row) => (row.basicBlock ? [row.basicBlock] : []))
+  ])
 ])
 const rawBlocks = computed(() =>
   (pagedResult.value?.blocks ?? []).filter(
@@ -65,7 +149,9 @@ const key = computed(() =>
     props.fn?.addressSpace,
     props.engineId,
     props.analysisRevision,
-    language.value
+    language.value,
+    backendFilter.value,
+    pageSize.value
   ])
 )
 const normalized = computed(() =>
@@ -121,17 +207,19 @@ const virtualRows = computed(() => virtualizer.value.getVirtualItems())
 const totalHeight = computed(() => virtualizer.value.getTotalSize())
 const unsupported = computed(() => /unsupported|not supported|not available/i.test(error.value))
 const label = computed(() =>
-  result.value?.language === 'pcode'
-    ? level.value === 'high'
-      ? 'High P-code'
-      : 'Instruction P-code'
-    : result.value?.language === 'esil'
-      ? 'ESIL'
-      : result.value?.language === 'rizin-il'
-        ? 'Rizin IL'
-        : pagedResult.value
-          ? `${pagedResult.value.language.toUpperCase()} · ${pagedResult.value.stage}`
-          : 'Intermediate representation'
+  result.value?.language === 'high-pcode'
+    ? 'High P-code'
+    : result.value?.language === 'pcode'
+      ? level.value === 'high'
+        ? 'High P-code'
+        : 'Instruction P-code'
+      : result.value?.language === 'esil'
+        ? 'ESIL'
+        : result.value?.language === 'rizin-il'
+          ? 'Rizin IL'
+          : pagedResult.value
+            ? `${pagedResult.value.language.toUpperCase()} · ${pagedResult.value.stage}`
+            : 'Intermediate representation'
 )
 
 async function refresh(): Promise<void> {
@@ -139,10 +227,10 @@ async function refresh(): Promise<void> {
   const session = props.sessionId
   const requestKey = key.value
   result.value = null
+  operationDetails.value.clear()
   pages.value = []
   loadingMore.value = false
   discardedPages.value = 0
-  selectedBlock.value = ''
   assembly.value = []
   loading.value = false
   error.value = ''
@@ -152,9 +240,14 @@ async function refresh(): Promise<void> {
   loading.value = true
   // Ghidra coalesces these requests for the same function in the engine.
   const responses = await Promise.allSettled([
-    isAngr.value
-      ? props.api.getIRPage(session, props.fn.address, language.value, undefined, 500)
-      : props.api.getIntermediateRepresentation(session, props.fn.address),
+    props.api.getIRPage(
+      session,
+      props.fn.address,
+      language.value,
+      undefined,
+      pageSize.value,
+      backendFilter.value
+    ),
     props.api.getDisassembly(session, props.fn.address)
   ])
   if (id !== generation || session !== props.sessionId || requestKey !== key.value || !isEnabled())
@@ -162,8 +255,32 @@ async function refresh(): Promise<void> {
   const [ir, disassembly] = responses
   if (ir.status === 'fulfilled') {
     result.value = ir.value
-    if (ir.value.language === 'vex' || ir.value.language === 'ail') pages.value = [ir.value]
-  } else error.value = String(ir.reason)
+    if ('blocks' in ir.value)
+      knownBlocks.value = [
+        ...new Set([...knownBlocks.value, ...ir.value.blocks.map((block) => block.address)])
+      ]
+    if ('statements' in ir.value) pages.value = [ir.value]
+  } else {
+    error.value = String(ir.reason)
+    if (language.value === 'high-pcode') {
+      try {
+        const low = await props.api.getIRPage(
+          session,
+          props.fn.address,
+          'pcode',
+          undefined,
+          pageSize.value,
+          backendFilter.value
+        )
+        if (id !== generation || requestKey !== key.value) return
+        result.value = { ...low, highError: String(ir.reason) }
+        pages.value = [low]
+        error.value = ''
+      } catch {
+        /* Keep the original High error. */
+      }
+    }
+  }
   if (disassembly.status === 'fulfilled') assembly.value = disassembly.value
   else assemblyError.value = `Assembly unavailable: ${String(disassembly.reason)}`
   loading.value = false
@@ -180,9 +297,10 @@ async function loadMore(): Promise<void> {
     const page = await props.api.getIRPage(
       props.sessionId,
       props.fn.address,
-      language.value,
+      pagedResult.value?.language ?? language.value,
       cursor,
-      500
+      pageSize.value,
+      backendFilter.value
     )
     if (epoch !== generation || requestKey !== key.value || !isEnabled()) return
     const retained = appendIRPage(pages.value, page)
@@ -253,7 +371,8 @@ async function copy(): Promise<void> {
 function exportJSON(): void {
   if (!result.value || !props.fn) return
   emit('export', {
-    schemaVersion: 2,
+    schemaVersion: 3,
+    exportScope: 'loaded-pages',
     retainedPages: pages.value.length,
     discardedPages: discardedPages.value,
     nextCursor: pagedResult.value?.nextCursor,
@@ -273,6 +392,19 @@ function exportJSON(): void {
     visibleRows: filtered.value
   })
 }
+watch([() => props.engineId, () => props.fn?.address], () => {
+  language.value =
+    props.engineId === 'ghidra'
+      ? 'pcode'
+      : props.engineId === 'rizin'
+        ? 'rizin-il'
+        : props.engineId === 'radare2'
+          ? 'esil'
+          : 'vex'
+  selectedBlock.value = ''
+  knownBlocks.value = []
+  scope.value = 'function'
+})
 watch(
   [key, () => props.enabled, () => props.api],
   () => {
@@ -300,23 +432,36 @@ defineExpose({ refresh })
       <span class="language">{{ label }}</span>
       <button :disabled="!fn || loading || enabled === false" @click="refresh">Refresh</button>
       <button :disabled="!filtered.length || loading" @click="copy">Copy</button>
-      <button :disabled="!result || loading" @click="exportJSON">Export JSON</button>
+      <button :disabled="!result || loading" @click="exportJSON">Export loaded pages</button>
+      <button :disabled="!fn || loading || exporting" @click="exportAll">
+        {{ exporting ? 'Exporting…' : 'Export entire function' }}
+      </button>
     </header>
     <div class="ir-filters">
-      <select v-if="isAngr" v-model="language" aria-label="angr IR language">
-        <option value="vex">VEX</option>
-        <option value="ail">AIL</option>
+      <select v-model="language" aria-label="IR language">
+        <option v-if="engineId === 'rizin'" value="rizin-il">RzIL</option>
+        <option v-if="engineId === 'radare2'" value="esil">ESIL</option>
+        <option v-if="engineId === 'ghidra'" value="pcode">Instruction P-code</option>
+        <option v-if="engineId === 'ghidra'" value="high-pcode">High P-code</option>
+        <option v-if="isAngr" value="vex">VEX</option>
+        <option v-if="isAngr" value="ail">AIL</option>
       </select>
       <select v-if="isAngr" v-model="presentation" aria-label="IR presentation">
         <option value="structured">Structured IR</option>
         <option value="text">Raw text</option>
       </select>
-      <template v-if="result?.language === 'pcode'">
+      <template v-if="result?.language === 'pcode' && !pagedResult">
         <button :aria-pressed="level === 'instruction'" @click="level = 'instruction'">
           Instruction P-code
         </button>
         <button :aria-pressed="level === 'high'" @click="level = 'high'">High P-code</button>
       </template>
+      <select v-model.number="pageSize" aria-label="IR page size">
+        <option :value="1">1 operation (detail)</option>
+        <option :value="100">100 operations / page</option>
+        <option :value="250">250 operations / page</option>
+        <option :value="500">500 operations / page</option>
+      </select>
       <select v-model="scope" aria-label="IR scope">
         <option value="function">Current function</option>
         <option value="block">Selected block</option>
@@ -340,7 +485,8 @@ defineExpose({ refresh })
     </div>
     <div v-if="actionMessage" class="notice" role="status">{{ actionMessage }}</div>
     <div v-if="pagedResult" class="notice">
-      {{ pages.length }} retained pages · search, copy and export cover loaded operations.
+      {{ pages.length }} retained pages · search, copy and loaded-page export cover loaded
+      operations. Entire-function export fetches all backend pages.
       <span v-if="discardedPages"
         >{{ discardedPages }} earlier pages released to bound memory. Refresh to restart.</span
       >
@@ -430,7 +576,10 @@ defineExpose({ refresh })
                 >
                 <span v-else-if="row.address" class="muted">No assembly at this address</span>
               </div>
-              <code v-if="row.language === 'pcode'" class="ir-code">
+              <code
+                v-if="row.language === 'pcode' || row.language === 'high-pcode'"
+                class="ir-code"
+              >
                 <template v-if="row.output"
                   ><span class="output" :title="formatVarnode(row.output)"
                     ><span class="space">{{ row.output.addressSpace }}</span
@@ -455,6 +604,37 @@ defineExpose({ refresh })
               <code v-else-if="row.language === 'vex' || row.language === 'ail'" class="ir-code">{{
                 row.text
               }}</code>
+              <div class="statement-details">
+                <button
+                  :disabled="
+                    operationDetails.get(row.id)?.loading ||
+                    (!!operationDetails.get(row.id) &&
+                      !operationDetails.get(row.id)?.nextCursor &&
+                      !operationDetails.get(row.id)?.error)
+                  "
+                  @click="loadDetail(row)"
+                >
+                  {{
+                    operationDetails.get(row.id)?.loading
+                      ? 'Loading operation detail…'
+                      : operationDetails.get(row.id)?.nextCursor
+                        ? 'Load next detail chunk'
+                        : operationDetails.get(row.id)
+                          ? 'Operation detail loaded'
+                          : 'Load full operation detail'
+                  }}
+                </button>
+                <pre v-if="operationDetails.get(row.id)">{{
+                  operationDetails.get(row.id)?.chunks.join('')
+                }}</pre>
+                <span v-if="operationDetails.get(row.id)?.released"
+                  >Earlier detail chunks released to bound memory; entire-function export preserves
+                  all chunks.</span
+                >
+                <span v-if="operationDetails.get(row.id)?.error">{{
+                  operationDetails.get(row.id)?.error
+                }}</span>
+              </div>
               <details
                 v-if="row.details && Object.keys(row.details).length"
                 class="statement-details"

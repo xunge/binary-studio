@@ -113,6 +113,7 @@ class Session:
             if self.project.loader.find_object_containing(raw) is not self.project.loader.main_object: raise WorkerError('UnmappedAddress','Address is outside the main object')
             b=self.project.factory.block(a,num_inst=count)
             return [analysis.instruction(b,i,self.project) for i in b.capstone.insns]
+        if op=='getIRDetail': return ir.detail(self,p)
         if op=='getIRPage': return ir.page(self,p)
         a=address(p.get('address'))
         if op=='getDisassembly': return analysis.disassembly(self,a)

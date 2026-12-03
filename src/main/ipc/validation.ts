@@ -1,6 +1,7 @@
 import { isEngineId } from '../../shared/engines.ts'
 export type AnalysisChannel =
   | 'getIRPage'
+  | 'getIRStatementDetail'
   | 'getIntermediateRepresentation'
   | 'getAnalysisProvenance'
   | 'checkEngine'
@@ -28,6 +29,7 @@ export type AnalysisChannel =
   | 'decompileFunction'
 const addressChannels = new Set<AnalysisChannel>([
   'getIRPage',
+  'getIRStatementDetail',
   'getIntermediateRepresentation',
   'getDisassembly',
   'getBasicBlocks',
@@ -72,8 +74,57 @@ export function validateAnalysisRequest(channel: AnalysisChannel, args: unknown[
     (typeof args[1] !== 'string' || !/^0x[0-9a-f]{1,16}$/i.test(args[1]))
   )
     throw new Error('Invalid address')
+  if (channel === 'getIRStatementDetail') {
+    if (
+      typeof args[2] !== 'string' ||
+      !['vex', 'ail', 'rizin-il', 'esil', 'pcode', 'high-pcode'].includes(args[2])
+    )
+      throw Error('Invalid IR language')
+    if (
+      typeof args[3] !== 'string' ||
+      !args[3].length ||
+      args[3].length > 512 ||
+      /[\0\r\n]/.test(args[3])
+    )
+      throw Error('Invalid IR statement')
+    if (
+      args[4] !== undefined &&
+      (typeof args[4] !== 'string' || args[4].length > 4096 || /[\0\r\n]/.test(args[4]))
+    )
+      throw Error('Invalid IR detail cursor')
+    if (
+      args[5] !== undefined &&
+      (typeof args[5] !== 'number' || !Number.isInteger(args[5]) || args[5] < 1 || args[5] > 32768)
+    )
+      throw Error('Invalid IR detail limit')
+  }
   if (channel === 'getIRPage') {
-    if (args[2] !== 'vex' && args[2] !== 'ail') throw new Error('Invalid IR language')
+    if (
+      typeof args[2] !== 'string' ||
+      !['vex', 'ail', 'rizin-il', 'esil', 'pcode', 'high-pcode'].includes(args[2])
+    )
+      throw new Error('Invalid IR language')
+    if (args[5] !== undefined) {
+      const filter = args[5]
+      if (!filter || typeof filter !== 'object' || Array.isArray(filter))
+        throw new Error('Invalid IR filter')
+      for (const [key, value] of Object.entries(filter)) {
+        if (
+          ![
+            'blockAddress',
+            'instructionAddress',
+            'rangeStart',
+            'rangeEnd',
+            'addressSpace'
+          ].includes(key) ||
+          typeof value !== 'string' ||
+          (key === 'addressSpace'
+            ? !value.length || value.length > 128 || /[\0\r\n]/.test(value)
+            : !/^0x[0-9a-f]{1,16}$/i.test(value))
+        )
+          throw new Error('Invalid IR filter')
+      }
+    }
     if (
       args[3] !== undefined &&
       (typeof args[3] !== 'string' || args[3].length > 4096 || /[\0\r\n]/.test(args[3]))

@@ -49,12 +49,21 @@ export interface BinaryAnalysisEngine extends EngineOperations {
     address: string,
     count?: number
   ): ReturnType<AnalysisApi['getDisassembly']>
+  getIRStatementDetail?(
+    sessionId: string,
+    address: string,
+    language: import('../../../shared/ir.ts').IRLanguage,
+    statementId: string,
+    cursor?: string,
+    limit?: number
+  ): Promise<import('../../../shared/ir.ts').IRStatementDetail>
   getIRPage?(
     sessionId: string,
     address: string,
-    language: 'vex' | 'ail',
+    language: import('../../../shared/ir.ts').IRLanguage,
     cursor?: string,
-    limit?: number
+    limit?: number,
+    filter?: import('../../../shared/ir.ts').IRFilter
   ): Promise<import('../../../shared/ir.ts').PagedIRResult>
   getIntermediateRepresentation(sessionId: string, address: string): Promise<IRResult>
   closeAll(): Promise<void>

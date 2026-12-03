@@ -1,10 +1,24 @@
 # Binary Studio
 
-Binary Studio is a compact Electron desktop workbench for static binary analysis. V0.3.3 provides four independent engines through a shared manager: Rizin/rz-ghidra, radare2/r2ghidra, full Ghidra Headless and angr.
+Binary Studio is a compact Electron desktop workbench for static binary analysis. V0.3.4 provides four independent engines through a shared manager: Rizin/rz-ghidra, radare2/r2ghidra, full Ghidra (Headless or opt-in resident PyGhidra) and angr.
 
 Use **Settings · Analysis Engines** on the welcome screen, **Engines** in the toolbar, or **File → Analysis Engines…** to detect engines, set a custom executable, timeout, default engine and enablement. Settings persist under Electron userData. The toolbar selector reuses a separate persistent session for each engine on the current file, with unique file-offset mapping for position restoration. Closing the file releases all engine sessions.
 
 Verified locally: Rizin 0.9.1 / rz-ghidra 0.9.0, radare2 6.2.6 / r2ghidra 6.2.6, Ghidra 12.2 / OpenJDK 25.0.5.1, and Python 3.12.16 arm64 with angr/CLE/archinfo/PyVEX 10.0.7 and Capstone 5.0.9. This angr release embeds `angr.claripy` and `angr.ailment`; standalone legacy packages are not required. Each backend supplies its own analysis and decompilation. The four-engine Compare workspace retains real assembly, CFG, raw C, ESIL/P-code/VEX/AIL and streamed dataset export. See [angr](docs/ANGR_ENGINE.md), [Ghidra](docs/GHIDRA_ENGINE.md), [installation](docs/ENGINE_INSTALLATION.md), [architecture](docs/MULTI_ENGINE_ARCHITECTURE.md), [measured performance](docs/ENGINE_PERFORMANCE.md) and [third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Linear browsing and global search
+
+Disassembly keeps Function Mode as its default and offers Linear Mode for bounded virtual-address pages, function boundaries, mapped data, strings, undefined bytes and unmapped ranges. Rizin/radare2 decoded candidates are distinguished from Ghidra/angr defined instructions; uncertain x86 boundaries remain visible. Context actions connect Hex, Xrefs and the owning function's Decompiler. [Linear browsing details](docs/LINEAR_DISASSEMBLY.md).
+
+Open **Global Search** or **Background Tasks** from Open view, the View menu or the command palette. Search results navigate by their reported address mode: unmapped file matches open Hex in File Offset mode without treating offsets as virtual addresses. Global search includes explicit cancellable C indexing; ordinary browsing does not automatically decompile every function.
+
+## Resident Ghidra and background work
+
+Headless remains the default. In **Settings → Analysis Engines → Ghidra**, select **Resident Worker (PyGhidra)** and configure the existing compatible Python environment, Ghidra installation, JDK, deadlines and memory budgets. One JVM/Program/DecompInterface is retained per resident session; assembly and CFG queries do not eagerly decompile. Backend failures remain explicit. The two backends share the same Ghidra engine ID and record `backendType` in provenance. See [resident protocol and setup](docs/PYGHIDRA_WORKER.md).
+
+Overview hashes and entropy stream in a Worker Thread. Background Tasks exposes real analysis, search, explicit indexing, IR queries, IR export and Overview states, elapsed time, cancellation and supported retries. Search covers metadata, annotations, bytes/wildcards, assembly and observed C; full C indexing requires an explicit bounded task. [Search semantics and budgets](docs/GLOBAL_SEARCH.md).
+
+The IR Viewer pages all six real representations, supports block/instruction scopes and on-demand long operation details, and distinguishes **Export loaded pages** from **Export entire function**. Complete export streams all backend pages through a native save dialog. See [IR paging and export](docs/IR_VIEWER.md).
 
 ## Requirements
 
@@ -24,8 +38,11 @@ npm run typecheck
 npm run lint
 npm test
 npm run test:integration
-npm run test:worker # actual configured/discovered angr Python
+npm run test:worker # actual angr and PyGhidra Python environments
 npm run test:electron
+npm run test:electron:resident
+npm run test:electron:stage-b
+npm run test:identity
 npm run build
 ```
 
@@ -35,7 +52,7 @@ On macOS, `npm run dev`, `npm run dev:mac` and `npm start` use a project-local *
 
 Open a binary, choose **Compare Engines** in the toolbar or command palette, select installed engines, then **Analyze selected**. Compare owns separate references to shared analysis sessions; returning to the ordinary workbench preserves its context. Closing Compare releases only its references. Comparison tasks use Full for Rizin/radare2/Ghidra and the actual supported CFGFast Fast mode for angr. Full angr analysis is explicitly unsupported.
 
-The Overview shows measured metadata/counts/status/timings and Jaccard entry-set consistency; this is not an accuracy score. Functions can be searched, sorted and filtered by recognition scope or differing body ranges. Select a uniquely matched row to inspect file-byte-aligned assembly, raw C in two, three or four panels, responsive tabs or Monaco Diff, independent CFGs and actual ESIL/Instruction/High P-code/VEX/Clinic AIL. Rizin IL displays Unsupported. Unknown mappings never create cross-engine navigation targets. Different IR languages, provider versions or analysis stages are Not Comparable. Optional metadata failures retain functions and available results with explicit field statuses; unknown counts are not converted to zero.
+The Overview shows measured metadata/counts/status/timings and Jaccard entry-set consistency; this is not an accuracy score. Functions can be searched, sorted and filtered by recognition scope or differing body ranges. Select a uniquely matched row to inspect file-byte-aligned assembly, raw C in two, three or four panels, responsive tabs or Monaco Diff, independent CFGs and actual ESIL/Instruction/High P-code/VEX/Clinic AIL. Rizin 0.9.1 provides actual nested RzIL where its native lifter supports the instruction. Unknown mappings never create cross-engine navigation targets. Different IR languages, provider versions or analysis stages are Not Comparable. Optional metadata failures retain functions and available results with explicit field statuses; unknown counts are not converted to zero.
 
 **Export Dataset** writes JSON, JSONL or CSV through a Main-process save dialog. Known-results export does not decompile all functions; explicit full export is cancellable. Fetched, partial, missing, failed and unsupported fields remain distinct. Function/instruction/CFG/pseudocode/IR differences and missing/unsupported results have independent conservative filters. The real Electron flow exercises JSON, JSONL and CSV saves; current gate results and limitations are recorded in the test report. See [comparison rules](docs/ENGINE_COMPARISON.md), [IR Viewer](docs/IR_VIEWER.md), [dataset schema](docs/COMPARISON_DATA_FORMAT.md), and [actual test results](docs/TEST_REPORT.md).
 
@@ -52,4 +69,4 @@ The Overview shows measured metadata/counts/status/timings and Jaccard entry-set
 
 Sessions are static and read-only; Binary Studio does not execute the target program. Electron uses context isolation, sandboxing, disabled Node integration, trusted-window IPC checks, and HTTPS-only external links. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the architecture and [docs/TEST_REPORT.md](docs/TEST_REPORT.md) for test results and limits.
 
-angr uses one persistent Python worker per session with bounded JSONL, query/decompiler caches, response and RSS limits, real termination on timeout/cancel and dead-worker detection before session reuse. VEX/AIL use backend continuation pages. Complete linear-navigation/global-search work, symbolic execution, dynamic debugging, AI and a persistent analysis database remain outside this release.
+angr uses one persistent Python worker per session with bounded JSONL, query/decompiler caches, response and RSS limits, real termination on timeout/cancel and dead-worker detection before session reuse. VEX/AIL use backend continuation pages. Linear browsing and bounded worker-backed global search are available; symbolic execution, dynamic debugging, AI and a persistent analysis database remain outside this release.

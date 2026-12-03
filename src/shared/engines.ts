@@ -46,6 +46,8 @@ export interface AngrDecompilerOptions {
 export type EngineCapability = 'disassembly' | 'linearDisassembly' | 'cfg' | 'decompiler' | 'ir'
 export interface EngineConfiguration {
   enabled: boolean
+  ghidraBackend?: 'headless' | 'resident'
+  jvmMemoryLimit?: number
   executablePath: string
   timeoutMs: number
   installDirectory?: string
@@ -140,6 +142,10 @@ export function defaultEngineSettings(): EngineSettings {
       },
       ghidra: {
         enabled: true,
+        ghidraBackend: 'headless',
+        jvmMemoryLimit: 1024,
+        maxWorkerMemory: 4096,
+        maxResponseBytes: 8 * 1024 * 1024,
         executablePath: '',
         timeoutMs: 300000,
         startupTimeoutMs: 60000,
@@ -190,6 +196,11 @@ export function validateEngineSettings(value: unknown): EngineSettings {
     )
       throw new Error('Invalid engine configuration')
     const extra: Partial<EngineConfiguration> = {}
+    if (config.ghidraBackend !== undefined) {
+      if (id !== 'ghidra' || !['headless', 'resident'].includes(String(config.ghidraBackend)))
+        throw new Error('Invalid Ghidra backend')
+      extra.ghidraBackend = config.ghidraBackend as 'headless' | 'resident'
+    }
     for (const key of ['installDirectory', 'javaHome', 'pythonPath'] as const) {
       if (
         config[key] !== undefined &&
@@ -233,10 +244,18 @@ export function validateEngineSettings(value: unknown): EngineSettings {
     }
     for (const [key, min, max] of [
       ['maxWorkerMemory', 256, 16384],
+      ['jvmMemoryLimit', 256, 8192],
       ['maxResponseBytes', 65536, 33554432]
     ] as const) {
       const number = config[key]
       if (number !== undefined) {
+        if (
+          key === 'maxWorkerMemory' &&
+          id === 'ghidra' &&
+          typeof number === 'number' &&
+          number > 8192
+        )
+          throw new Error('Invalid Ghidra worker budget: maximum 8192 MiB')
         if (
           typeof number !== 'number' ||
           !Number.isSafeInteger(number) ||
@@ -326,6 +345,7 @@ export interface AnalysisFieldState {
   warnings?: string[]
 }
 export interface AnalysisProvenance {
+  backendType?: 'headless' | 'resident'
   fieldStatus?: Record<string, AnalysisFieldState>
   pythonVersion?: string
   dependencies?: Record<string, string | null>

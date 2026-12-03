@@ -9,6 +9,27 @@ export interface PaletteCommand {
 
 export const paletteCommands: PaletteCommand[] = [
   {
+    id: 'view-linear',
+    label: 'Show Linear Disassembly',
+    keywords: 'assembly address range defined bytes',
+    group: 'Views',
+    requiresBinary: true
+  },
+  {
+    id: 'view-search',
+    label: 'Show Global Search',
+    keywords: 'find bytes strings symbols mnemonic',
+    group: 'Views',
+    requiresBinary: true
+  },
+  {
+    id: 'view-tasks',
+    label: 'Show Background Tasks',
+    keywords: 'progress cancel retry overview indexing export',
+    group: 'Views',
+    requiresBinary: true
+  },
+  {
     id: 'compare-engines',
     label: 'Compare Engines',
     keywords: 'rizin radare2 ghidra angr analysis diff',

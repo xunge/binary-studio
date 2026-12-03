@@ -6,7 +6,8 @@
     "scripts/macos-runtime.mts",
     "scripts/check-app-identity.mts",
     "src/main/**/*",
-    "src/preload/**/*"
+    "src/preload/**/*",
+    "scripts/check-packaged-resident.mts"
   ],
   "compilerOptions": {
     "composite": true,

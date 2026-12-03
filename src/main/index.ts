@@ -1,3 +1,11 @@
+import { BackgroundTasks } from './analysis/BackgroundTasks'
+import { registerIRExportIpc } from './ipc/ir-export'
+import type { BackgroundTask } from '../shared/tasks'
+import type { SearchJob, CIndexJob } from '../shared/search'
+import { registerLinearIpc } from './ipc/linear'
+import { registerSearchIpc } from './ipc/search'
+import type { SearchService } from './search/SearchService'
+import { cancelAllFileStatistics, cancelFileStatistics } from './analysis/FileStatistics'
 import { app, shell, BrowserWindow, ipcMain, Menu, dialog, type IpcMainInvokeEvent } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -29,6 +37,7 @@ const comparisons = new MultiEngineAnalysis(engineManager, (owner, id) =>
 const comparisonExports = new ComparisonExport(comparisons, engineManager)
 const channels = [
   'getIRPage',
+  'getIRStatementDetail',
   'getIntermediateRepresentation',
   'getAnalysisProvenance',
   'checkEngine',
@@ -55,6 +64,10 @@ const channels = [
   'getHexData',
   'decompileFunction'
 ] as const
+const backgroundTasks = new BackgroundTasks()
+const searchJobs = new Map<string, SearchJob | CIndexJob>()
+let searchService: SearchService | undefined
+let irExports: ReturnType<typeof registerIRExportIpc> | undefined
 const ownedSessions = new Map<number, Set<string>>()
 const sessionOwners = new Map<string, number>()
 function isTrustedRenderer(event: IpcMainInvokeEvent): boolean {
@@ -92,7 +105,14 @@ function releaseWindowSessions(contentsId: number): void {
   const sessions = ownedSessions.get(contentsId)
   ownedSessions.delete(contentsId)
   if (sessions) {
-    for (const sessionId of sessions) sessionOwners.delete(sessionId)
+    for (const sessionId of sessions) {
+      sessionOwners.delete(sessionId)
+      cancelFileStatistics(sessionId)
+      irExports?.cancelSession(sessionId)
+      backgroundTasks.close(sessionId, false)
+      for (const [id, job] of searchJobs) if (job.sessionId === sessionId) searchJobs.delete(id)
+      void searchService?.closeSession(sessionId)
+    }
     void Promise.allSettled([...sessions].map((sessionId) => engineManager.closeBinary(sessionId)))
   }
 }
@@ -139,6 +159,90 @@ app.whenReady().then(async () => {
     if (!ownedSessions.get(contents)?.has(session))
       throw new Error('Analysis session does not belong to this window')
   }
+  registerLinearIpc(engineManager, isTrustedRenderer, owns)
+  searchService = registerSearchIpc(engineManager, isTrustedRenderer, owns)
+  searchService.onProgress((job) => {
+    if (searchJobs.size >= 128 && !searchJobs.has(job.id))
+      searchJobs.delete(searchJobs.keys().next().value!)
+    searchJobs.set(job.id, job)
+  })
+  irExports = registerIRExportIpc({
+    ipcMain,
+    dialog,
+    owner: (event, id) => {
+      if (!isTrustedRenderer(event)) throw Error('Untrusted IPC sender')
+      owns(event.sender.id, uuid.parse(id))
+    },
+    engine: (id) => engineManager.backend(id),
+    verify: (id) => engineManager.verifySession(id),
+    onStart: (id, label, cancel) => backgroundTasks.start(id, 'Export', label, cancel),
+    onFinish: (token, error) => {
+      if (typeof token === 'string') backgroundTasks.finish(token, error)
+    }
+  })
+  for (const method of [
+    'getBackgroundTasks',
+    'cancelBackgroundTask',
+    'retryBackgroundTask'
+  ] as const)
+    ipcMain.handle(`analysis:${method}`, async (event, session: unknown, id: unknown) => {
+      if (!isTrustedRenderer(event)) throw Error('Untrusted IPC sender')
+      const sid = uuid.parse(session)
+      owns(event.sender.id, sid)
+      if (method === 'retryBackgroundTask') await engineManager.verifySession(sid)
+      if (method === 'getBackgroundTasks') {
+        const jobs: BackgroundTask[] = [...searchJobs.values()]
+          .filter((job) => job.sessionId === sid)
+          .map((job) => ({
+            id: job.id,
+            sessionId: sid,
+            kind: job.taskType === 'search' ? 'Search' : 'Indexing',
+            label: job.taskType === 'search' ? 'Global search' : 'Explicit C index',
+            state: job.state,
+            elapsedMs: job.elapsedMs,
+            error: job.error,
+            cancellable: true,
+            retryable: job.state === 'failed' || job.state === 'cancelled',
+            ...(job.taskType === 'indexing'
+              ? { completed: job.completedFunctions, total: job.totalFunctions }
+              : {})
+          }))
+        const shared = engineManager.leaseCount(sid) > 1
+        return [
+          ...backgroundTasks.list(sid).map((task) => ({
+            ...task,
+            cancellable:
+              task.cancellable && !(shared && ['Analysis', 'IR Query'].includes(task.kind))
+          })),
+          ...jobs
+        ]
+      }
+      const taskId = uuid.parse(id),
+        search = searchJobs.get(taskId)
+      if (search) {
+        if (search.sessionId !== sid) throw Error('Task ownership mismatch')
+        if (method === 'retryBackgroundTask') {
+          await searchService!.retryTask(sid, taskId)
+          return undefined
+        }
+        if (search.taskType === 'search') await searchService!.cancelSearch(sid, taskId)
+        else await searchService!.cancelCIndex(sid, taskId)
+        return
+      }
+      if (method === 'cancelBackgroundTask') {
+        const task = backgroundTasks.list(sid).find((row) => row.id === taskId)
+        if (
+          engineManager.leaseCount(sid) > 1 &&
+          task &&
+          ['Analysis', 'IR Query'].includes(task.kind)
+        )
+          throw Error(
+            'Cannot terminate a native session retained by Compare; close Compare or wait for the query'
+          )
+        await backgroundTasks.cancel(sid, taskId)
+      } else await backgroundTasks.retry(sid, taskId)
+      return undefined
+    })
   for (const channel of [
     'createComparison',
     'getComparison',
@@ -194,8 +298,8 @@ app.whenReady().then(async () => {
         return comparisons.cancel(owner, id, engineId.parse(args[1]))
       if (channel === 'retryComparisonTask')
         return comparisons.retry(owner, id, engineId.parse(args[1]))
-      if (channel === 'queryComparison')
-        return comparisons.query(
+      if (channel === 'queryComparison') {
+        const data = await comparisons.query(
           owner,
           id,
           engineId.parse(args[1]),
@@ -211,6 +315,16 @@ app.whenReady().then(async () => {
             .parse(args[3]),
           z.boolean().optional().parse(args[4])
         )
+        if (
+          data.decompile?.code &&
+          engineManager.getSession(data.provenance.sessionId).analysisRevision ===
+            data.provenance.analysisRevision
+        )
+          searchService?.rememberDecompile(data.provenance.sessionId, String(args[2]), {
+            code: data.decompile.code
+          })
+        return data
+      }
       if (channel === 'getComparisonExport')
         return comparisonExports.get(owner, id, uuid.parse(args[1]))
       if (channel === 'cancelComparisonExport')
@@ -321,6 +435,12 @@ app.whenReady().then(async () => {
         { label: 'Xrefs', click: sendCommand('view:xrefs') },
         { label: 'Output', click: sendCommand('view:output') },
         { type: 'separator' },
+        {
+          label: 'Global Search',
+          accelerator: 'CmdOrCtrl+Shift+F',
+          click: sendCommand('view:search')
+        },
+        { label: 'Background Tasks', click: sendCommand('view:tasks') },
         { label: 'Reset Layout', click: sendCommand('view:reset') },
         ...(is.dev ? [{ type: 'separator' as const }, { role: 'toggleDevTools' as const }] : [])
       ]
@@ -413,6 +533,39 @@ app.whenReady().then(async () => {
       if (!['closeBinary', 'cancelAnalysis', 'openBinary', 'checkEngine'].includes(c))
         await engineManager.verifySession(String(args[0]))
       let result: unknown
+      const sid = String(args[0]),
+        initialRevision =
+          c === 'decompileFunction' ? engineManager.getSession(sid).analysisRevision : undefined
+      const kind: BackgroundTask['kind'] | undefined =
+        c === 'analyzeBinary'
+          ? 'Analysis'
+          : c === 'getBinaryOverview'
+            ? 'Overview'
+            : ['getIRPage', 'getIRStatementDetail', 'getIntermediateRepresentation'].includes(c)
+              ? 'IR Query'
+              : undefined
+      const task = kind
+        ? backgroundTasks.start(
+            sid,
+            kind,
+            c,
+            () => {
+              if (c === 'getBinaryOverview') return cancelFileStatistics(sid)
+              if (engineManager.leaseCount(sid) > 1)
+                throw Error('Cannot terminate a native session retained by Compare')
+              return engineManager.backend(sid).cancelAnalysis(sid)
+            },
+            async () => {
+              await engineManager.verifySession(sid)
+              const retried =
+                c === 'analyzeBinary'
+                  ? await engineManager.analyzeBinary(sid, args[1])
+                  : await Reflect.apply(handler!, backend, args)
+              await engineManager.verifySession(sid)
+              return retried
+            }
+          )
+        : undefined
       try {
         if (c === 'getAnalysisProvenance') result = await engineManager.getProvenance(args[0])
         else if (c === 'openBinary')
@@ -425,12 +578,35 @@ app.whenReady().then(async () => {
             () => event.sender.isDestroyed()
           )
         else if (c === 'analyzeBinary') result = await engineManager.analyzeBinary(args[0], args[1])
-        else if (c === 'closeBinary' || c === 'cancelAnalysis')
-          result = await engineManager.releaseBinary(args[0])
-        else if (c === 'getIRPage') {
-          if (!backend.getIRPage) throw new UnsupportedCapability(backend.engineId, 'paged VEX/AIL')
-          result = await backend.getIRPage(args[0], args[1], args[2], args[3], args[4])
+        else if (c === 'closeBinary' || c === 'cancelAnalysis') {
+          cancelFileStatistics(String(args[0]))
+          const irCleanup = irExports?.cancelSession(String(args[0]))
+          backgroundTasks.close(String(args[0]), false)
+          for (const [id, job] of searchJobs)
+            if (job.sessionId === String(args[0])) searchJobs.delete(id)
+          await searchService?.closeSession(String(args[0]))
+          try {
+            result = await engineManager.releaseBinary(args[0])
+          } finally {
+            await irCleanup
+          }
+        } else if (c === 'getIRPage') {
+          if (!backend.getIRPage) throw new UnsupportedCapability(backend.engineId, 'paged IR')
+          result = await backend.getIRPage(args[0], args[1], args[2], args[3], args[4], args[5])
         } else result = await Reflect.apply(handler!, backend, args)
+        if (
+          c === 'decompileFunction' &&
+          result &&
+          typeof result === 'object' &&
+          'code' in result &&
+          typeof result.code === 'string' &&
+          engineManager.getSession(sid).analysisRevision === initialRevision
+        )
+          searchService?.rememberDecompile(sid, String(args[1]), { code: result.code })
+        if (task) backgroundTasks.finish(task)
+      } catch (error) {
+        if (task) backgroundTasks.finish(task, error)
+        throw error
       } finally {
         if (
           (c === 'closeBinary' || c === 'cancelAnalysis') &&
@@ -466,7 +642,12 @@ app.on('before-quit', (event) => {
   if (quitting) return
   event.preventDefault()
   quitting = true
-  void engineManager.closeAll().finally(() => app.quit())
+  cancelAllFileStatistics()
+  void Promise.allSettled([
+    irExports?.closeAll(),
+    searchService?.closeAll(),
+    engineManager.closeAll()
+  ]).finally(() => app.quit())
 })
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

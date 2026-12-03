@@ -245,3 +245,26 @@ def page(session,params):
         raise WorkerError('IRBudgetTooSmall','IR page exceeded its exact response budget')
     session.warnings.extend(warning for warning in warnings if warning not in session.warnings)
     return result
+
+
+def detail(session,params):
+    from protocol import address
+    lang=params.get('language');identity=params.get('statementId','').split(':')
+    offset=params.get('offset',0);limit=params.get('limit',32768)
+    if lang not in ('vex','ail') or len(identity)!=4 or identity[1]!=lang or any(not value.isdigit() for value in [identity[0],identity[2],identity[3]]) or int(identity[0])!=session.revision or type(offset) is not int or offset<0 or type(limit) is not int or not 1<=limit<=32768: raise WorkerError('InvalidParams','Invalid IR detail request')
+    addr=address(params.get('address'));function=get_function(session,addr);bi,si=int(identity[2]),int(identity[3])
+    if lang=='vex':
+        blocks=sorted(function.block_addrs_set)
+        if bi>=len(blocks): raise WorkerError('InvalidParams','IR block outside function')
+        source=session.project.factory.block(blocks[bi]).vex.statements
+    else:
+        dec=decompile(session,addr);graph=getattr(getattr(dec,'clinic',None),'cc_graph',None)
+        if graph is None: raise WorkerError('UnsupportedCapability','No Clinic AIL graph','unsupported')
+        blocks=sorted(graph.nodes,key=lambda block:(block.addr,getattr(block,'idx',0) or 0))
+        if bi>=len(blocks): raise WorkerError('InvalidParams','IR block outside function')
+        source=blocks[bi].statements
+    if si>=len(source): raise WorkerError('InvalidParams','IR operation outside block')
+    raw=str(source[si]).encode('utf-16-le');start=offset*2;end=min(len(raw),start+limit*2)
+    if end<len(raw) and end>=2 and 0xd800<=int.from_bytes(raw[end-2:end],'little')<=0xdbff:end-=2
+    if end==start and start<len(raw):end=min(len(raw),start+4)
+    return dict(text=raw[start:end].decode('utf-16-le'),nextOffset=end//2 if end<len(raw) else None)

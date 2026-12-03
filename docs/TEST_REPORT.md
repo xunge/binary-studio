@@ -208,3 +208,78 @@ Additional actual observations:
 - npm emits pre-existing mirror-configuration deprecation messages. Electron 44 also emitted a non-fatal Helper Resources sandbox-extension diagnostic for a development copy; the Renderer loaded, real analysis worked and its sandbox/contextIsolation/nodeIntegration assertions remained correct. These diagnostics were not silenced by disabling security.
 
 Changed files: `src/main/index.ts`, new `src/main/app-identity.ts`, `src/renderer/index.html`, `package.json`, `electron-builder.yml`, `tsconfig.node.json`, new `scripts/dev.mts`, `scripts/macos-runtime.mts`, `scripts/check-app-identity.mts`, `tests/unit/app-identity.test.ts`, `tests/integration/macos-runtime.test.ts`, brand assets `resources/icon.png` and `build/icon.{png,icns,ico}`, README, CHANGELOG, DEVELOPMENT, this report and the macOS identity/implementation notes. Root `logo.png` is the user-supplied unchanged source asset.
+
+## V0.3.4 acceptance — 2026-12-03
+
+The Stage A full regression completed before Stage B work. The final combined sequence and subsequent focused lifecycle fixes were executed on the same macOS ARM64 host; no engine installation, upgrade, sample execution, security downgrade or test skip was used. Ghidra remains one engine with Headless default and optional resident PyGhidra.
+
+Environment: Rizin 0.9.1 / rz-ghidra 0.9.0; radare2 / r2ghidra 6.2.6; Ghidra 12.2 / JDK 25.0.5.1; Python 3.12.16 with PyGhidra 3.2.0 / JPype 1.5.2; existing angr 10.0.7. Electron 44.11.6 / Vue 3.5.46 / TypeScript 5.9.3 / Node 24.11.1. No extra npm dependency was introduced.
+
+### Required checks
+
+| Command | Exit | Actual result |
+| --- | ---: | --- |
+| `npm run typecheck` | 0 | Main, preload, Renderer and typed launch/package helpers |
+| `npm run lint` | 0 | 0 errors, 0 warnings; independent no-cache ESLint also passed |
+| `npm test` | 0 | **199 passed, 0 failed/cancelled/skipped** in the latest follow-up (196 in the first complete sequence; three further lifecycle regressions added) |
+| `npm run test:integration` | 0 | **92 passed, 0 failed/cancelled/skipped**; true Rizin/radare2/Ghidra/angr and resident parity/lifecycle, Mach-O O0–O3/strip plus ELF/PE fixtures |
+| `npm run test:worker` | 0 | **15 angr + 9 PyGhidra passed**, including real JVM initialization/lazy query/native decompiler/cleanup; no interpreter-based skip |
+| `npm run test:electron` | 0 | Original complete GUI, engine switching, Compare, Monaco Diff, JSON/JSONL/CSV native-save exports, annotations, decompiler clicks, drag import and owned PID cleanup |
+| `npm run test:identity` | 0 | Actual app/menu/title/Dock bitmap/profile/settings/devtools/security assertions |
+| `npm run build` | 0 | Production Main/preload/Renderer and Monaco workers; generated controlled search worker synchronized |
+| `npm run test:electron:stage-b` | 0 | Real early-open startup, default Function/Linear mode, unmapped navigation and stale-view clearing, strings/functions/mnemonics/bytes search, VA and raw-offset Hex navigation, explicit C index/cancel, task panel, RzIL/High P-code paging and full native-dialog IR export |
+| `npm run test:electron:resident` | 0 | Backend chosen through actual Settings; real assembly/C, three-function switching, no C while inactive, one target JVM and observed Python/JVM/native PID cleanup |
+
+The checked-in [gate status records](benchmarks/2026-12-03-v034-release-gates.json) retain actual exit statuses/durations and follow-up results. The combined integration run took 345.609 seconds while the initial large GUI acceptance was also active; elapsed time is not a standalone performance claim. The final reviewed full integration run passed all 92 tests in 338.803 seconds; final unit recheck passed 199 in 1.487 seconds. All substantive assertions use real content, exact ranges/counters or operating-system PID checks, not simply successful promises.
+
+### New behavior verified
+
+- Bounded shared JSONL framing, split Unicode/identity checks, request/frame/queue limits, timeout/abnormal exit, queued rejection and actual child release remain covered for angr and Ghidra. New shared reservation tests check combined memory/process budgets, idempotent release, spawn failure rollback and normal PID exit. Statistics tests stream a 32 MiB file, check exact hashes/entropy/file boundaries, cancellation/retry and Main event-loop responsiveness.
+- Resident/headless results preserve complete function ranges, assembly, CFG, raw C and annotation coordinates, instruction and High P-code. Assembly/CFG/low IR do not request C in resident mode. Dead workers invalidate even cached metadata; probes remain reserved until project/PID cleanup. Backend/configuration changes keep distinct project/session identities.
+- Linear pages distinguish decoded candidates, defined instructions, mapped data/strings, undefined executable bytes, zero-fill and unmapped ranges; real ELF/PE/Mach-O bytes are checked against providers. x86 arbitrary/backward boundaries remain uncertain when no actual boundary establishes them. Ghidra/angr are defined-only.
+- Search checks chunk overlap/nibble wildcards, bounded regex timeout/cancellation, exact numeric immediates, scopes/ranges, unresolved imports without invented addresses, revision/session isolation, observed C versus explicit temporary indexing, result pagination and actual assembly/metadata retrieval. Full C indexing never starts from ordinary browsing.
+- All six IR representations have true native multi-page tests, scope/revision/configuration-bound cursors, long-operation detail recovery and streaming entire-function exports. Cancelled exports remove private partial files and await cleanup; task-capacity rejection cannot leave a shutdown waiter. GUI full export uses a real native save dialog; loaded-page export remains distinct.
+
+The Electron harness supplies only Open/Save picker return values for repeatable destinations; successful engine responses and exports are native and actual files are parsed. These checks exercise the Main save-dialog handler, **not OS dialog rendering or manual dialog clicks**. Native save-dialog UI visual/interaction acceptance is unverified, alongside the native menu/Dock/Finder visual limits below.
+
+### Measured Ghidra A/B
+
+Small-sample A/B: 112 records, four sessions, two rounds, no mismatches/errors/PID survivors. Large xgettext: **30 identical matched functions × two rounds/backend, 976 records, four sessions, no mismatches/errors/PID survivors**; the complete range digest matches for 1,196 recognized functions. Uncached median / P95 ms: assembly Headless 3062.018 / 5795.721 versus resident 3.586 / 9.926; CFG 3113.040 / 5683.044 versus 3.808 / 13.463; C 3087.459 / 5739.215 versus 8.895 / 39.900; instruction + High P-code 3085.080 / 5413.014 versus 16.213 / 86.077. Resident target JVM/import/analysis/Program/decompiler-open counts are one/session; Headless has 124 script/JVM invocations/session. Detection starts a separate probe JVM. Hot in-process medians are approximately 0.005–0.010 ms and exclude IPC/rendering.
+
+Resident automatic analysis was slower in the measured large runs (84.79/71.74 s versus 56.37/30.68 s). Resident idle RSS was about 644–668 MiB; sampled resident peak about 1.26–1.31 GiB. Headless idle RSS was zero after subprocess exit and sampled peak about 1.43–1.71 GiB. Raw records, configuration, native counters, phase times, full function cohort and measurement qualifications are in [ENGINE_PERFORMANCE.md](ENGINE_PERFORMANCE.md).
+
+The large A/B run was explicitly resumed after an interruption: 732 validated completed records were preserved verbatim; only the missing session was rerun after a 2h39m gap. The OS cache/thermal state was uncontrolled. This is not a continuous controlled experiment or 60 independent cold-start trials. The corrected small run retained the original failing C/High P-code evidence; native option parity, rather than dropping functions or normalizing output, fixed it.
+
+### Failures encountered and corrected
+
+1. A resident `DecompileOptions` object changed readonly-global propagation versus Headless native defaults. Real `main` C/High P-code parity failed; removing the unnecessary override restored the same native defaults. Failed raw evidence remains checked in.
+2. Initial lint reported a redundant benchmark variable initialization; it was corrected before final gates.
+3. Concurrent scripts rebuilt the same `out` directory, producing a transient empty-title identity assertion. The complete final GUI/identity commands ran sequentially and passed. Do not launch multiple build-bearing npm GUI checks concurrently.
+4. The old GUI script expected a previous function's assembly after Memory Map navigated to an unowned file-header address. The updated test asserts stale content is cleared and explicitly selects a real function before continuing all original function/annotation/Compare assertions.
+5. The export task-capacity error path left a registered unresolved cleanup promise. A failing regression reproduced it; task registration now precedes cleanup tracking and the regression passes. `closeBinary` also waits for IR partial-file cleanup after releasing the engine.
+6. Independent final review found task teardown bypassed manager leases and export bypassed source-file identity verification. Task detachment now leaves native lifetime to EngineManager; shared native cancellation is disabled/guarded while Compare retains a lease. A real Rizin IR query completes after workbench release with the Compare lease preserved. IR export verifies identity before/after the dialog and before atomic publication. Regressions reject changed-source publication and verify cleanup. Trusted task retries also verify identity before/after work; the final Stage B GUI mutates only its private copied fixture and verifies the real retry IPC rejects it as StaleBinary.
+7. The first final packaged cold-start check timed out waiting for CDP. Inspection found historical `dist` applications/images included recursively (3.7 GiB ASAR). An explicit root `dist` exclusion reduced final ASAR to about 193 MiB. A new package-content regression rejected the old artifact; rebuilt unpacked and mounted-DMG applications both launched and passed real resident/search/statistics/IR IPC checks. The failed cold-start and the content failure were not counted as passes.
+8. The first aggregate-budget test run used a TypeScript parameter property unsupported by Node's strip-only runner. Explicit class fields fixed the syntax; affected tests and the complete unit suite then passed. No compiler/test flag was weakened.
+
+### Production and GUI measurement follow-up
+
+The initial unpacked application actually launched from a fresh profile and working directory outside the repo and used **packaged** resident Python modules, search and statistics workers. Real preload IPC returned three functions, 31 selected-function instructions, native C, paged P-code, a true search result and the expected SHA256; observed owned workers exited after `closeBinary`. The exact cache-instrumented large GUI run also passed: the same 30 addresses were clicked twice/backend. Headless cold median/P95 was 3214.938/3340.333 ms (60 samples); resident cold was 40.188/56.627 ms (30), hot 31.571/43.561 ms (30). Headless's 16-entry LRU evicted the ordered 30-function cohort, so it had no hot samples. See the raw GUI JSON and ENGINE_PERFORMANCE for methodology. The final V0.3.4 application and app mounted read-only from the actual DMG both passed `test:packaged` with exit zero. The checker requires the packaged Main/preload bytes to match the tested production build and forbids historical `dist` content in ASAR. It runs from a fresh temporary profile/work directory and validates native data, packaged Python path and observed PID exit.
+
+### Limits and unverified work
+
+- Headless stays default. Resident is opt-in; failed configuration never silently substitutes another backend. Cancellation of native analysis/IR may invalidate that engine session; reopen to analyze again. Index/export cancellation waits for an in-flight native query within its existing deadline.
+- C search/index/IR/statistics/caches use explicit resource limits. Index coverage can be partial and says so; Ghidra's native decompiler keeps its existing 50 MiB result bound. Full exports refuse missing original details rather than silently exporting a preview as complete data.
+- Shared reservations cover resident process-tree budgets and search/statistics thread heaps; native Headless/Rizin/radare2/graphics/OS allocations are not falsely advertised as a single hard physical-memory cap. Existing native task and Compare concurrency limits remain enforced.
+- Local package acceptance is unsigned and non-notarized. Developer ID/notarization, Windows/Linux runtime behavior and native menu/Dock/Finder/About **visual** inspection are not established. The previous accessibility denial and desktop-tool timeout remain documented in the identity report; programmatic native metadata/menu/icon/security checks did pass.
+- Full SQLite projects, Binary Diff, dynamic debugging, AI, manual code/data modification and plugin systems remain outside this release.
+
+### Changed files
+
+The complete [working-tree file manifest](benchmarks/2026-12-03-v034-changed-files.json) records modified/new files, including raw benchmark evidence. Main implementation groups are shared JSONL/resource/task/statistics/linear/search/IR services; Ghidra adapter/detector/native Python modules and Java paging; Rizin/angr IR/statistics integration; owner-checked Main/preload/shared APIs; EngineSettings/Workbench/App/navigation/Hex and independent Linear/Search/Tasks/IR views; real test and package/GUI/benchmark helpers; packaging filters, npm scripts, and the requested development/installation/architecture/performance/IR/worker/search/linear documentation.
+
+### Final macOS ARM64 artifact
+
+- `dist/v034-release/Binary Studio-0.3.4-arm64.dmg`: 169,982,945 bytes; SHA256 `4cf45fa85d69ecbb48c29955fb1f341bbc9919bee7fccbdafb7d2354a80f4cc1`.
+- Actual read-only mounted application ran real resident analysis, native C, paged P-code, worker search and statistics, verified title **Binary Studio**, one target JVM and owned Worker exit. The image was detached after the application closed.
+- Mounted Info.plist verified version **0.3.4**, both Bundle names, `com.binarystudio.app`, developer-tools category and `icon.icns`. Every shipped engine resource was SHA256-compared with its maintained source; icon bytes match the existing brand ICNS. Exact resources and metadata are in [packaged acceptance JSON](benchmarks/2026-12-03-v034-packaged.json).
+- This is an unsigned, non-notarized local artifact. Production Hardened Runtime/entitlements and Renderer security were not weakened. It is not a Developer ID/notarization or native visual acceptance claim.
