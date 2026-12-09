@@ -1,3 +1,4 @@
+import { registerProjectIpc } from './project/project-ipc'
 import { BackgroundTasks } from './analysis/BackgroundTasks'
 import { registerIRExportIpc } from './ipc/ir-export'
 import type { BackgroundTask } from '../shared/tasks'
@@ -146,7 +147,12 @@ function createWindow(): void {
   if (is.dev && process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else win.loadFile(join(__dirname, '../renderer/index.html'))
 }
+let projectServices: ReturnType<typeof registerProjectIpc> | undefined
 app.whenReady().then(async () => {
+  projectServices = registerProjectIpc(engineManager, isTrustedRenderer, (owner, sid) => {
+    if (!ownedSessions.get(owner)?.has(sid))
+      throw Error('Analysis session does not belong to this window')
+  })
   if (process.platform === 'darwin') app.dock?.setIcon(icon)
   app.setAboutPanelOptions({
     applicationName: 'Binary Studio',
@@ -404,6 +410,31 @@ app.whenReady().then(async () => {
     {
       label: 'File',
       submenu: [
+        ...[
+          'New Project',
+          'Open Project',
+          'Save Project',
+          'Save Project As',
+          'Close Project',
+          'Recent Projects',
+          'Project Properties',
+          'Export Project'
+        ].map((label, index) => ({
+          label,
+          click: sendCommand(
+            [
+              'project-new',
+              'project-open',
+              'project-save',
+              'project-save-as',
+              'project-close',
+              'project-recent',
+              'project-properties',
+              'project-export'
+            ][index]!
+          )
+        })),
+        { type: 'separator' as const },
         { label: 'Open Binary…', accelerator: 'CmdOrCtrl+O', click: sendCommand('open') },
         { label: 'Close Binary', accelerator: 'CmdOrCtrl+W', click: sendCommand('close') },
         { type: 'separator' },
@@ -499,9 +530,10 @@ app.whenReady().then(async () => {
   for (const c of channels)
     ipcMain.handle(`analysis:${c}`, async (event, ...args) => {
       if (!isTrustedRenderer(event)) throw new Error('Untrusted IPC sender')
+      const senderId = event.sender.id
       validateAnalysisRequest(c as AnalysisChannel, args)
       if (c !== 'checkEngine' && c !== 'openBinary') {
-        const sessions = ownedSessions.get(event.sender.id)
+        const sessions = ownedSessions.get(senderId)
         if (typeof args[0] !== 'string' || !sessions?.has(args[0]))
           throw new Error('Analysis session does not belong to this window')
       }
@@ -518,7 +550,7 @@ app.whenReady().then(async () => {
         const opened = await engineManager.openBinary(
           result.filePaths[0],
           args[1],
-          String(event.sender.id),
+          String(senderId),
           'workbench',
           args[2],
           () => event.sender.isDestroyed()
@@ -527,11 +559,12 @@ app.whenReady().then(async () => {
           await engineManager.closeBinary(opened.sessionId)
           throw new Error('The window closed while the binary was opening')
         }
-        ownSession(event.sender.id, opened.sessionId)
+        ownSession(senderId, opened.sessionId)
         return opened
       }
       if (!['closeBinary', 'cancelAnalysis', 'openBinary', 'checkEngine'].includes(c))
         await engineManager.verifySession(String(args[0]))
+      const projectEpoch = projectServices?.manager.epoch(senderId)
       let result: unknown
       const sid = String(args[0]),
         initialRevision =
@@ -572,7 +605,7 @@ app.whenReady().then(async () => {
           result = await engineManager.openBinary(
             args[0],
             args[1],
-            String(event.sender.id),
+            String(senderId),
             'workbench',
             args[2],
             () => event.sender.isDestroyed()
@@ -606,14 +639,24 @@ app.whenReady().then(async () => {
         if (task) backgroundTasks.finish(task)
       } catch (error) {
         if (task) backgroundTasks.finish(task, error)
+        await projectServices?.manager.observeFailure(
+          senderId,
+          sid,
+          c,
+          args.slice(1),
+          error,
+          projectEpoch
+        )
         throw error
       } finally {
         if (
           (c === 'closeBinary' || c === 'cancelAnalysis') &&
           typeof args[0] === 'string' &&
           !engineManager.leaseCount(args[0])
-        )
-          forgetSession(event.sender.id, args[0])
+        ) {
+          forgetSession(senderId, args[0])
+          if (!ownedSessions.has(senderId)) projectServices?.manager.releaseAnalysis(senderId)
+        }
       }
       if (
         c === 'openBinary' &&
@@ -626,10 +669,22 @@ app.whenReady().then(async () => {
           await engineManager.closeBinary(result.sessionId)
           throw new Error('The window closed while the binary was opening')
         }
-        ownSession(event.sender.id, result.sessionId)
+        ownSession(senderId, result.sessionId)
       }
       if (!['closeBinary', 'cancelAnalysis', 'openBinary', 'checkEngine'].includes(c))
         await engineManager.verifySession(String(args[0]))
+      if (
+        typeof args[0] === 'string' &&
+        !['openBinary', 'closeBinary', 'cancelAnalysis', 'checkEngine'].includes(c)
+      )
+        await projectServices?.manager.observe(
+          senderId,
+          args[0],
+          c,
+          args.slice(1),
+          result,
+          projectEpoch
+        )
       return result
     })
   createWindow()
@@ -642,12 +697,29 @@ app.on('before-quit', (event) => {
   if (quitting) return
   event.preventDefault()
   quitting = true
-  cancelAllFileStatistics()
-  void Promise.allSettled([
-    irExports?.closeAll(),
-    searchService?.closeAll(),
-    engineManager.closeAll()
-  ]).finally(() => app.quit())
+  void (async () => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (
+        !window.isDestroyed() &&
+        projectServices &&
+        !(await projectServices.confirmClose(window.webContents.id))
+      ) {
+        quitting = false
+        return
+      }
+    }
+    cancelAllFileStatistics()
+    await Promise.allSettled([
+      projectServices?.manager.closeAll(),
+      irExports?.closeAll(),
+      searchService?.closeAll(),
+      engineManager.closeAll()
+    ])
+    app.quit()
+  })().catch((error) => {
+    quitting = false
+    dialog.showErrorBox('Project close failed', String(error))
+  })
 })
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

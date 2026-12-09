@@ -11,6 +11,10 @@ files:
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 extraResources:
+  - from: resources/project
+    to: project
+    filter:
+      - '**/*'
   - from: resources/engines
     to: engines
     filter:

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import type {
+  JsonValue,
   BinaryFunction,
   BinaryInfo,
   BinaryOverview,
@@ -9,6 +10,352 @@ import type {
   Instruction
 } from '../../shared/types'
 import Workbench from './components/Workbench.vue'
+import ProjectPanel from './components/ProjectPanel.vue'
+import type {
+  ProjectHandle,
+  ProjectCacheFilter,
+  ProjectAnnotation,
+  ProjectExportTask,
+  ProjectSnapshotTask
+} from '../../shared/project'
+import { createProjectAnalysis, snapshotSession } from './lib/project-api'
+import {
+  mergeWorkspaceAnnotations,
+  selectWorkspaceRun,
+  canRestoreWorkspaceNavigation,
+  type ProjectRunSelection
+} from './lib/project-workspace'
+const activeProjectRun = shallowRef<ProjectRunSelection>()
+import { useComparisonStore } from './stores/comparison'
+const project = shallowRef<ProjectHandle | null>(null)
+const exportTask = shallowRef<ProjectExportTask | null>(null)
+const projectPanelOpen = ref(false)
+const snapshotTask = shallowRef<ProjectSnapshotTask>()
+const projectClosePrompt = ref(false)
+const offline = ref(false)
+const recentProjects = ref<string[]>([])
+const workbench = shallowRef<InstanceType<typeof Workbench>>()
+const comparison = useComparisonStore()
+const workspaceDirty = ref(false)
+const analysis = createProjectAnalysis(
+  window.analysis,
+  () => project.value,
+  () => offline.value
+)
+const json = <T,>(value: T): JsonValue => JSON.parse(JSON.stringify(value)) as JsonValue
+function comparisonSettings(): Record<string, JsonValue> | undefined {
+  const value = project.value?.document.workspace.comparisonSettings
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : undefined
+}
+function workspace(): Record<string, JsonValue> {
+  const history = project.value?.document.comparisons ?? []
+  const currentComparison = comparison.job
+    ? json({
+        job: comparison.job,
+        selected: comparison.selected,
+        queried: comparison.queried,
+        view: comparison.view
+      })
+    : (project.value?.document.workspace.comparison ?? null)
+  const comparisons = comparison.job
+    ? [
+        ...history.filter(
+          (row) =>
+            !(
+              row &&
+              typeof row === 'object' &&
+              !Array.isArray(row) &&
+              row.job &&
+              typeof row.job === 'object' &&
+              !Array.isArray(row.job) &&
+              row.job.id === comparison.job?.id
+            )
+        ),
+        currentComparison!
+      ]
+    : history
+  return {
+    ...project.value?.document.workspace,
+    ...(json(workbench.value?.exportWorkspace() ?? {}) as Record<string, JsonValue>),
+    navigation: json(navigation.serializeWorkspace()),
+    activeAnalysis: json(activeProjectRun.value ?? null),
+    comparisons,
+    comparisonSettings: json(
+      compareWorkspace.value?.exportWorkspace() ??
+        project.value?.document.workspace.comparisonSettings ??
+        {}
+    ),
+    comparison: currentComparison
+  }
+}
+async function stageWorkspace(): Promise<void> {
+  if (!project.value || project.value.readOnly) return
+  const provenance = sessionId.value
+    ? await analysis.getAnalysisProvenance(sessionId.value)
+    : undefined
+  project.value = await analysis.projectGet()
+  if (!project.value) return
+  if (provenance) {
+    const identity: ProjectRunSelection = {
+      engineId: provenance.engineId,
+      engineVersion: provenance.engineVersion,
+      binarySha256: provenance.binarySha256,
+      analysisRevision: provenance.analysisRevision,
+      analysisConfigHash: provenance.analysisConfigHash,
+      addressSpace: provenance.addressSpace
+    }
+    const run = selectWorkspaceRun(project.value.document.runs, identity)
+    activeProjectRun.value = { ...identity, runId: run?.id, binaryId: run?.binaryId }
+  }
+  const value = workspace()
+  const binary =
+    project.value.document.binaries.find((row) => row.info.path === info.value?.path) ??
+    project.value.document.binaries[0]
+  const saved = workbench.value?.exportWorkspace()
+  const annotations =
+    saved && binary
+      ? mergeWorkspaceAnnotations(
+          project.value.document.annotations,
+          binary.id,
+          info.value?.addressSpace,
+          saved
+        )
+      : project.value.document.annotations
+  project.value = await analysis.projectUpdate(value, annotations)
+}
+async function saveProject(saveAs = false): Promise<boolean> {
+  try {
+    if (!project.value) project.value = await analysis.projectCreate(info.value?.name ?? 'Untitled')
+    await stageWorkspace()
+    const saved = saveAs ? await analysis.projectSaveAs() : await analysis.projectSave(workspace())
+    if (!saved) return false
+    project.value = saved
+    workspaceDirty.value = false
+    recentProjects.value = await analysis.projectRecent()
+    return true
+  } catch (cause) {
+    error.value = String(cause)
+    return false
+  }
+}
+async function closeProject(disposition?: 'save' | 'discard' | 'cancel'): Promise<boolean> {
+  if (!project.value) return true
+  if (!disposition && (workspaceDirty.value || project.value.state === 'Dirty')) {
+    projectClosePrompt.value = true
+    return false
+  }
+  if (disposition === 'cancel') {
+    projectClosePrompt.value = false
+    return false
+  }
+  if (disposition === 'save' && !(await saveProject())) return false
+  if (!(await analysis.projectClose(disposition ?? 'discard'))) return false
+  projectClosePrompt.value = false
+  await closeFile()
+  project.value = null
+  exportTask.value = null
+  offline.value = false
+  activeProjectRun.value = undefined
+  snapshotTask.value = undefined
+  workspaceDirty.value = false
+  comparison.reset()
+  return true
+}
+async function newProject(): Promise<void> {
+  if (!(await closeProject())) return
+  const name = prompt('Project name', info.value?.name ?? 'Untitled')
+  if (!name) return
+  try {
+    project.value = await analysis.projectCreate(name)
+    projectPanelOpen.value = true
+  } catch (cause) {
+    error.value = String(cause)
+  }
+}
+async function restoreProject(handle: ProjectHandle, runId?: string): Promise<void> {
+  await closeFile(false)
+  project.value = handle
+  workspaceDirty.value = false
+  const savedIdentity = handle.document.workspace.activeAnalysis as ProjectRunSelection | undefined
+  const run = selectWorkspaceRun(handle.document.runs, savedIdentity ?? undefined, runId)
+  const binary =
+    handle.document.binaries.find((row) => row.id === run?.binaryId) ?? handle.document.binaries[0]
+  if (!binary || !run) {
+    projectPanelOpen.value = true
+    return
+  }
+  const restoreNavigation = canRestoreWorkspaceNavigation(savedIdentity ?? undefined, run)
+  activeProjectRun.value = {
+    runId: run.id,
+    binaryId: run.binaryId,
+    binarySha256: run.provenance.binarySha256,
+    engineId: run.provenance.engineId,
+    engineVersion: run.provenance.engineVersion,
+    analysisRevision: run.provenance.analysisRevision,
+    analysisConfigHash: run.provenance.analysisConfigHash,
+    addressSpace: run.provenance.addressSpace
+  }
+  offline.value = true
+  sessionId.value = snapshotSession(run.id)
+  info.value = binary.info
+  functions.value = run.functions
+  engineId.value = run.provenance.engineId
+  engine.value = `${run.provenance.engineId} ${run.provenance.engineVersion} · Saved Snapshot · ${run.createdAt} · Reanalysis Required`
+  navigation.setSession(sessionId.value)
+  await nextTick()
+  const stored = (restoreNavigation ? handle.document.workspace.navigation : undefined) as
+    | {
+        address?: string
+        functionAddress?: string
+        history?: import('./stores/navigation').NavigationEntry[]
+        index?: number
+      }
+    | undefined
+  const fn =
+    functions.value.find((row) => row.address === stored?.functionAddress) ?? functions.value[0]
+  if (fn) await selectFunction(fn)
+  if (stored) navigation.restoreWorkspace(stored, sessionId.value)
+  const savedCompare = handle.document.workspace.comparison as unknown as
+    | {
+        job: typeof comparison.job
+        selected: typeof comparison.selected
+        queried: typeof comparison.queried
+        view: string
+      }
+    | undefined
+  if (savedCompare?.job) {
+    comparison.job = savedCompare.job
+    comparison.selected = savedCompare.selected
+    comparison.queried = savedCompare.queried || {}
+    comparison.view = savedCompare.view || 'overview'
+  }
+  status.value = 'Offline · Saved Snapshot · Reanalysis Required'
+  workspaceDirty.value = false
+}
+async function openProject(path?: string, readOnly = false): Promise<void> {
+  if (!(await closeProject())) return
+  try {
+    const handle = await analysis.projectOpen(path, readOnly)
+    if (handle) {
+      await restoreProject(handle)
+      recentProjects.value = await analysis.projectRecent()
+    }
+  } catch (cause) {
+    error.value = String(cause)
+  }
+}
+async function resumeLive(): Promise<void> {
+  if (!project.value) return
+  try {
+    // Main verifies SHA256 before this explicit transition can start an engine.
+    project.value = await analysis.projectGet()
+    if (!project.value) return
+    if (project.value.binaryStatus !== 'verified') project.value = await analysis.projectRelocate()
+    if (project.value.binaryStatus !== 'verified')
+      throw new Error('Binary identity must be verified before Resume Live')
+    const path =
+      project.value.resolvedBinaryPath ?? project.value.document.binaries[0]?.originalPath
+    if (path) {
+      await stageWorkspace()
+      offline.value = false
+      await open(path)
+    }
+  } catch (cause) {
+    error.value = String(cause)
+  }
+}
+async function projectAction(command: string): Promise<void> {
+  if (command === 'project-new') return newProject()
+  if (command === 'project-open' || command === 'project-open-readonly')
+    return openProject(undefined, command.endsWith('readonly'))
+  if (command === 'project-save' || command === 'project-save-as') {
+    await saveProject(command.endsWith('as'))
+    return
+  }
+  if (command === 'project-close') {
+    await closeProject()
+    return
+  }
+  if (command === 'project-recent') {
+    const menu = document.querySelector<HTMLDetailsElement>('.project-bar details')
+    if (menu) menu.open = true
+    return
+  }
+  if (!project.value) return
+  projectPanelOpen.value = true
+}
+async function snapshotChanged(task: ProjectSnapshotTask): Promise<void> {
+  snapshotTask.value = task
+  if (task.state === 'running') return
+  try {
+    const updated = await analysis.projectGet()
+    if (updated) {
+      project.value = updated
+      workspaceDirty.value = true
+    }
+  } catch (cause) {
+    error.value = String(cause)
+  }
+}
+async function exportProject(kind: 'snapshot' | 'annotations' | 'cache'): Promise<void> {
+  try {
+    const job = await analysis.projectExportStart(kind)
+    if (!job) return
+    exportTask.value = job
+    projectPanelOpen.value = true
+  } catch (cause) {
+    error.value = String(cause)
+  }
+}
+async function cancelProjectExport(): Promise<void> {
+  if (exportTask.value) exportTask.value = await analysis.projectExportCancel(exportTask.value.id)
+}
+
+async function updateRecords(value: ProjectAnnotation[]): Promise<void> {
+  try {
+    if (project.value) {
+      workbench.value?.applyRecords(
+        value,
+        project.value.document.binaries.find((row) => row.info.path === info.value?.path)?.id
+      )
+      project.value = await analysis.projectUpdate(workspace(), value)
+      workspaceDirty.value = true
+    }
+  } catch (cause) {
+    error.value = String(cause)
+  }
+}
+async function browseRun(id: string): Promise<void> {
+  try {
+    await stageWorkspace()
+    if (project.value) await restoreProject(project.value, id)
+  } catch (cause) {
+    error.value = String(cause)
+  }
+}
+async function relocateProject(): Promise<void> {
+  try {
+    project.value = await analysis.projectRelocate()
+  } catch (cause) {
+    error.value = String(cause)
+  }
+}
+async function recoverProject(): Promise<void> {
+  try {
+    await restoreProject(await analysis.projectRecover())
+  } catch (cause) {
+    error.value = String(cause)
+  }
+}
+async function clearProjectCache(engine?: EngineId, filter?: ProjectCacheFilter): Promise<void> {
+  try {
+    if (confirm('Clear regenerable analysis cache? User annotations are preserved.'))
+      project.value = await analysis.projectClearCache(engine, filter)
+  } catch (cause) {
+    error.value = String(cause)
+  }
+}
+
 import CompareWorkspace from './views/compare/CompareWorkspace.vue'
 const compareOpen = ref(false)
 const compareMounted = ref(false)
@@ -38,9 +385,9 @@ const engines = shallowRef<EngineInfo[]>([])
 const engineSettingsOpen = ref(false)
 const engineSessions = new Map<EngineId, { sessionId: string; info: BinaryInfo }>()
 async function refreshEngines(): Promise<void> {
-  engines.value = await window.analysis.detectEngines()
+  engines.value = await analysis.detectEngines()
   if (!info.value && !busy.value) {
-    const settings = await window.analysis.getEngineSettings()
+    const settings = await analysis.getEngineSettings()
     if (!info.value && !busy.value) {
       engineId.value = settings.defaultEngine
       analysisMode.value = analysisModes.value[engineId.value]
@@ -55,6 +402,10 @@ function drainPendingEngine(): void {
   if (next && next !== engineId.value) void switchEngine(next)
 }
 async function switchEngine(id: EngineId): Promise<void> {
+  if (offline.value) {
+    error.value = 'Saved Snapshot: Resume Live before switching engines'
+    return
+  }
   if (busy.value) {
     pendingEngine = id
     return
@@ -73,17 +424,17 @@ async function switchEngine(id: EngineId): Promise<void> {
   try {
     let opened = engineSessions.get(id)
     if (!opened) {
-      opened = await window.analysis.openBinary(currentPath, id, analysisModes.value[id])
+      opened = await analysis.openBinary(currentPath, id, analysisModes.value[id])
       try {
-        await window.analysis.analyzeBinary(opened.sessionId, analysisModes.value[id])
+        await analysis.analyzeBinary(opened.sessionId, analysisModes.value[id])
       } catch (cause) {
-        await window.analysis.closeBinary(opened.sessionId)
+        await analysis.closeBinary(opened.sessionId)
         throw cause
       }
       engineSessions.set(id, opened)
     }
     if (switching !== openRequest) {
-      await window.analysis.closeBinary(opened.sessionId).catch(() => {})
+      await analysis.closeBinary(opened.sessionId).catch(() => {})
       engineSessions.delete(id)
       return
     }
@@ -133,7 +484,7 @@ async function switchEngine(id: EngineId): Promise<void> {
     overviewLoading.value = true
     const overviewSession = opened.sessionId
     const overviewRevision = analysisRevision.value
-    void window.analysis
+    void analysis
       .getBinaryOverview(overviewSession)
       .then((value) => {
         if (sessionId.value === overviewSession && analysisRevision.value === overviewRevision)
@@ -165,7 +516,6 @@ import CommandPalette from './components/CommandPalette.vue'
 import { useNavigationStore } from './stores/navigation'
 import { resolveNavigationTarget, type NavigationView } from './lib/navigation-target'
 const navigation = useNavigationStore()
-const analysis = window.analysis
 const info = shallowRef<BinaryInfo | null>(null),
   overview = shallowRef<BinaryOverview | null>(null),
   overviewLoading = ref(false),
@@ -185,7 +535,7 @@ const info = shallowRef<BinaryInfo | null>(null),
   recentFiles = ref<string[]>([]),
   logs = ref<string[]>([]),
   error = ref(''),
-  engine = ref('Rizin checking'),
+  engine = ref('Analysis Engines · open Settings to detect'),
   status = ref('Ready'),
   busy = ref(false),
   analysisMode = ref<'fast' | 'full'>(
@@ -198,7 +548,8 @@ let request = 0,
   graphFor = '',
   callGraphFor = '',
   disposeLog: (() => void) | undefined,
-  disposeCommand: (() => void) | undefined
+  disposeCommand: (() => void) | undefined,
+  disposePrepareClose: (() => void) | undefined
 function appendLog(message: string): void {
   logs.value.push(message)
   if (logs.value.length > 1000) logs.value.splice(0, logs.value.length - 1000)
@@ -223,22 +574,25 @@ async function open(path?: string): Promise<void> {
   let opening = openRequest
   try {
     if (sessionId.value) await closeFile()
+    offline.value = false
     opening = ++openRequest
     busy.value = true
     analysisMode.value = analysisModes.value[engineId.value]
     status.value = 'Opening'
     error.value = ''
-    const opened = await window.analysis.openBinary(
+    if (!engines.value.length) await refreshEngines()
+    const opened = await analysis.openBinary(
       path,
       engineId.value,
       analysisModes.value[engineId.value]
     )
     if (opening !== openRequest) {
-      await window.analysis.closeBinary(opened.sessionId).catch(() => {})
+      await analysis.closeBinary(opened.sessionId).catch(() => {})
       return
     }
     sessionId.value = opened.sessionId
     info.value = opened.info
+    engine.value = `${builtinEngines.find((entry) => entry.id === engineId.value)?.name ?? engineId.value} ${opened.info.engineVersion}`
     engineSessions.set(engineId.value, opened)
     navigation.setSession(opened.sessionId)
     appendLog(`Opened ${opened.info.name} · ${opened.info.format} · ${opened.info.arch}`)
@@ -248,10 +602,10 @@ async function open(path?: string): Promise<void> {
     ].slice(0, 8)
     localStorage.setItem('binary-studio-recent', JSON.stringify(recentFiles.value))
     status.value = 'Analyzing'
-    await window.analysis.analyzeBinary(opened.sessionId, analysisMode.value)
+    await analysis.analyzeBinary(opened.sessionId, analysisMode.value)
     if (opening !== openRequest || sessionId.value !== opened.sessionId) return
     analysisRevision.value++
-    const openedFunctions = await window.analysis.getFunctions(opened.sessionId)
+    const openedFunctions = await analysis.getFunctions(opened.sessionId)
     if (opening !== openRequest || sessionId.value !== opened.sessionId) return
     functions.value = openedFunctions
     status.value = 'Ready'
@@ -259,7 +613,7 @@ async function open(path?: string): Promise<void> {
     if (opening !== openRequest || sessionId.value !== opened.sessionId) return
     overviewLoading.value = true
     const overviewSession = sessionId.value
-    void window.analysis
+    void analysis
       .getBinaryOverview(overviewSession)
       .then((value) => {
         if (sessionId.value === overviewSession) overview.value = value
@@ -312,7 +666,7 @@ async function selectFunction(fn: BinaryFunction, record = true): Promise<void> 
   callGraphError.value = ''
   status.value = 'Loading function'
   try {
-    const dis = await window.analysis.getDisassembly(sessionId.value, fn.address)
+    const dis = await analysis.getDisassembly(sessionId.value, fn.address)
     if (current !== request) return
     instructions.value = dis
     status.value = 'Ready'
@@ -333,7 +687,7 @@ async function loadGraph(): Promise<void> {
   graphLoading.value = true
   graphError.value = ''
   try {
-    const value = await window.analysis.getControlFlowGraph(activeSession, fn.address)
+    const value = await analysis.getControlFlowGraph(activeSession, fn.address)
     if (
       current !== graphRequest ||
       sessionId.value !== activeSession ||
@@ -358,7 +712,7 @@ async function loadCallGraph(): Promise<void> {
   callGraphLoading.value = true
   callGraphError.value = ''
   try {
-    const value = await window.analysis.getFunctionCallGraph(activeSession, fn.address)
+    const value = await analysis.getFunctionCallGraph(activeSession, fn.address)
     if (current !== callGraphRequest || sessionId.value !== activeSession) return
     callGraph.value = value
     callGraphFor = key
@@ -419,7 +773,7 @@ async function navigate(
   const current = ++request
   const activeSession = sessionId.value
   try {
-    const dis = await window.analysis.getDisassembly(activeSession, fn?.address ?? address)
+    const dis = await analysis.getDisassembly(activeSession, fn?.address ?? address)
     if (current !== request || sessionId.value !== activeSession) return
     selected.value = fn ?? null
     instructions.value = dis
@@ -430,7 +784,15 @@ async function navigate(
 function navigateFromWorkbench(address: string, view?: NavigationView): void {
   void navigate(address, true, view)
 }
-async function closeFile(): Promise<void> {
+async function closeFile(persist = true): Promise<void> {
+  if (persist && project.value && workbench.value && !project.value.readOnly) {
+    try {
+      await stageWorkspace()
+    } catch (cause) {
+      error.value = String(cause)
+      throw cause
+    }
+  }
   pendingInitialOpen = undefined
   pendingEngine = null
   busy.value = false
@@ -444,7 +806,7 @@ async function closeFile(): Promise<void> {
   compareOpen.value = false
   compareMounted.value = false
   await Promise.allSettled(
-    [...engineSessions.values()].map((value) => window.analysis.closeBinary(value.sessionId))
+    [...engineSessions.values()].map((value) => analysis.closeBinary(value.sessionId))
   )
   engineSessions.clear()
   sessionId.value = ''
@@ -462,6 +824,7 @@ async function closeFile(): Promise<void> {
   graphError.value = ''
   callGraphError.value = ''
   navigation.setSession('')
+  offline.value = false
   status.value = 'Ready'
 }
 function navigateHistory(direction: 'back' | 'forward'): void {
@@ -491,9 +854,9 @@ async function analyze(mode: 'fast' | 'full' = analysisMode.value): Promise<void
   busy.value = true
   status.value = 'Analyzing'
   try {
-    await window.analysis.analyzeBinary(activeSession, mode)
+    await analysis.analyzeBinary(activeSession, mode)
     if (!valid()) return
-    const updatedFunctions = await window.analysis.getFunctions(activeSession)
+    const updatedFunctions = await analysis.getFunctions(activeSession)
     if (!valid()) return
     analysisRevision.value++
     functions.value = updatedFunctions
@@ -511,7 +874,7 @@ async function analyze(mode: 'fast' | 'full' = analysisMode.value): Promise<void
     overviewLoading.value = true
     overviewError.value = ''
     const overviewSession = sessionId.value
-    void window.analysis
+    void analysis
       .getBinaryOverview(overviewSession)
       .then((value) => {
         if (sessionId.value === overviewSession) overview.value = value
@@ -553,7 +916,7 @@ async function stopAnalysis(): Promise<void> {
   busy.value = false
   status.value = 'Stopping analysis'
   try {
-    await window.analysis.cancelAnalysis(activeSession)
+    await analysis.cancelAnalysis(activeSession)
   } finally {
     await closeFile()
     error.value = 'Analysis stopped. Reopen the file to start a new session.'
@@ -565,6 +928,10 @@ function goTo(): void {
   if (address) void navigate(address)
 }
 function handleAppCommand(command: string): void {
+  if (command.startsWith('project-')) {
+    void projectAction(command)
+    return
+  }
   if (command === 'engine-settings') engineSettingsOpen.value = true
   else if (command === 'compare-engines') openCompare()
   else if (command === 'open') void open()
@@ -585,6 +952,10 @@ function handleAppCommand(command: string): void {
 }
 function runPaletteCommand(command: string): void {
   commandPaletteOpen.value = false
+  if (command.startsWith('project-')) {
+    void projectAction(command)
+    return
+  }
   if (command === 'compare-engines') openCompare()
   else if (command === 'open-binary') void open()
   else if (command === 'close-binary') void closeFile()
@@ -605,7 +976,7 @@ function runPaletteCommand(command: string): void {
 }
 async function checkEngine(): Promise<void> {
   try {
-    const capability = await window.analysis.checkEngine(engineId.value)
+    const capability = await analysis.checkEngine(engineId.value)
     engine.value =
       engineId.value === 'ghidra' || engineId.value === 'angr'
         ? capability.available
@@ -626,6 +997,11 @@ function onKey(event: KeyboardEvent): void {
     target?.closest('.monaco-editor')
   )
     return
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+    event.preventDefault()
+    void saveProject(event.shiftKey)
+    return
+  }
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'o') {
     event.preventDefault()
     void open()
@@ -667,15 +1043,20 @@ function onKey(event: KeyboardEvent): void {
   }
 }
 onMounted(async () => {
+  // Native close must stage local edits before Main decides whether the project is dirty.
+  disposePrepareClose = analysis.onProjectPrepareClose?.(async () => {
+    if (project.value && !project.value.readOnly && workspaceDirty.value) await stageWorkspace()
+  })
   // Subscribe before settings or engine detection can yield: early menu commands must not be lost.
-  disposeLog = window.analysis.onLog((event) => {
+  disposeLog = analysis.onLog((event) => {
     if (event.sessionId === sessionId.value) appendLog(event.message)
   })
-  disposeCommand = window.analysis.onAppCommand(handleAppCommand)
+  disposeCommand = analysis.onAppCommand(handleAppCommand)
   window.addEventListener('keydown', onKey)
   recentFiles.value = readRecentFiles()
+  recentProjects.value = await analysis.projectRecent().catch(() => [])
   try {
-    const settings = await window.analysis.getEngineSettings()
+    const settings = await analysis.getEngineSettings()
     if (!info.value && !busy.value) engineId.value = settings.defaultEngine
   } catch (cause) {
     error.value = String(cause)
@@ -687,21 +1068,112 @@ onMounted(async () => {
     pendingInitialOpen = undefined
     void open(pending.path)
   }
-  try {
-    await refreshEngines()
-  } catch (cause) {
-    error.value = String(cause)
-  }
-  await checkEngine()
+  // Cold startup and project browsing must not execute native engine probes.
+  // Detection is requested by explicit Open Binary or Analysis Engines actions.
 })
 onUnmounted(() => {
   disposeLog?.()
   disposeCommand?.()
+  disposePrepareClose?.()
   window.removeEventListener('keydown', onKey)
-  for (const value of engineSessions.values()) void window.analysis.closeBinary(value.sessionId)
+  for (const value of engineSessions.values()) void analysis.closeBinary(value.sessionId)
+})
+watch(
+  () => [navigation.currentAddress, comparison.queried, comparison.selected, comparison.view],
+  () => {
+    if (project.value && !project.value.readOnly) workspaceDirty.value = true
+  }
+)
+let exportTimer: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  exportTimer = setInterval(() => {
+    if (exportTask.value?.state === 'running')
+      void analysis
+        .projectExportGet(exportTask.value.id)
+        .then((value) => {
+          exportTask.value = value
+        })
+        .catch((cause) => {
+          error.value = String(cause)
+        })
+  }, 750)
+})
+onUnmounted(() => clearInterval(exportTimer))
+let autosaveTimer: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  autosaveTimer = setInterval(() => {
+    if (project.value)
+      void analysis
+        .projectGet()
+        .then((value) => {
+          if (value) project.value = value
+        })
+        .catch((cause) => {
+          error.value = String(cause)
+        })
+    if (workspaceDirty.value && project.value && !project.value.readOnly)
+      void stageWorkspace().catch((cause) => {
+        error.value = String(cause)
+      })
+  }, 15000)
+})
+onUnmounted(() => {
+  if (autosaveTimer) clearInterval(autosaveTimer)
 })
 </script>
 <template>
+  <div class="project-bar">
+    <details>
+      <summary>File · Project</summary>
+      <div class="project-menu">
+        <button @click="newProject">New Project</button
+        ><button @click="openProject()">Open Project</button
+        ><button @click="openProject(undefined, true)">Open Project Read Only</button
+        ><button @click="saveProject()">Save Project</button
+        ><button @click="saveProject(true)">Save Project As</button
+        ><button :disabled="!project" @click="closeProject()">Close Project</button
+        ><button :disabled="!project" @click="projectPanelOpen = true">
+          Project Properties / Export</button
+        ><span>Recent Projects</span
+        ><button v-for="path in recentProjects" :key="path" @click="openProject(path)">
+          {{ path }}
+        </button>
+      </div>
+    </details>
+    <span
+      >{{ project?.document.name || 'No Project' }} ·
+      {{ workspaceDirty || project?.state === 'Dirty' ? 'Unsaved' : 'Saved' }} ·
+      {{ offline ? 'Offline · Saved Snapshot' : 'Live' }}</span
+    ><button v-if="offline" @click="resumeLive">Resume Live</button
+    ><span v-if="project">{{ project.binaryStatus }} · {{ project.document.runs.at(-1)?.id }}</span>
+  </div>
+  <ProjectPanel
+    v-if="project && projectPanelOpen"
+    :project="project"
+    :api="analysis"
+    :session-id="sessionId"
+    :export-task="exportTask"
+    :snapshot-task="snapshotTask"
+    :offline="offline"
+    @cancel-export="cancelProjectExport"
+    @snapshot-changed="snapshotChanged"
+    @close="projectPanelOpen = false"
+    @save="saveProject()"
+    @resume="resumeLive"
+    @relocate="relocateProject"
+    @recover="recoverProject"
+    @export="exportProject"
+    @annotations="updateRecords"
+    @import-legacy="workbench?.importLegacy()"
+    @run="browseRun"
+    @clear-cache="clearProjectCache"
+  />
+  <div v-if="projectClosePrompt" class="project-confirm" role="dialog" aria-label="Unsaved project">
+    <p>Save changes before closing this project?</p>
+    <button @click="closeProject('save')">Save</button
+    ><button @click="closeProject('discard')">Discard</button
+    ><button @click="closeProject('cancel')">Cancel</button>
+  </div>
   <EngineSettings
     v-if="engineSettingsOpen"
     @close="engineSettingsOpen = false"
@@ -741,7 +1213,11 @@ onUnmounted(() => {
   <Workbench
     v-if="info"
     v-show="!compareOpen"
+    ref="workbench"
     :key="sessionId"
+    :project-mode="Boolean(project)"
+    :project-read-only="project?.readOnly"
+    :project-workspace="project?.document.workspace"
     :active="!compareOpen"
     :engines="engines"
     :engine-id="engineId"
@@ -767,6 +1243,7 @@ onUnmounted(() => {
     :logs="logs"
     :engine="engine"
     :error="error"
+    @workspace-changed="workspaceDirty = !project?.readOnly"
     @compare="openCompare"
     @engine-change="switchEngine"
     @engine-settings="engineSettingsOpen = true"
@@ -791,6 +1268,9 @@ onUnmounted(() => {
     :source-session-id="sessionId"
     :engines="engines"
     :active="compareOpen"
+    :offline="offline"
+    :saved-settings="comparisonSettings()"
+    @workspace-changed="workspaceDirty = !project?.readOnly"
     @back="compareOpen = false"
     @close="comparisonClosed"
   />
@@ -803,6 +1283,61 @@ onUnmounted(() => {
 </template>
 <style>
 @import './assets/main.css';
+.project-bar {
+  height: 29px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 0 10px;
+  background: #181a20;
+  color: #c1c5cf;
+  font: 11px system-ui;
+  border-bottom: 1px solid #593c2a;
+  position: relative;
+  z-index: 100;
+}
+.project-bar button,
+.project-confirm button {
+  background: #282b32;
+  color: #ddd;
+  border: 1px solid #48413c;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+.project-menu {
+  position: absolute;
+  top: 28px;
+  left: 0;
+  background: #1e2026;
+  display: grid;
+  padding: 8px;
+  gap: 4px;
+  width: 340px;
+  max-height: 65vh;
+  overflow: auto;
+}
+.project-menu button {
+  text-align: left;
+}
+.project-menu span {
+  padding: 8px;
+}
+.project-confirm {
+  position: fixed;
+  z-index: 2000;
+  top: 40%;
+  left: 35%;
+  padding: 24px;
+  background: #202229;
+  color: #eee;
+  border: 1px solid #ba7044;
+}
+.welcome,
+.workbench,
+.compare-workspace {
+  max-height: calc(100vh - 30px);
+}
+
 .welcome {
   height: 100vh;
   position: relative;

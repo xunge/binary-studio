@@ -8,6 +8,22 @@ export interface PaletteCommand {
 }
 
 export const paletteCommands: PaletteCommand[] = [
+  ...[
+    ['project-new', 'New Project'],
+    ['project-open', 'Open Project'],
+    ['project-open-readonly', 'Open Project Read Only'],
+    ['project-save', 'Save Project'],
+    ['project-save-as', 'Save Project As'],
+    ['project-close', 'Close Project'],
+    ['project-recent', 'Recent Projects'],
+    ['project-properties', 'Project Properties'],
+    ['project-export', 'Export Project']
+  ].map(([id, label]) => ({
+    id: id!,
+    label: label!,
+    keywords: 'bstudio workspace database',
+    group: 'Project'
+  })),
   {
     id: 'view-linear',
     label: 'Show Linear Disassembly',

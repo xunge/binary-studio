@@ -40,6 +40,8 @@ import {
   type FunctionBundle
 } from './GhidraJsonParser.ts'
 interface Session {
+  backendSelectionReason?: string
+  selectingBackend?: boolean
   pending?: number
   closing?: Promise<void>
   worker?: JsonLineWorkerProcess
@@ -154,17 +156,18 @@ export class GhidraEngine implements BinaryAnalysisEngine {
     this.projects.add(directory)
     const s = this.session('probe', directory, installation, config)
     this.activeProbes.add(s)
-    const work =
-      config.ghidraBackend === 'resident'
-        ? this.startResident(s).then(() =>
-            this.residentRequest(
-              s,
-              'probe',
-              this.residentParams(s),
-              config.startupTimeoutMs ?? 60000
-            )
-          )
-        : this.execute(s, 'probe', 'probe', [], false)
+    const work = (async () => {
+      const verifiedProbe = await this.selectBackend(s)
+      if (s.config.ghidraBackend !== 'resident') return this.execute(s, 'probe', 'probe', [], false)
+      if (verifiedProbe) return verifiedProbe
+      await this.startResident(s)
+      return this.residentRequest(
+        s,
+        'probe',
+        this.residentParams(s),
+        config.startupTimeoutMs ?? 60000
+      )
+    })()
     s.chain = work.catch(() => {})
     try {
       const packet = probeSchema.parse(await work)
@@ -197,6 +200,7 @@ export class GhidraEngine implements BinaryAnalysisEngine {
         decompiler: 'Ghidra',
         diagnostic:
           (s.worker ? 'Resident PyGhidra: ' : 'Headless: ') +
+          (s.backendSelectionReason ? `${s.backendSelectionReason}. ` : '') +
           'Java Script and native decompiler self-test passed; actual target code verified per function. Memory Map rows identify Ghidra Memory Blocks/FileBytes sources. Only Full analysis mode is supported.',
         projectUrl: 'https://github.com/NationalSecurityAgency/ghidra',
         status: 'Available'
@@ -255,6 +259,42 @@ export class GhidraEngine implements BinaryAnalysisEngine {
       maxResponseBytes: s.config.maxResponseBytes ?? 8 * 1024 * 1024
     }
   }
+  /** Resolve Auto once, before importing the target. Never fall back during analysis. */
+  private async selectBackend(s: Session): Promise<z.infer<typeof probeSchema> | undefined> {
+    if (s.config.ghidraBackend !== 'auto') return undefined
+    s.selectingBackend = true
+    // Count concurrent selections against local budgets before asynchronous interpreter discovery.
+    s.config.ghidraBackend = 'resident'
+    try {
+      await this.startResident(s)
+      const packet = probeSchema.parse(
+        await this.residentRequest(
+          s,
+          'probe',
+          this.residentParams(s),
+          s.config.startupTimeoutMs ?? 60000
+        )
+      )
+      if (s.closed) throw new Error('Ghidra session closed')
+      s.backendSelectionReason =
+        'Auto selected Resident: JVM and native decompiler probe passed within shared process/memory and resident session budgets'
+      this.logger?.(s.id, s.backendSelectionReason)
+      return packet
+    } catch (cause) {
+      // Join process exit (and global reservation release) before Headless can start.
+      await s.worker?.close()
+      s.worker = undefined
+      s.child = undefined
+      if (s.closed) throw new Error('Ghidra session closed', { cause })
+      s.config.ghidraBackend = 'headless'
+      s.backendSelectionReason = `Auto selected Headless before import: ${String(cause).slice(0, 1500)}`
+      s.warnings.push(s.backendSelectionReason)
+      this.logger?.(s.id, s.backendSelectionReason)
+      return undefined
+    } finally {
+      s.selectingBackend = false
+    }
+  }
   private async startResident(s: Session): Promise<void> {
     if ((s.config.maxWorkerMemory ?? 4096) > 8192)
       throw new Error('Misconfigured: Ghidra worker budget maximum 8192 MiB')
@@ -280,7 +320,7 @@ export class GhidraEngine implements BinaryAnalysisEngine {
       (text) => this.logger?.(s.id, text)
     )
     void s.worker.closed.then(() => {
-      if (!s.closed && this.sessions.has(s.id))
+      if (!s.closed && !s.selectingBackend && this.sessions.has(s.id))
         void this.closeBinary(s.id).catch((cause: unknown) =>
           this.logger?.(s.id, `Ghidra worker cleanup failed: ${String(cause)}`)
         )
@@ -492,9 +532,10 @@ export class GhidraEngine implements BinaryAnalysisEngine {
       onCreated?.(s.id)
       s.metadata = metadataSchema.parse(
         await this.enqueue(s, async () => {
+          await this.selectBackend(s)
           if (s.config.ghidraBackend !== 'resident')
             return this.execute(s, 'import', 'metadata', [], false)
-          await this.startResident(s)
+          if (!s.worker) await this.startResident(s)
           await this.residentRequest(
             s,
             'open',
@@ -1015,7 +1056,8 @@ export class GhidraEngine implements BinaryAnalysisEngine {
     this.get(id)
     return {
       binarySha256: identity.binarySha256,
-      backendType: s.config.ghidraBackend ?? 'headless',
+      backendType: s.config.ghidraBackend === 'resident' ? 'resident' : 'headless',
+      backendSelectionReason: s.backendSelectionReason,
       engineId: 'ghidra',
       engineVersion: s.installation.version,
       decompilerId: 'ghidra',

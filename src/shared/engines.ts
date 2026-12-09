@@ -46,7 +46,7 @@ export interface AngrDecompilerOptions {
 export type EngineCapability = 'disassembly' | 'linearDisassembly' | 'cfg' | 'decompiler' | 'ir'
 export interface EngineConfiguration {
   enabled: boolean
-  ghidraBackend?: 'headless' | 'resident'
+  ghidraBackend?: 'headless' | 'resident' | 'auto'
   jvmMemoryLimit?: number
   executablePath: string
   timeoutMs: number
@@ -197,9 +197,12 @@ export function validateEngineSettings(value: unknown): EngineSettings {
       throw new Error('Invalid engine configuration')
     const extra: Partial<EngineConfiguration> = {}
     if (config.ghidraBackend !== undefined) {
-      if (id !== 'ghidra' || !['headless', 'resident'].includes(String(config.ghidraBackend)))
+      if (
+        id !== 'ghidra' ||
+        !['headless', 'resident', 'auto'].includes(String(config.ghidraBackend))
+      )
         throw new Error('Invalid Ghidra backend')
-      extra.ghidraBackend = config.ghidraBackend as 'headless' | 'resident'
+      extra.ghidraBackend = config.ghidraBackend as 'headless' | 'resident' | 'auto'
     }
     for (const key of ['installDirectory', 'javaHome', 'pythonPath'] as const) {
       if (
@@ -346,6 +349,7 @@ export interface AnalysisFieldState {
 }
 export interface AnalysisProvenance {
   backendType?: 'headless' | 'resident'
+  backendSelectionReason?: string
   fieldStatus?: Record<string, AnalysisFieldState>
   pythonVersion?: string
   dependencies?: Record<string, string | null>

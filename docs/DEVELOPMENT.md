@@ -73,3 +73,14 @@ Verification commands are listed in README. Additional scripts: `npm run test:el
 Resident Python/JVM and CPU threads additionally share the pre-spawn process/memory reservations in `ResourceBudget.ts`; see MULTI_ENGINE_ARCHITECTURE for exact accounting and exclusions.
 
 Packaging explicitly excludes the entire root `dist` tree, including alternative acceptance output directories, so older applications/DMGs cannot be nested in a new ASAR. The packaged checker verifies this and compares the packaged Main/preload bytes with the tested `out` build. Open/save picker returns are supplied by GUI harnesses; native analysis and saved data are real, while OS dialog rendering/clicks remain unverified.
+
+
+## V0.3.5 projects
+
+`src/main/project` owns ProjectManager, AnnotationService, observed cache isolation, snapshot acquisition, exports and typed owner-checked IPC. `ProjectDatabase` sends only fixed operations to `resources/project/database.worker.mjs`; SQL stays in that Worker, with binding parameters, no extension loading and bounded payloads/queues/timeouts. `src/shared/project{,-schema}.ts` defines stable project/binary/run identities, addresses as hexadecimal strings and bounded JSON. `project-api.ts` adapts saved reads without spawning engines; contextBridge APIs are frozen, so the adapter proxies a mutable copy.
+
+The close handshake requests fresh Renderer workspace state before checking Dirty, with an owner-bound random nonce and a five-second deadline. Save failures preserve memory; concurrent edits remain Dirty after an older save completes. Last analysis ownership release clears transient observation buffers/epochs; previously saved historical runs remain immutable. Raw path-only annotations require user confirmation and are never deleted automatically. FTS indexes saved payloads; literal symbol/address matching supplements natural-language tokenization.
+
+Snapshot tasks have actual function counts, optional C/IR, 1000-function/480-result/32MiB/120-second bounds and cancellation at native query boundaries. Export jobs stream bounded JSON or produce a consistent SQLite backup, then reconstruct the saved document into a fresh database to exclude recovery free-page contents. Existing destinations, project/binary aliases and stale project ownership are rejected. Cancellation reaches a terminal state only after cleanup.
+
+Run `npm run test:project:sqlite` for normal Electron Main/Worker runtime checks; `npm run test:project:electron` for actual two-process save/restore/UI acceptance; `npm run test:project:packaged -- '<Binary Studio.app>' '<real.bstudio>'` for actual production IPC with package resources. GUI checks supply only native picker/prompt choices, use real engine output and assert offline runs create no native engine descendants. Do not run build-bearing GUI scripts concurrently.

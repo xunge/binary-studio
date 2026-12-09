@@ -14,6 +14,7 @@ import type {
   FunctionCallGraph,
   CrossReference
 } from '../../../shared/types'
+import type { ProjectAnnotation } from '../../../shared/project'
 import { useNavigationStore } from '../stores/navigation'
 import DisassemblyView from '../views/DisassemblyView.vue'
 import LinearDisassemblyView from '../views/LinearDisassemblyView.vue'
@@ -42,6 +43,9 @@ const props = defineProps<{
   engines?: EngineInfo[]
   engineId?: EngineId
   api: AnalysisApi
+  projectWorkspace?: Record<string, unknown>
+  projectMode?: boolean
+  projectReadOnly?: boolean
   sessionId: string
   info: BinaryInfo
   overview: BinaryOverview | null
@@ -80,6 +84,7 @@ const emit = defineEmits<{
   graphRequest: []
   callGraphRequest: []
   commandPalette: []
+  workspaceChanged: []
 }>()
 const navigation = useNavigationStore()
 const disassemblyMode = ref<'function' | 'linear'>('function')
@@ -253,6 +258,25 @@ const annotatedCallGraph = computed<FunctionCallGraph | null>(() => {
 watch(
   () => props.info.path,
   (path) => {
+    if (props.projectMode) {
+      const saved = props.projectWorkspace?.annotations as ProjectAnnotations | undefined
+      annotations.value = saved || emptyProjectAnnotations()
+      bookmarks.value = (props.projectWorkspace?.bookmarks as Bookmark[] | undefined) || []
+      return
+    }
+    const hasLegacy =
+      localStorage.getItem(`binary-studio-annotations:${path}`) ||
+      localStorage.getItem(`binary-studio-bookmarks:${path}`)
+    if (
+      hasLegacy &&
+      !confirm(
+        'Legacy annotations are identified only by file path, without SHA256. Confirm these records belong to this binary before importing them. The original local data will be preserved.'
+      )
+    ) {
+      annotations.value = emptyProjectAnnotations()
+      bookmarks.value = []
+      return
+    }
     annotations.value = loadProjectAnnotations(localStorage, path)
     try {
       const saved: unknown = JSON.parse(
@@ -390,24 +414,30 @@ function openSelectedView(id: string): void {
   if (title) openPanel(id, title)
 }
 function addBookmark(): void {
+  if (props.projectReadOnly) return
   const address = navigation.currentAddress || props.selected?.address
   if (!address || bookmarks.value.some((bookmark) => bookmark.address === address)) return
   const fn = props.functions.find((item) => item.address === address) || props.selected
   bookmarks.value = [...bookmarks.value, { address, label: displayFunctionName(fn) || address }]
-  localStorage.setItem(
-    `binary-studio-bookmarks:${props.info.path}`,
-    JSON.stringify(bookmarks.value)
-  )
+  emit('workspaceChanged')
+  if (!props.projectMode)
+    localStorage.setItem(
+      `binary-studio-bookmarks:${props.info.path}`,
+      JSON.stringify(bookmarks.value)
+    )
 }
 function persistAnnotations(value: ProjectAnnotations): void {
+  if (props.projectReadOnly) return
   annotations.value = value
-  saveProjectAnnotations(localStorage, props.info.path, value)
+  if (!props.projectMode) saveProjectAnnotations(localStorage, props.info.path, value)
+  emit('workspaceChanged')
 }
 function displayFunctionName(fn: BinaryFunction | null | undefined): string {
   if (!fn) return ''
   return annotations.value.functions[fn.address]?.name || fn.name
 }
 function editFunctionAnnotation(fn: BinaryFunction | null | undefined): void {
+  if (props.projectReadOnly) return
   if (!fn) return
   const current = annotations.value.functions[fn.address]
   const name = prompt('Function name', current?.name || fn.name)
@@ -420,21 +450,25 @@ function editSelectedFunction(): void {
   editFunctionAnnotation(props.selected)
 }
 function editInstructionComment(address: string): void {
+  if (props.projectReadOnly) return
   const current = annotations.value.instructions[address] || ''
   const comment = prompt(`Comment for ${address}`, current)
   if (comment === null) return
   persistAnnotations(setInstructionComment(annotations.value, address, comment))
 }
 function editBookmarkNote(address: string): void {
+  if (props.projectReadOnly) return
   let bookmark = bookmarks.value.find((item) => item.address === address)
   if (!bookmark) {
     const fn = props.functions.find((item) => item.address === address)
     bookmark = { address, label: displayFunctionName(fn) || address }
     bookmarks.value = [...bookmarks.value, bookmark]
-    localStorage.setItem(
-      `binary-studio-bookmarks:${props.info.path}`,
-      JSON.stringify(bookmarks.value)
-    )
+    emit('workspaceChanged')
+    if (!props.projectMode)
+      localStorage.setItem(
+        `binary-studio-bookmarks:${props.info.path}`,
+        JSON.stringify(bookmarks.value)
+      )
   }
   const note = prompt(
     `Bookmark note for ${bookmark.label}`,
@@ -444,11 +478,14 @@ function editBookmarkNote(address: string): void {
   persistAnnotations(setBookmarkNote(annotations.value, address, note))
 }
 function removeBookmark(address: string): void {
+  if (props.projectReadOnly) return
   bookmarks.value = bookmarks.value.filter((bookmark) => bookmark.address !== address)
-  localStorage.setItem(
-    `binary-studio-bookmarks:${props.info.path}`,
-    JSON.stringify(bookmarks.value)
-  )
+  emit('workspaceChanged')
+  if (!props.projectMode)
+    localStorage.setItem(
+      `binary-studio-bookmarks:${props.info.path}`,
+      JSON.stringify(bookmarks.value)
+    )
 }
 function bookmarkLabel(bookmark: Bookmark): string {
   const fn = props.functions.find((item) => item.address === bookmark.address)
@@ -486,14 +523,16 @@ function toggleGraph(): void {
 function onReady(event: DockviewReadyEvent): void {
   const api = event.api
   dockApi.value = api
-  const saved = localStorage.getItem('binary-studio-layout')
+  const saved = props.projectWorkspace?.layout
+    ? JSON.stringify(props.projectWorkspace.layout)
+    : localStorage.getItem('binary-studio-layout')
   if (saved) {
     try {
       const layout = JSON.parse(saved)
       if (layout?.grid?.height > 0 && layout?.grid?.width > 0) api.fromJSON(layout)
     } catch {
       api.clear()
-      localStorage.removeItem('binary-studio-layout')
+      // Preserve legacy data for recovery.
     }
   }
   if (!api.totalPanels) addDefaultPanels(api)
@@ -504,9 +543,11 @@ function onReady(event: DockviewReadyEvent): void {
     if (activePanelId.value === 'graph') emit('graphRequest')
     if (activePanelId.value === 'callgraph') emit('callGraphRequest')
   })
-  api.onDidLayoutChange(() =>
-    localStorage.setItem('binary-studio-layout', JSON.stringify(api.toJSON()))
-  )
+  api.onDidLayoutChange(() => {
+    if (!props.projectMode)
+      localStorage.setItem('binary-studio-layout', JSON.stringify(api.toJSON()))
+    emit('workspaceChanged')
+  })
   if (activePanelId.value === 'graph') emit('graphRequest')
   if (activePanelId.value === 'callgraph') emit('callGraphRequest')
 }
@@ -587,10 +628,63 @@ async function saveIR(data: unknown): Promise<void> {
   }
 }
 function resetLayout(): void {
-  localStorage.removeItem('binary-studio-layout')
+  // Legacy layout remains available as a backup.
   dockApi.value?.clear()
   if (dockApi.value) addDefaultPanels(dockApi.value)
 }
+defineExpose({
+  importLegacy: () => {
+    if (
+      props.projectReadOnly ||
+      !confirm(
+        'Import legacy annotations and bookmarks identified only by this file path? Confirm the original records belong to the SHA256-verified binary currently shown. Local backups will be retained.'
+      )
+    )
+      return
+    annotations.value = loadProjectAnnotations(localStorage, props.info.path)
+    try {
+      const saved: unknown = JSON.parse(
+        localStorage.getItem(`binary-studio-bookmarks:${props.info.path}`) || '[]'
+      )
+      bookmarks.value = Array.isArray(saved)
+        ? saved.filter(
+            (row): row is Bookmark =>
+              row &&
+              typeof row.address === 'string' &&
+              /^0x[\da-f]+$/i.test(row.address) &&
+              typeof row.label === 'string'
+          )
+        : []
+    } catch {
+      bookmarks.value = []
+    }
+    emit('workspaceChanged')
+  },
+  applyRecords: (records: ProjectAnnotation[], binaryId?: string) => {
+    if (!binaryId) return
+    const next = emptyProjectAnnotations()
+    const marks: Bookmark[] = []
+    for (const row of records.filter((row) => row.binaryId === binaryId && row.address)) {
+      const address = row.address!
+      if (row.kind === 'function-name')
+        next.functions[address] = { ...next.functions[address], name: row.content }
+      if (row.kind === 'function-comment')
+        next.functions[address] = { ...next.functions[address], comment: row.content }
+      if (row.kind === 'instruction-comment') next.instructions[address] = row.content
+      if (row.kind === 'bookmark') {
+        marks.push({ address, label: row.content })
+        next.bookmarkNotes[address] = row.content
+      }
+    }
+    annotations.value = next
+    bookmarks.value = marks
+  },
+  exportWorkspace: () => ({
+    annotations: annotations.value,
+    bookmarks: bookmarks.value,
+    layout: dockApi.value?.toJSON() ?? props.projectWorkspace?.layout ?? null
+  })
+})
 </script>
 <template>
   <div class="workbench-shell">

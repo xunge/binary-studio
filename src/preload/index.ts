@@ -1,6 +1,26 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { AnalysisApi } from '../shared/types'
 const methods = [
+  'projectExportStart',
+  'projectExportGet',
+  'projectExportCancel',
+  'projectSnapshot',
+  'projectSnapshotGet',
+  'projectSnapshotCancel',
+  'projectCreate',
+  'projectOpen',
+  'projectSave',
+  'projectSaveAs',
+  'projectClose',
+  'projectGet',
+  'projectUpdate',
+  'projectRecover',
+  'projectRelocate',
+  'projectRecent',
+  'projectRead',
+  'projectSearch',
+  'projectExport',
+  'projectClearCache',
   'getBackgroundTasks',
   'cancelBackgroundTask',
   'retryBackgroundTask',
@@ -75,5 +95,16 @@ api.onAppCommand = (callback): (() => void) => {
   const listener = (_: Electron.IpcRendererEvent, command: string): void => callback(command)
   ipcRenderer.on('app:command', listener)
   return () => ipcRenderer.removeListener('app:command', listener)
+}
+api.onProjectPrepareClose = (listener): (() => void) => {
+  const received = (_event: Electron.IpcRendererEvent, id: string): void => {
+    if (typeof id !== 'string') return
+    void listener().then(
+      () => ipcRenderer.send('project:prepared', id, null),
+      (error) => ipcRenderer.send('project:prepared', id, String(error))
+    )
+  }
+  ipcRenderer.on('project:prepare-close', received)
+  return () => ipcRenderer.removeListener('project:prepare-close', received)
 }
 contextBridge.exposeInMainWorld('analysis', api)

@@ -1,4 +1,4 @@
-# Multi-engine architecture — V0.3.3
+# Multi-engine architecture — V0.3.5
 
 The shared `builtinEngines` tuple defines four stable IDs, names, upstream URLs and actual analysis modes. Version-3 settings migrate prior configurations without discarding Rizin/radare2/Ghidra paths, options, limits or default selection. Registry, settings, IPC, workbench, comparison and benchmark tooling consume this catalog. angr supports actual CFGFast Fast only; default open/analyze/ensure operations honor that capability. No engine is started for analysis merely because its entry is installed.
 
@@ -56,7 +56,7 @@ Renderer retains one session per engine for the current file. Switching opens/an
 
 ## Remaining scope
 
-Persistent project databases, complete Ground Truth evaluation, dynamic debugging, AI and plugin systems remain outside this release. Four native engines, resident PyGhidra, VEX/AIL, bounded linear browsing and worker-backed search are implemented.
+Public SQLite project snapshots are described in [PROJECT_DATABASE.md](PROJECT_DATABASE.md). Complete native-session restoration, Ground Truth evaluation, dynamic debugging, AI and plugin systems remain outside this release. Four native engines, resident PyGhidra, VEX/AIL, bounded linear browsing and worker-backed search remain available.
 
 ## Optional Ghidra resident transport
 
@@ -66,9 +66,32 @@ Ghidra's `ghidraBackend` is a configuration choice within the same `ghidra` Engi
 
 Resident session/probe budgets are reserved before interpreter lookup/spawn. Active probes remain tracked through termination and project removal. Dead Worker processes invalidate cached session access; EngineManager marks failed leases and a fresh open creates a new session. Analysis and native query timings remain separate; nested native timings are not summed twice into session elapsed time.
 
-
 ## V0.3.4 background budgets
 
 `analysis/ResourceBudget.ts` reserves memory before creating resident Python/JVM processes and statistics/search Worker Threads. Across these services the limit is eight workers and at most half of physical RAM, capped at 8,192 MiB (8 GiB on the verified 16 GiB host). Reservations release only after actual process/thread termination; failed construction rolls them back. Per-provider limits remain stricter where applicable: resident Ghidra at most two sessions/probes, search/index at most two active jobs, statistics two active/sixteen queued, task history 128 entries. Request/output/cache/native-decompiler limits remain separate. Oversubscription is an explicit error with a close-session/lower-budget suggestion.
 
 This accounting reserves configured resident process-tree limits and thread heap limits; it is **not** a claim that graphics, Rizin/radare2, transient Headless JVMs, native library allocations or the entire OS are physically capped at 8 GiB. Existing Headless execution stays serialized with a 2 GiB JVM heap, Compare concurrency stays capped at two and users explicitly select extra engines. RSS monitoring terminates resident workers that exceed their own configured process-tree bound. No silent engine fallback or unbounded automatic decompilation is introduced.
+
+## V0.3.5 public snapshots and native engine state
+
+`ProjectManager` captures already requested public results into versioned `.bstudio` SQLite documents through a dedicated database Worker Thread. Saved functions, query values, provenance, annotations, comparison/workspace data and explicit cache statuses can be browsed without creating a native analysis process. A cache hit is a Saved Snapshot, not proof that a native session has resumed. Every run currently records `nativeState: Reanalysis Required`. Missing data reports Not Cached. Original binary SHA256/size must match before live reanalysis; engine/configuration/version changes produce a separate run rather than rewriting a historical result.
+
+Read-only installed-tool probes on 2026-12-07 established the following capability surface. They did not perform native save/restore acceptance:
+
+| Provider                   | Local evidence                                                                                                                                                                                               | Binary Studio restore behavior                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rizin 0.9.1                | `P?` advertises `Ps <project.rzdb>` save, `Po` open, `Poo` open over loaded binaries                                                                                                                         | Saved public results; recreate native analysis when needed                                                                                                                |
+| radare2 6.2.6              | `P?` advertises `Ps` save and `P` open (formerly `Po`), script-bearing `P*`/`PS`, and shell-capable `P!`                                                                                                     | Never automatically execute an untrusted native project; recreate native analysis                                                                                         |
+| Ghidra 12.2 Headless       | Installed `support/analyzeHeadlessREADME.md` documents normal import/process saving, `-readOnly` discarding changes, `-deleteProject` deleting newly created projects, and `-commit` for shared repositories | Current adapter owns temporary projects and removes them on close; no durable native project contract                                                                     |
+| Ghidra Resident / PyGhidra | Installed `api.py` exposes `open_project` using ProjectManager; older `core.py` uses `GhidraProject.saveAs`                                                                                                  | Current worker uses TemporaryDirectory, releases Program and closes Project, then removes temporary files without an explicit Program save; no native session restoration |
+| angr                       | Existing worker creates Project/CLE/CFGFast from verified binary                                                                                                                                             | Restore public data; rebuild Project and CFGFast; never load project-provided pickle                                                                                      |
+
+These observed APIs establish possibilities for later managed native persistence. They do not establish successful native portability, lock handling or durable restoration. A future native-resource implementation must distinguish managed durable paths from disposable temporary projects, save before releasing consumers, coordinate Program/project locks and exclude all durable directories from current temporary cleanup. SQLite caches alone do not satisfy those requirements.
+
+## Ghidra Auto selection and safe session release
+
+Headless remains the default, preserving existing settings. Optional `auto` is a setting within the same `ghidra` Engine ID. On each new Auto session, the adapter first counts pending selections against its maximum two resident sessions/probes and 8,192 MiB local budget. The actual shared `ResourceBudget` reservation is acquired by JSONL worker construction before spawn. Interpreter/JVM configuration remains authoritative. A real worker probe starts the JVM and verifies native decompilation before the target binary is imported.
+
+Successful probe selects Resident and retains that same worker. Dependency, native-probe or process/memory-budget failure closes and joins the failed worker, then selects Headless before target import. Output logs and provenance `backendSelectionReason` explain the choice; `backendType` is always the actual `resident` or `headless`, never `auto`. Import/analysis/query failure after selection remains a failure and does not silently switch an active backend. Settings changes apply to future sessions. This does not add shared reservation accounting to the legacy transient Headless JVM path.
+
+EngineManager releases native resources immediately after the last lease, while shared Workbench/Compare leases retain them. There is no inactivity timer that can kill leased or busy sessions. Opening a saved project for offline browsing does not start a resident JVM. A future delayed idle pool requires manager-owned lease/activity/project-dirty checks rather than adapter-local eviction. Real Auto integration tests verified binary import, analysis, disassembly and provenance on both Resident and explicit-invalid-Python Headless fallback paths on this host.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { DockviewVue, themeDark, type DockviewApi, type DockviewReadyEvent } from 'dockview-vue'
-import type { AnalysisApi } from '../../../../shared/types'
+import type { AnalysisApi, JsonValue } from '../../../../shared/types'
 import { builtinEngines, type EngineId, type EngineInfo } from '../../../../shared/engines'
 import type {
   ComparisonExportProgress,
@@ -26,17 +26,25 @@ const props = defineProps<{
   sourceSessionId: string
   engines: EngineInfo[]
   active: boolean
+  offline?: boolean
+  savedSettings?: Record<string, JsonValue>
 }>()
-const emit = defineEmits<{ back: []; close: [] }>()
+const emit = defineEmits<{ back: []; close: []; workspaceChanged: [] }>()
 const state = useComparisonStore()
-const chosen = ref<EngineId[]>([]),
-  concurrency = ref(2),
+const chosen = ref<EngineId[]>((props.savedSettings?.chosen as EngineId[]) ?? []),
+  concurrency = ref(Number(props.savedSettings?.concurrency) || 2),
   error = ref(''),
   starting = ref(false),
-  exportFormat = ref<'json' | 'jsonl' | 'csv'>('jsonl'),
-  exportScope = ref<'queried' | 'all'>('queried'),
-  differencesOnly = ref(false)
-const dimensions = ref<DifferenceDimension[]>([])
+  exportFormat = ref<'json' | 'jsonl' | 'csv'>(
+    (props.savedSettings?.exportFormat as 'json' | 'jsonl' | 'csv') ?? 'jsonl'
+  ),
+  exportScope = ref<'queried' | 'all'>(
+    (props.savedSettings?.exportScope as 'queried' | 'all') ?? 'queried'
+  ),
+  differencesOnly = ref(props.savedSettings?.differencesOnly === true)
+const dimensions = ref<DifferenceDimension[]>(
+  (props.savedSettings?.dimensions as DifferenceDimension[]) ?? []
+)
 const differenceDimensions: { value: DifferenceDimension; label: string }[] = [
   { value: 'function', label: 'Function differences' },
   { value: 'instructions', label: 'Instruction differences' },
@@ -46,7 +54,7 @@ const differenceDimensions: { value: DifferenceDimension; label: string }[] = [
   { value: 'missing', label: 'Missing results' },
   { value: 'unsupported', label: 'Unsupported results' }
 ]
-let selectionInitialized = false
+let selectionInitialized = chosen.value.length > 0
 const catalog = computed(() =>
   builtinEngines.map((entry) => ({
     ...entry,
@@ -58,6 +66,7 @@ const catalog = computed(() =>
 watch(
   catalog,
   (engines) => {
+    if (props.offline) return
     const available = engines
       .filter((engine) => engine.available && engine.enabled)
       .map((engine) => engine.id)
@@ -68,7 +77,7 @@ watch(
   },
   { immediate: true }
 )
-const irEngine = ref<EngineId | ''>('')
+const irEngine = ref<EngineId | ''>((props.savedSettings?.irEngine as EngineId | '') ?? '')
 const irPanels = computed(() => panels.value.filter((panel) => panel.engineId === irEngine.value))
 const exporting = shallowRef<ComparisonExportProgress | null>(null)
 const addresses = shallowRef<Partial<Record<EngineId, string>>>({})
@@ -172,7 +181,7 @@ const graphComparison = computed(() =>
 )
 async function poll(): Promise<void> {
   if (timer) clearTimeout(timer)
-  if (!state.job || disposed) return
+  if (!state.job || disposed || props.offline) return
   const job = state.job.id,
     epoch = lifecycle
   const current = (): boolean => !disposed && state.job?.id === job && epoch === lifecycle
@@ -191,6 +200,10 @@ async function poll(): Promise<void> {
   if (current() && props.active) timer = setTimeout(() => void poll(), 500)
 }
 async function start(): Promise<void> {
+  if (props.offline) {
+    error.value = 'Saved Snapshot · Reanalysis Required. Resume Live to start a new comparison.'
+    return
+  }
   if (starting.value || chosen.value.length < 2) return
   starting.value = true
   error.value = ''
@@ -221,12 +234,12 @@ async function close(notify = true): Promise<void> {
   lifecycle++
   if (timer) clearTimeout(timer)
   const id = state.job?.id
-  if (exporting.value?.status === 'running' && id)
+  if (!props.offline && exporting.value?.status === 'running' && id)
     await props.api.cancelComparisonExport(id, exporting.value.id).catch(() => {})
   state.reset()
   exporting.value = null
   addresses.value = {}
-  if (id)
+  if (id && !props.offline)
     await props.api.closeComparison(id).catch((cause: unknown) => {
       error.value = String(cause)
     })
@@ -288,6 +301,15 @@ async function loadCurrent(only?: EngineId, refresh = false): Promise<void> {
       )
       .map(async (panel) => {
         try {
+          if (props.offline) {
+            const saved = state.queried[`${panel.engineId}:${panel.fn!.address}`]
+            const missing = fields.filter((field) => saved?.[field] === undefined)
+            if (refresh || missing.length)
+              throw new Error(
+                `Not Cached: ${missing.join(', ') || 'refresh'} · Saved Snapshot · Resume Live`
+              )
+            return
+          }
           const result = await props.api.queryComparison(
             job,
             panel.engineId,
@@ -343,19 +365,23 @@ function navigate(engine: EngineId, address: string): void {
   if (state.view !== 'disassembly') activate('disassembly')
 }
 async function cancel(engine: string): Promise<void> {
-  if (state.job) {
+  if (state.job && !props.offline) {
     await props.api.cancelComparisonTask(state.job.id, engine as EngineId)
     void poll()
   }
 }
 async function retry(engine: string): Promise<void> {
-  if (state.job) {
+  if (state.job && !props.offline) {
     await props.api.retryComparisonTask(state.job.id, engine as EngineId)
     void poll()
   }
 }
 async function exportData(): Promise<void> {
   if (!state.job) return
+  if (props.offline) {
+    await savePayload({ job: state.job, queried: state.queried, label: 'Saved Snapshot' })
+    return
+  }
   try {
     exporting.value = await props.api.exportComparison(state.job.id, {
       format: exportFormat.value,
@@ -409,16 +435,40 @@ watch(
     }
   }
 )
+watch(
+  () => [
+    chosen.value,
+    concurrency.value,
+    exportFormat.value,
+    exportScope.value,
+    differencesOnly.value,
+    dimensions.value,
+    irEngine.value
+  ],
+  () => emit('workspaceChanged'),
+  { deep: true }
+)
 onUnmounted(() => {
   disposed = true
   void close(false)
 })
-defineExpose({ close: () => close(false) })
+defineExpose({
+  close: () => close(false),
+  exportWorkspace: () => ({
+    chosen: chosen.value,
+    concurrency: concurrency.value,
+    exportFormat: exportFormat.value,
+    exportScope: exportScope.value,
+    differencesOnly: differencesOnly.value,
+    dimensions: dimensions.value,
+    irEngine: irEngine.value
+  })
+})
 </script>
 <template>
   <section class="compare-workspace">
     <header class="compare-toolbar">
-      <strong>COMPARE ENGINES</strong
+      <strong>COMPARE ENGINES {{ offline ? '· Saved Snapshot · Reanalysis Required' : '' }}</strong
       ><label v-for="engine in catalog" :key="engine.id"
         ><input
           v-model="chosen"
@@ -546,8 +596,12 @@ defineExpose({ close: () => close(false) })
             </p>
             <article v-for="panel in irPanels" :key="panel.engineId">
               <header>{{ panel.engineName }} · IR</header>
+              <pre v-if="offline && panel.ir" class="snapshot-ir">{{
+                JSON.stringify(panel.ir, null, 2)
+              }}</pre>
+              <div v-else-if="offline">Not Cached · Saved Snapshot · Resume Live to query IR</div>
               <IntermediateRepresentationView
-                v-if="panel.fn && panel.sessionId"
+                v-else-if="panel.fn && panel.sessionId"
                 :api="api"
                 :session-id="panel.sessionId"
                 :fn="panel.fn"
@@ -570,6 +624,13 @@ defineExpose({ close: () => close(false) })
   </section>
 </template>
 <style scoped>
+.snapshot-ir {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  max-height: 65vh;
+  overflow: auto;
+}
 .compare-workspace {
   height: 100%;
   display: flex;

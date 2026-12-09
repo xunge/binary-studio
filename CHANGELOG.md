@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.5 — 2026-12-09
+
+- Added `.bstudio` SQLite projects with a controlled built-in SQLite Worker, schema/version validation, transactional writes, FTS5 and stable binary/run/result identities.
+- Added project lifecycle UI, readonly copies, recent projects, identity-checked relocation, saved workspace/Compare/navigation and offline cache browsing without engine startup.
+- Separated explicit save from autosave/recovery, retained legacy records behind identity confirmation, and staged Renderer edits before native close/Quit.
+- Added user-record management, engine/type/time/payload cache retention, explicit bounded snapshot tasks and cancellable atomic exports.
+- Prevented in-flight save/close data loss, cache resurrection and cross-project observations; clean snapshot export excludes recovery data and free-page remnants.
+- Added Ghidra Auto selection with actual capability/resource checks, explicit resolved provenance and unchanged eager last-lease cleanup.
+- Extended real engine, SQLite, two-process GUI and packaged resource acceptance; preserved existing four-engine/Compare/security/brand behavior.
+
 ## 0.3.4 — 2026-12-03
 
 - Added opt-in resident PyGhidra with one retained JVM, Program and DecompInterface, independent lazy queries, bounded shared JSONL transport, backend configuration migration and explicit provenance. Headless remains the default.

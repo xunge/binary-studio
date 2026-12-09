@@ -1,7 +1,7 @@
 {
   "name": "binary-studio",
   "productName": "Binary Studio",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "Cross-platform static binary analysis and comparison workspace powered by Rizin, radare2, Ghidra and angr",
   "main": "./out/main/index.js",
   "author": "Binary Studio",
@@ -28,7 +28,10 @@
     "test:worker": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-angr-worker.mts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-pyghidra-worker.mts",
     "test:electron:resident": "npm run build && electron scripts/check-ghidra-resident-window.mts",
     "test:electron:stage-b": "npm run build && electron scripts/check-stage-b-window.mts",
-    "test:packaged": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/check-packaged-resident.mts"
+    "test:packaged": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/check-packaged-resident.mts",
+    "test:project:sqlite": "electron scripts/check-project-sqlite-runtime.mts",
+    "test:project:electron": "npm run build && electron scripts/check-project-window.mts",
+    "test:project:packaged": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/check-packaged-project.mts"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",

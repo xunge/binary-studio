@@ -52,8 +52,10 @@ export const useNavigationStore = defineStore('navigation', () => {
     navigateToAddress(address, 'instruction')
   }
   function selectBasicBlock(address: string): void {
-    currentBasicBlockAddress.value = address
     navigateToAddress(address, 'graph')
+    currentBasicBlockAddress.value = address
+    const entry = navigationHistory.value[currentHistoryIndex.value]
+    if (entry) entry.blockAddress = address
   }
   function applyHistory(index: number): void {
     const entry = navigationHistory.value[index]
@@ -79,7 +81,52 @@ export const useNavigationStore = defineStore('navigation', () => {
     navigationHistory.value = []
     currentHistoryIndex.value = -1
   }
+  function serializeWorkspace(): Record<string, unknown> {
+    return {
+      history: navigationHistory.value.map((entry) => ({
+        address: entry.address,
+        functionAddress: entry.functionAddress,
+        blockAddress: entry.blockAddress,
+        source: entry.source
+      })),
+      index: currentHistoryIndex.value,
+      address: currentAddress.value,
+      functionAddress: currentFunctionAddress.value,
+      blockAddress: currentBasicBlockAddress.value
+    }
+  }
+  function restoreWorkspace(value: unknown, id: string): void {
+    setSession(id)
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return
+    const saved = value as Record<string, unknown>
+    const validAddress = (address: unknown): address is string =>
+      typeof address === 'string' && /^0x[\da-f]{1,16}$/i.test(address)
+    if (Array.isArray(saved.history))
+      navigationHistory.value = saved.history.slice(-1000).flatMap((row) => {
+        if (!row || typeof row !== 'object' || !validAddress(row.address)) return []
+        return [
+          {
+            sessionId: id,
+            address: row.address,
+            functionAddress: validAddress(row.functionAddress) ? row.functionAddress : undefined,
+            blockAddress: validAddress(row.blockAddress) ? row.blockAddress : undefined,
+            source: 'history' as const
+          }
+        ]
+      })
+    const index =
+      typeof saved.index === 'number' && Number.isInteger(saved.index)
+        ? saved.index
+        : navigationHistory.value.length - 1
+    if (navigationHistory.value.length)
+      applyHistory(Math.min(Math.max(0, index), navigationHistory.value.length - 1))
+    if (validAddress(saved.address)) currentAddress.value = saved.address
+    if (validAddress(saved.functionAddress)) currentFunctionAddress.value = saved.functionAddress
+    if (validAddress(saved.blockAddress)) currentBasicBlockAddress.value = saved.blockAddress
+  }
   return {
+    serializeWorkspace,
+    restoreWorkspace,
     sessionId,
     currentFunctionAddress,
     currentAddress,

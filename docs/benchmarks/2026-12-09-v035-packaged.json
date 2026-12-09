@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-09",
+  "version": "0.3.5",
+  "dmg": "/Users/xunge/project/binary-studio/binary-studio/dist/v035-release/Binary Studio-0.3.5-arm64.dmg",
+  "bytes": 170033018,
+  "sha256": "1a8aa7ce1d70d2b247292d49a90551cd127c5504523c408f056d5c8ce32bbaf5",
+  "sqliteWorkerSha256": "afb8e6201a1c9bbd498a399b98f2d8bc5dbdf65392e326cbd91b1f82f3e1ffb9",
+  "mountedAppExit": 0,
+  "draftWriteRoundtrip": true,
+  "nativePidsObserved": 0,
+  "unsigned": true,
+  "notarized": false,
+  "scope": "actual packaged Main/preload with SQLite worker, four-engine saved data, readonly and private draft writes"
+}

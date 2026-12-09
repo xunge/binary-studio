@@ -117,6 +117,9 @@ app.once('web-contents-created', (_, contents) => {
       )
       await evaluate("document.querySelector('.engine-settings header button').click()")
       console.log('engine settings detected actual installation states')
+      // Explicit user consent for this test-owned fixture's path-only legacy records.
+      // Only the confirmation choice is supplied; analysis and persisted annotations remain real.
+      await evaluate('void (window.confirm = () => true)')
       await evaluate("document.querySelector('.primary').click()")
       await until(
         "document.querySelector('.dock-host')?.clientHeight > 100 && document.querySelectorAll('.fn-name').length > 1"
@@ -171,6 +174,7 @@ app.once('web-contents-created', (_, contents) => {
       await until(
         "Array.from(document.querySelectorAll('.fn-name')).some(node=>node.textContent==='renamed_print_result')"
       )
+      await until("document.querySelector('.instruction-row')?.clientHeight > 0")
       await evaluate(
         "document.querySelector('.instruction-row').dispatchEvent(new MouseEvent('contextmenu', {bubbles:true, cancelable:true, clientX:30, clientY:30}))"
       )

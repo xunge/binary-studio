@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-09",
+  "version": "0.3.5",
+  "unit": {
+    "passed": 255,
+    "failed": 0,
+    "skipped": 0
+  },
+  "integration": {
+    "passed": 95,
+    "failed": 0,
+    "skipped": 0,
+    "log": "/tmp/v035-dec09-integration.log"
+  },
+  "python": {
+    "angrPassed": 15,
+    "pyghidraPassed": 9,
+    "skipped": 0
+  },
+  "checks": {
+    "typecheck": 0,
+    "eslintStrict": 0,
+    "productionBuild": 0,
+    "originalElectronGui": 0,
+    "identity": 0,
+    "projectTwoProcessGui": 0,
+    "sqliteMainAndWorker": 0,
+    "stageBGui": 0,
+    "packagedApp": 0,
+    "mountedDmg": 0
+  },
+  "logs": {
+    "unit": "/tmp/v035-last2-unit.log",
+    "electron": "/tmp/v035-exact-electron.log",
+    "identity": "/tmp/v035-exact-identity.log",
+    "project": "/tmp/v035-final-project-export.log",
+    "packaged": "/tmp/v035-final-mounted.log"
+  }
+}

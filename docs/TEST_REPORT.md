@@ -283,3 +283,61 @@ The complete [working-tree file manifest](benchmarks/2026-12-03-v034-changed-fil
 - Actual read-only mounted application ran real resident analysis, native C, paged P-code, worker search and statistics, verified title **Binary Studio**, one target JVM and owned Worker exit. The image was detached after the application closed.
 - Mounted Info.plist verified version **0.3.4**, both Bundle names, `com.binarystudio.app`, developer-tools category and `icon.icns`. Every shipped engine resource was SHA256-compared with its maintained source; icon bytes match the existing brand ICNS. Exact resources and metadata are in [packaged acceptance JSON](benchmarks/2026-12-03-v034-packaged.json).
 - This is an unsigned, non-notarized local artifact. Production Hardened Runtime/entitlements and Renderer security were not weakened. It is not a Developer ID/notarization or native visual acceptance claim.
+
+
+## V0.3.5 acceptance — 2026-12-09
+
+The working tree was inspected at V0.3.4 before implementation. No database driver, native addon, engine installation or upgrade was added. Normal Electron Main **and its real Worker** report Electron44.11.6, Node24.22.3, SQLite3.54.1 and FTS5 available. System Node results were not used as a substitute for packaged Electron acceptance.
+
+| Check | Exit | Actual result |
+| --- | ---: | --- |
+| `npm run typecheck` | 0 | Main/preload/Renderer and existing typed helpers |
+| `npm run lint -- --max-warnings=0` | 0 | Zero ESLint errors/warnings |
+| `npm test` | 0 | **255 passed, zero failed/skipped/cancelled** |
+| `npm run test:integration` | 0 | **95 passed, zero failed/skipped/cancelled**, 268.416 seconds on the Dec9 rerun |
+| `npm run test:worker` | 0 | **15 angr + 9 PyGhidra**, no skipped native JVM test |
+| `npm run test:electron` | 0 | Full original real four-engine GUI/Compare/Monaco Diff/export/annotation/navigation/PID scenarios |
+| `npm run test:identity` | 0 | Brand/menu/icon/title/profile/settings/devtools/security assertions |
+| `npm run build` | 0 | Main/preload/Renderer/Monaco production outputs |
+| Normal Electron SQLite runtime helper | 0 | Main+Worker actual SQLite, FTS, save/recovery, readonly and consistent backup |
+| Project two-process GUI helper | 0 | New/Save/Save As, real four-engine data/Compare/notes, restart offline, export, native close staging/Cancel, Dirty Cancel/Discard |
+| Existing Stage B GUI helper | 0 | Linear/search/RzIL/IR paging/native export/cancellation and changed-source retry rejection |
+| Local ARM64 app and mounted DMG | 0 | Actual packaged SQLite Worker, saved four-engine data, readonly enforcement, draft writes, no native analysis subprocesses |
+
+### Implemented and verified
+
+`.bstudio` is schema1 SQLite with application ID0x42535455, WAL/FULL transactions, prepared/bound SQL, foreign keys, integrity/version checks, optimistic writer generations and consistent backups. The controlled Worker has payload/depth/item/string/queue/file/heap/deadline bounds; extensions and arbitrary Renderer SQL are unavailable. Stable project/binary/run/cache IDs and hexadecimal address identities preserve actual ranges/modes/spaces. Cache records retain source SHA256, version/backend/config/revision/provenance and explicit presence/completeness/failure distinctions.
+
+Projects retain current user data on failed saves and concurrent edits. Explicit saved content and recoverable edits are separate. Untitled drafts live in userData, can be reopened/recovered, require a real destination when saved, and are removed from private storage/recent drafts when consumed. Readonly Save As creates a writable independent copy while preserving the source. Legacy path-only annotations require confirmation; LocalStorage backups remain and repeated record merging is idempotent. No blanket automatic verified migration of all historical profiles is claimed.
+
+Owner-scoped IPC, private Worker resources and native close/Quit preparation preserve contextIsolation=true, nodeIntegration=false, sandbox=true and Application ID/profile/brand. Close first stages pending Renderer state, then presents Save/Discard/Cancel. Save/close concurrency, cache resurrection, invalid annotation mutation and stale observation ownership were corrected. Last analysis release clears transient buffers so a later unrelated binary is not silently included in a new project.
+
+Observed real function/assembly/block/CFG/callgraph/xref/table/map/C/token/IR data are saved without default whole-program decompilation. The explicit snapshot job has cooperative cancellation, real counts, optional C/IR and 1000-function/480-query/32MiB/120-second bounds; Partial is retained when limits/errors prevent complete coverage. User records are independent of regenerable cache. Engine/type/time/payload budget cleanup is available; SQLite physical allocation can remain until a fresh copy/export compacts it. FTS and literal indexed search cover saved metadata/C/records; live byte and instruction search remains separate.
+
+Ghidra Auto uses actual capability and resource checks, records its resolved backend/reason and never changes a running backend. Headless stays default. Public saved data is distinct from native engine state: **all four providers require reanalysis for live restoration**; no untrusted Rizin/radare2 command project or angr pickle is loaded. Last-lease eager release preserves shared workbench/Compare ownership.
+
+### Real data and performance
+
+The real ELF integration roundtrip saved four runs, each with three real functions and six cached query types, actual matcher comparisons and two user records. It reaped four observed native PIDs, reopened through a new ProjectManager without any engine, verified every saved result, copied the project and detected a changed source. Dec9 database size: **1,355,776 bytes**; explicit save **89.141 ms** under concurrent regression load. Earlier sample-specific measurements are retained in PROJECT_DATABASE; these are not large-project performance guarantees.
+
+The GUI check uses **two independent actual Electron processes**. Its writer analyzed all four engines, saved a real Compare record and a note through the UI. Its reader verified twenty cached queries, four runs, displayed saved assembly and Compare C, restored the note and confirmed **zero openBinary/analyze requests and zero native engine descendants**. Missing Hex pages correctly showed Not Cached. Native window close staged the latest edits and Cancel preserved the actual BrowserWindow. Actual consistent snapshot export completed via the Main dialog handler. Only native picker/prompt choices were supplied by the harness; engine responses, database contents and files were real. OS file-dialog rendering/manual clicks are not validated by that substitution.
+
+### Issues found and repaired
+
+- A Proxy over frozen contextBridge properties violated JavaScript invariants. The adapter now proxies a mutable API copy, with a frozen-object regression.
+- Restoring the last observed engine could apply another engine's navigation. Stable run/version/config/SHA selection and compatible-space navigation now restore the actual saved run.
+- Startup probes spawned engines during offline open. Detection is lazy for live analysis/Settings; offline cold-start PID assertions pass.
+- Undefined optional native fields failed strict Worker JSON validation; validated JSON normalization preserves actual fields. Range parsing now retains native blockAddress/instructionMode instead of stripping them.
+- Concurrent save/update/close and stale observation buffers could lose or misassociate data. Independent saving flags, revision retention, close guards and ownership epochs now protect it.
+- Deleting recovery rows did not remove old bytes from SQLite free pages. Saved-only export now reconstructs a fresh database from the explicit canonical saved document; a byte-level regression proves recovery markers are absent. Cancelled/failed exports publish nothing and remove private output.
+- A recovered draft remained in recent entries after consumption; draft recognition/removal is now tested across manager restart.
+- Original GUI automation required explicit legacy migration consent and a wait for newly loaded instruction rows; both inputs/readiness conditions were added without substituting engine results or removing assertions.
+- Lazy startup left a stale engine label in the early-open flow; the label now comes from the actual opened engine metadata. Stage B GUI rerun passes.
+
+### Limits and unverified scope
+
+No native engine project archive/restoration, embedded original binaries, multi-file parallel UI, Windows/Linux runtime acceptance, Developer ID signing/notarization or OS power-loss guarantee is claimed. Recovery is verified through process/manager restarts and SQLite transactions, not a machine power-cut experiment. Schema1 initialization and rejection of unknown/newer versions are tested; there is no earlier public schema to migrate. Several transitional state names are reserved rather than independently observable lifecycle events.
+
+Search index rebuilding is transactional with saves; separately cancellable incremental rebuild UI is not implemented. Offline regex/range/byte/instruction searches require Resume Live; native original-file-dependent views can be Not Cached. Existing indexed code search never decompiles the whole binary automatically. Budgets intentionally permit partial snapshots. Migration confirmation does not prove the semantic correctness of a user's chosen legacy association. Multiarchitecture container restoration and hostile exhaustive/fuzz testing were not separately validated.
+
+Local package acceptance is unsigned/non-notarized. Renderer GUI and programmatic brand metadata are verified; native menu/Dock/Finder/About visual acceptance and manual OS dialog clicks remain unverified. Diagnostic text may contain local environment paths; the actual engine/global configuration and credentials are not serialized as project settings. No data is uploaded.

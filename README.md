@@ -1,6 +1,6 @@
 # Binary Studio
 
-Binary Studio is a compact Electron desktop workbench for static binary analysis. V0.3.4 provides four independent engines through a shared manager: Rizin/rz-ghidra, radare2/r2ghidra, full Ghidra (Headless or opt-in resident PyGhidra) and angr.
+Binary Studio is a compact Electron desktop workbench for static binary analysis. V0.3.5 adds SQLite projects and provides four independent engines through a shared manager: Rizin/rz-ghidra, radare2/r2ghidra, full Ghidra (Headless or opt-in resident PyGhidra) and angr.
 
 Use **Settings · Analysis Engines** on the welcome screen, **Engines** in the toolbar, or **File → Analysis Engines…** to detect engines, set a custom executable, timeout, default engine and enablement. Settings persist under Electron userData. The toolbar selector reuses a separate persistent session for each engine on the current file, with unique file-offset mapping for position restoration. Closing the file releases all engine sessions.
 
@@ -19,6 +19,16 @@ Headless remains the default. In **Settings → Analysis Engines → Ghidra**, s
 Overview hashes and entropy stream in a Worker Thread. Background Tasks exposes real analysis, search, explicit indexing, IR queries, IR export and Overview states, elapsed time, cancellation and supported retries. Search covers metadata, annotations, bytes/wildcards, assembly and observed C; full C indexing requires an explicit bounded task. [Search semantics and budgets](docs/GLOBAL_SEARCH.md).
 
 The IR Viewer pages all six real representations, supports block/instruction scopes and on-demand long operation details, and distinguishes **Export loaded pages** from **Export entire function**. Complete export streams all backend pages through a native save dialog. See [IR paging and export](docs/IR_VIEWER.md).
+
+## Persistent projects
+
+Use **File · Project** or the native File menu for New/Open/Save/Save As/Close, recent projects, properties and exports. Direct **Open Binary** remains available; Save Project captures real results already queried, without decompiling every function. `.bstudio` is a versioned SQLite file owned by a controlled Worker using Electron's built-in `node:sqlite` (SQLite 3.54.1/FTS5 verified). No extra native database dependency is required.
+
+Projects reopen as **Offline · Saved Snapshot** with original provenance, cached views, notes/bookmarks and saved Compare. Missing fields show **Not Cached**. Startup and offline reads do not start native engines. **Resume Live** verifies SHA256/size, relocates only a matching binary, and reanalyzes with a new engine session; cached views are not native engine restoration. Installation paths and global settings stay outside shared project data.
+
+Explicit saves and recoverable autosaves are separate. Untitled drafts use private recovery databases; dirty close offers Save/Discard/Cancel and stages current Renderer edits before native close/Quit. Read-only projects support offline browsing and Save As to a new writable copy. Snapshot acquisition is explicit, bounded and cooperatively cancellable; optional C/IR are unchecked initially. Exports distinguish explicitly saved SQLite snapshots from current user/cache JSON and support cancellation with private-file cleanup. Snapshot exports rebuild clean databases, excluding unsaved recovery bytes even from SQLite free pages. External binaries are referenced, not embedded.
+
+See [database](docs/PROJECT_DATABASE.md), [schema](docs/PROJECT_SCHEMA.md), [recovery](docs/PROJECT_RECOVERY.md), [file format](docs/PROJECT_FILE_FORMAT.md) and [acceptance](docs/TEST_REPORT.md). Ghidra now offers **Auto** with actual probe/budget checks and recorded selection reasons; Headless remains the default.
 
 ## Requirements
 
@@ -43,6 +53,8 @@ npm run test:electron
 npm run test:electron:resident
 npm run test:electron:stage-b
 npm run test:identity
+npm run test:project:sqlite
+npm run test:project:electron
 npm run build
 ```
 

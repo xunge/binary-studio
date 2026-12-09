@@ -228,10 +228,17 @@ onMounted(async () => {
               >Backend
               <select v-model="settings.engines.ghidra.ghidraBackend" aria-label="Ghidra backend">
                 <option value="headless">Headless</option>
+                <option value="auto">
+                  Auto (prefer verified Resident within resource budgets)
+                </option>
                 <option value="resident">Resident Worker (PyGhidra)</option>
               </select>
             </label>
-            <template v-if="settings.engines.ghidra.ghidraBackend === 'resident'">
+            <template
+              v-if="
+                ['resident', 'auto'].includes(settings.engines.ghidra.ghidraBackend ?? 'headless')
+              "
+            >
               <label
                 >Python interpreter
                 <input

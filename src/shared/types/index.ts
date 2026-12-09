@@ -1,3 +1,4 @@
+import type { ProjectApi } from '../project'
 import type { TasksApi } from '../tasks'
 import type { SearchApi } from '../search'
 import type { LinearApi } from '../linear'
@@ -199,7 +200,7 @@ export interface EngineCapabilities {
   error?: string
 }
 export type EngineStatus = EngineCapabilities
-export interface AnalysisApi extends SearchApi, LinearApi, TasksApi {
+export interface AnalysisApi extends SearchApi, LinearApi, TasksApi, ProjectApi {
   createComparison(
     sessionId: string,
     engines: EngineId[],
