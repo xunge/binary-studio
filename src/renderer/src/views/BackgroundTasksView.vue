@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import type { AnalysisApi } from '../../../shared/types'
+import type { TasksApi } from '../../../shared/tasks'
+import type { ProjectApi } from '../../../shared/project'
 import type { BackgroundTask } from '../../../shared/tasks'
-const props = defineProps<{ api: AnalysisApi; sessionId: string }>()
+const props = defineProps<{
+  api: ProjectApi & Partial<TasksApi>
+  sessionId: string
+  projectOnly?: boolean
+}>()
 const jobs = ref<BackgroundTask[]>([]),
   error = ref('')
 let timer: ReturnType<typeof setInterval> | undefined,
@@ -10,7 +15,13 @@ let timer: ReturnType<typeof setInterval> | undefined,
 async function refresh(): Promise<void> {
   const current = ++revision
   try {
-    const value = await props.api.getBackgroundTasks(props.sessionId)
+    const project = await props.api.projectTasks()
+    const native =
+      props.projectOnly || !props.sessionId || props.sessionId.startsWith('snapshot:')
+        ? []
+        : ((await props.api.getBackgroundTasks?.(props.sessionId)) ?? [])
+    const value = [...native, ...project]
+    error.value = ''
     if (current === revision) jobs.value = value
   } catch (cause) {
     if (current === revision) error.value = String(cause)
@@ -18,8 +29,12 @@ async function refresh(): Promise<void> {
 }
 async function action(job: BackgroundTask, retry = false): Promise<void> {
   try {
-    if (retry) await props.api.retryBackgroundTask(props.sessionId, job.id)
-    else await props.api.cancelBackgroundTask(props.sessionId, job.id)
+    const project = await props.api.projectTasks()
+    if (project.some((task) => task.id === job.id)) {
+      if (retry) await props.api.projectTaskRetry(job.id)
+      else await props.api.projectTaskCancel(job.id)
+    } else if (retry) await props.api.retryBackgroundTask?.(props.sessionId, job.id)
+    else await props.api.cancelBackgroundTask?.(props.sessionId, job.id)
     await refresh()
   } catch (cause) {
     error.value = String(cause)

@@ -17,6 +17,9 @@ export const paletteCommands: PaletteCommand[] = [
     ['project-close', 'Close Project'],
     ['project-recent', 'Recent Projects'],
     ['project-properties', 'Project Properties'],
+    ['project-settings', 'Project Settings / Index Management'],
+    ['project-portable-import', 'Import Portable Project'],
+    ['project-portable-export', 'Export Portable Project'],
     ['project-export', 'Export Project']
   ].map(([id, label]) => ({
     id: id!,

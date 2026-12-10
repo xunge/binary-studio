@@ -25,6 +25,7 @@ The executable DDL is in `resources/project/database.worker.mjs`. `src/shared/pr
 | `edit_history`       | Bounded save/autosave operation audit, not full undo history                           |
 | `search_index`       | Kind/id/text rows for literal symbol/address search                                    |
 | `search_fts`         | Optional FTS5 index, created only if SQLite supports FTS5                              |
+| `index_metadata`     | Optional V0.3.6 regenerable index status/version/source generation/category metadata |
 
 Foreign keys enforce binary/run/function/cache relationships. Function identity is unique within a run and includes address, address space, instruction mode, architecture slice and analysis source. The database indexes SHA256, annotation binary/address and cache run/method. All 64-bit addresses are hexadecimal strings; JSON payload validation rejects unsafe integer values. Runtime session IDs are not database primary keys. Saved provenance uses the saved run's stable identity for its session reference.
 
@@ -40,4 +41,14 @@ Query cache states are `saved`, `partial`, `complete`, `invalid`, `unsupported` 
 
 Search indexes saved function names/addresses, annotations and selected saved decompilation/string/symbol/import/export query results. Literal bound `LIKE` matching preserves punctuation, code symbols and hexadecimal addresses, with escaped wildcard characters. FTS5 word matching supplements results when supported; the literal path remains available without FTS5. Results are bounded to 200 rows and text previews to 8,192 characters. No automatic full-program decompilation is used for indexing.
 
-Projects supply data only. Worker operation names and SQL are fixed by the application. Schema detection, quick integrity checks, foreign key checks, strict Main document validation and Worker JSON limits reject malformed inputs. The current version does not implement SQLite structural sandboxing, arbitrary archive extraction or native engine project ingestion.
+Projects supply data only. Worker operation names and SQL are fixed by the application. Schema detection, quick integrity checks, foreign key checks, strict Main document validation and Worker JSON limits reject malformed inputs. The current version does not implement SQLite structural sandboxing, arbitrary archive extraction or native engine session ingestion. The separate `.bstudiox` importer accepts only its fixed, validated resource inventory.
+
+## V0.3.6 compatibility and managed data
+
+`application_id`, `user_version`, the public project document schema and existing authoritative user/cache tables remain at version 1. No new public-format migration or fabricated migration marker is introduced. Managed search operations lazily create optional `index_metadata(key TEXT PRIMARY KEY, value TEXT NOT NULL)`; its `status` JSON records index version, saved source generation, category validity and timestamps. Older readers can ignore this regenerable table. Existing databases without metadata remain openable and report a missing managed index until rebuilt. [Index management](INDEX_MANAGEMENT.md) defines categories, status and compatibility behavior.
+
+Index operations rebuild/update only `search_index`, optional `search_fts` and index bookkeeping inside a worker transaction. Cancellation/failure rolls back that operation, including invalidation metadata. Cache-backed text comes from saved observed results; no new native results are synthesized. Index state is not user data and clearing it must preserve `project_meta`, saved/recovery documents, annotations/bookmarks, edit history, workspace, comparisons and analysis cache. Resource allocation uses optional `dbstat`; unavailable allocation measurements remain unknown.
+
+The [archive version](PROJECT_ARCHIVE.md) is independent of SQLite schema version. Its manifest repeats project/binary/run identity and versions, and import requires those values to match the validated saved document. UUIDs and cache identities survive import. Only a matching embedded binary SHA256 and size permit reference relocation. An imported database is read read-only, then rebuilt canonically; native resources do not change `nativeState: "Reanalysis Required"`. Unknown archive versions/compression, unsafe paths, invalid inventories and hash mismatches fail before publication.
+
+Existing JSON and worker resource budgets remain enforced. Integrity and foreign-key checks, process termination boundaries, and backup restoration procedures are documented in [Crash recovery](CRASH_RECOVERY.md) and [Project recovery](PROJECT_RECOVERY.md); search-table recovery does not repair arbitrary corrupt SQLite pages.

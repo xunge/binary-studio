@@ -1,3 +1,4 @@
+import { registerProjectTools } from './project-tools-ipc'
 import { ProjectSnapshot } from './ProjectSnapshot'
 import { app, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { randomUUID } from 'node:crypto'
@@ -15,6 +16,13 @@ export function registerProjectIpc(
   const manager = new ProjectManager(engines, app.getPath('userData'))
   const snapshots = new ProjectSnapshot(engines, manager)
   const exports = new ProjectExport(manager)
+  const closingOwners = new Set<number>()
+  const closeRequests = new Map<number, Promise<boolean>>()
+  const tools = registerProjectTools(
+    manager,
+    engines,
+    (event) => trusted(event) && !closingOwners.has(event.sender.id)
+  )
   const pending = new Map<
     string,
     {
@@ -64,8 +72,12 @@ export function registerProjectIpc(
     if ((as || !handle.path) && !path) return null
     return manager.save(owner, path)
   }
-  const confirmClose = async (owner: number): Promise<boolean> => {
-    if (!manager.get(owner)) return true
+  const performClose = async (owner: number): Promise<boolean> => {
+    if (!manager.get(owner)) {
+      closingOwners.add(owner)
+      await tools.close(owner)
+      return true
+    }
     await prepare(owner)
     const handle = manager.get(owner)
     if (!handle) return true
@@ -82,14 +94,28 @@ export function registerProjectIpc(
       if (choice.response === 2) return false
       discard = choice.response === 1
       if (choice.response === 0) {
+        closingOwners.add(owner)
+        await tools.close(owner)
         const saved = await save(owner)
         if (!saved || saved.state === 'Dirty') return false
       }
     }
+    closingOwners.add(owner)
     snapshots.close(owner)
     exports.close(owner)
+    await tools.close(owner)
     await manager.close(owner, discard)
     return true
+  }
+  const confirmClose = (owner: number): Promise<boolean> => {
+    const pending = closeRequests.get(owner)
+    if (pending) return pending
+    const request = performClose(owner).finally(() => {
+      closeRequests.delete(owner)
+      closingOwners.delete(owner)
+    })
+    closeRequests.set(owner, request)
+    return request
   }
   const methods = [
     'projectSnapshot',
@@ -169,10 +195,27 @@ export function registerProjectIpc(
         const disposition = z.enum(['save', 'discard', 'cancel']).optional().parse(args[0])
         if (disposition === 'cancel') return false
         if (disposition === 'discard') {
-          await manager.close(owner, true)
-          return true
+          closingOwners.add(owner)
+          try {
+            snapshots.close(owner)
+            exports.close(owner)
+            await tools.close(owner)
+            await manager.close(owner, true)
+            return true
+          } finally {
+            closingOwners.delete(owner)
+          }
         }
-        if (disposition === 'save' && !(await save(owner))) return false
+        if (disposition === 'save') {
+          closingOwners.add(owner)
+          try {
+            await tools.close(owner)
+            if (!(await save(owner))) return false
+            return await confirmClose(owner)
+          } finally {
+            closingOwners.delete(owner)
+          }
+        }
         return confirmClose(owner)
       }
       if (method === 'projectUpdate')
@@ -256,6 +299,15 @@ export function registerProjectIpc(
       throw Error('Unknown project operation')
     })
   app.on('browser-window-created', (_, window) => {
+    const ownerId = window.webContents.id
+    window.webContents.once('destroyed', () => {
+      snapshots.close(ownerId)
+      exports.close(ownerId)
+      void tools
+        .close(ownerId)
+        .then(() => manager.release(ownerId))
+        .catch(() => {})
+    })
     let approved = false
     window.on('close', (event) => {
       if (approved || !manager.get(window.webContents.id)) return

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.6 — 2026-12-10
+
+- Added saved-source FTS5 index management with version/staleness/category/space status, full/incremental/category rebuild, recovery, transactional cancellation and background retry; retained LIKE fallback and existing offline search identities.
+- Added bounded streaming `.bstudiox` portable archives, canonical SQLite snapshots, optional verified original binaries, owner-bound preview/import approvals, inventory/SHA256 checks, cancellation and atomic publication.
+- Added Project Settings and resource impact previews with confirmation, protected user/cache/history distinctions, safe private temporary cleanup and explicit unsupported native-session restoration.
+- Hardened window-close/dialog races, awaited active archive/index cleanup, and drained in-flight Save As when releasing destroyed owners.
+- Preserved the original SQLite disk-full error after automatic rollback; verified real SIGKILL/WAL/backup/recovery, normal Electron children and genuine bounded-filesystem ENOSPC.
+- Fixed Monaco Diff asynchronous line-range failures by replacing paired text models and explicitly cancelling/disposal of owned diff viewmodels; added an actual delayed-worker regression.
+- Added real Mach-O/ELF/PE archive roundtrips, GUI tools acceptance, reproducible archive benchmarks, packaged acceptance tooling and a four-target unsigned release-build workflow. CI execution, target runtime and signing/notarization remain separate claims.
+
 ## 0.3.5 — 2026-12-09
 
 - Added `.bstudio` SQLite projects with a controlled built-in SQLite Worker, schema/version validation, transactional writes, FTS5 and stable binary/run/result identities.

@@ -1,7 +1,7 @@
 {
   "name": "binary-studio",
   "productName": "Binary Studio",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "description": "Cross-platform static binary analysis and comparison workspace powered by Rizin, radare2, Ghidra and angr",
   "main": "./out/main/index.js",
   "author": "Binary Studio",
@@ -31,7 +31,16 @@
     "test:packaged": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/check-packaged-resident.mts",
     "test:project:sqlite": "electron scripts/check-project-sqlite-runtime.mts",
     "test:project:electron": "npm run build && electron scripts/check-project-window.mts",
-    "test:project:packaged": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/check-packaged-project.mts"
+    "test:project:packaged": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/check-packaged-project.mts",
+    "test:project:index": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/project-index.test.ts tests/unit/project-resources.test.ts",
+    "test:project:archive": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/project-archive.test.ts tests/integration/project-archive-formats.test.ts",
+    "test:project:crash": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/integration/project-crash.test.ts",
+    "test:project:crash:electron": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/check-project-crash.mts",
+    "test:project:disk-full": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/crash/disk-full.test.ts",
+    "test:project:tools": "npm run build && electron scripts/check-project-tools-window.mts",
+    "benchmark:project:archive": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/benchmark-project-archive.mts",
+    "test:project:tools:packaged": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/check-packaged-project-tools.mts",
+    "test:monaco:diff": "electron scripts/check-monaco-diff.mts"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",

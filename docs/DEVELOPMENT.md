@@ -1,4 +1,4 @@
-# Development guide — V0.3.3
+# Development guide
 
 ## Runtime and source layout
 
@@ -57,7 +57,6 @@ See [MACOS_APP_IDENTITY.md](MACOS_APP_IDENTITY.md) for the development bundle, p
 
 The development executable intentionally remains named `Electron` inside **Binary Studio.app**: Electron uses the executable basename for `app.isPackaged`. Renaming it incorrectly selects packaged resource paths and breaks HMR. Application identity comes from the corrected Bundle fields and native appMenu. New launch scripts and the identity acceptance helper are included in the Node TypeScript check.
 
-
 ## V0.3.4 services and acceptance
 
 Ghidra Headless remains default; `ghidraBackend=resident` selects the same engine through `GhidraWorkerProcess` and fixed packaged Python scripts. `core/JsonLineWorkerProcess` and `JsonLineWorkerProtocol` share bounded framing, queue/deadline/RSS handling with angr. Probe and session reservations are independently bounded; projects are private per session. No automatic fallback changes algorithm or backend provenance. See [PYGHIDRA_WORKER.md](PYGHIDRA_WORKER.md).
@@ -74,7 +73,6 @@ Resident Python/JVM and CPU threads additionally share the pre-spawn process/mem
 
 Packaging explicitly excludes the entire root `dist` tree, including alternative acceptance output directories, so older applications/DMGs cannot be nested in a new ASAR. The packaged checker verifies this and compares the packaged Main/preload bytes with the tested `out` build. Open/save picker returns are supplied by GUI harnesses; native analysis and saved data are real, while OS dialog rendering/clicks remain unverified.
 
-
 ## V0.3.5 projects
 
 `src/main/project` owns ProjectManager, AnnotationService, observed cache isolation, snapshot acquisition, exports and typed owner-checked IPC. `ProjectDatabase` sends only fixed operations to `resources/project/database.worker.mjs`; SQL stays in that Worker, with binding parameters, no extension loading and bounded payloads/queues/timeouts. `src/shared/project{,-schema}.ts` defines stable project/binary/run identities, addresses as hexadecimal strings and bounded JSON. `project-api.ts` adapts saved reads without spawning engines; contextBridge APIs are frozen, so the adapter proxies a mutable copy.
@@ -84,3 +82,23 @@ The close handshake requests fresh Renderer workspace state before checking Dirt
 Snapshot tasks have actual function counts, optional C/IR, 1000-function/480-result/32MiB/120-second bounds and cancellation at native query boundaries. Export jobs stream bounded JSON or produce a consistent SQLite backup, then reconstruct the saved document into a fresh database to exclude recovery free-page contents. Existing destinations, project/binary aliases and stale project ownership are rejected. Cancellation reaches a terminal state only after cleanup.
 
 Run `npm run test:project:sqlite` for normal Electron Main/Worker runtime checks; `npm run test:project:electron` for actual two-process save/restore/UI acceptance; `npm run test:project:packaged -- '<Binary Studio.app>' '<real.bstudio>'` for actual production IPC with package resources. GUI checks supply only native picker/prompt choices, use real engine output and assert offline runs create no native engine descendants. Do not run build-bearing GUI scripts concurrently.
+
+## V0.3.6 reliability and archive architecture
+
+`ProjectIndexManager` owns window-scoped cancellable jobs. `ProjectDatabase` exposes fixed worker operations for status/rebuild/cancel/resource accounting; `database.worker.mjs` yields every 128 index rows inside a transaction and rolls back on failure/cancel. Optional index metadata remains compatible with public schema/document version 1. Saved source generation and derived-index revision are checked under the write lock. Closing cancels and waits before database disposal; a queued Save must not make close wait for the entire rebuild. FTS5 absence falls back to literal LIKE search.
+
+`ProjectArchive` uses a versioned, uncompressed, bounded streaming container. A consistent SQLite backup is parsed and reconstructed into a canonical saved-only database, excluding recovery data and free-page remnants. Strict inventory validation and per-file streaming SHA256 happen on preview, transfer and import. Main owns chooser paths and owner-bound approval tokens; Renderer cannot nominate resource paths, SQL or executable content. Imported opaque native resource registration is process-local and bound to the exact project path. The UI explains this limit and always reports Reanalysis Required.
+
+`ProjectResourceManager` measures allocated pages using optional dbstat and actual file stats; it never substitutes JSON bytes for physical allocation. Its single-use approval binds owner, session epoch and expiration. Temporary cleanup checks private directory chains and file identities, rejects links/nested directories/changed inventory, and preserves unrelated files. Existing filtered cache cleanup separately reports matching counts and logical bytes. Physical file shrinkage is not promised.
+
+`ProjectSettings.vue` separates these controls from the existing project records panel. `BackgroundTasksView.vue` merges native and project jobs, including offline index/archive tasks, without loosening native-session ownership. Native close, renderer destruction and Quit cancel/await project tools; late native-dialog responses are rejected by lifecycle generation and project epoch.
+
+Focused commands are listed in README; the original full gates remain required. `test:project:crash:electron` launches normal Electron Main children with actual node:sqlite workers. `test:project:disk-full` mounts a bounded 16 MiB image and requires genuine ENOSPC, integrity and foreign-key checks, then successful save after freeing space. No test executes a target binary or simulates physical power loss.
+
+### Release matrix
+
+`.github/workflows/release-build.yml` defines macOS ARM64 (`macos-15`), macOS Intel (`macos-15-intel`), Windows x64 and Linux x64 builds on manual dispatch or version tags, with type/lint/build checks and artifact upload. Runner labels follow the [GitHub-hosted runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). The workflow is configuration until a real Actions run succeeds; it must not be labeled CI Build Verified before then. Runtime, Developer ID signing and Apple notarization require separate actual evidence. Local packaging retains the existing Application ID, profile, icons, DMG scripts and Electron security settings.
+
+Owner release waits for an in-flight Save As before database disposal; ordinary Close still refuses concurrent saving. Renderer project-open intent survives the custom dirty-project confirmation and is cleared on Cancel. These paths have an exact-value lifecycle regression and actual packaged import/Discard continuation acceptance.
+
+Additional regressions: `npm run test:monaco:diff` builds the actual Vue component in a private fixture and delays real Worker replies to exercise paired-source replacement; it asserts no asynchronous errors and no retained text models. `npm run benchmark:project:archive` streams a fixed 64 MiB RAW fixture and reports its scope honestly. `npm run test:project:tools:packaged -- <bundle.app> <genuine.bstudio>` exercises an actual unpacked or mounted app, substituting only native picker choices through a test-launch Main inspector.

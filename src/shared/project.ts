@@ -1,3 +1,4 @@
+import type { ProjectToolsApi } from './project-tools'
 import type { BinaryInfo, BinaryFunction, JsonValue } from './types'
 import type { AnalysisProvenance, EngineId } from './engines'
 export type ProjectState =
@@ -101,7 +102,7 @@ export interface ProjectCacheFilter {
   before?: string
   budgetBytes?: number
 }
-export interface ProjectApi {
+export interface ProjectApi extends ProjectToolsApi {
   onProjectPrepareClose?(listener: () => Promise<void>): () => void
   projectExportStart(kind: 'snapshot' | 'annotations' | 'cache'): Promise<ProjectExportTask | null>
   projectExportGet(id: string): Promise<ProjectExportTask>

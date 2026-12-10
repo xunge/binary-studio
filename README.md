@@ -1,6 +1,6 @@
 # Binary Studio
 
-Binary Studio is a compact Electron desktop workbench for static binary analysis. V0.3.5 adds SQLite projects and provides four independent engines through a shared manager: Rizin/rz-ghidra, radare2/r2ghidra, full Ghidra (Headless or opt-in resident PyGhidra) and angr.
+Binary Studio is a compact Electron desktop workbench for static binary analysis. V0.3.6 adds managed indexes, portable archives and crash-recovery acceptance to SQLite projects and provides four independent engines through a shared manager: Rizin/rz-ghidra, radare2/r2ghidra, full Ghidra (Headless or opt-in resident PyGhidra) and angr.
 
 Use **Settings · Analysis Engines** on the welcome screen, **Engines** in the toolbar, or **File → Analysis Engines…** to detect engines, set a custom executable, timeout, default engine and enablement. Settings persist under Electron userData. The toolbar selector reuses a separate persistent session for each engine on the current file, with unique file-offset mapping for position restoration. Closing the file releases all engine sessions.
 
@@ -26,9 +26,19 @@ Use **File · Project** or the native File menu for New/Open/Save/Save As/Close,
 
 Projects reopen as **Offline · Saved Snapshot** with original provenance, cached views, notes/bookmarks and saved Compare. Missing fields show **Not Cached**. Startup and offline reads do not start native engines. **Resume Live** verifies SHA256/size, relocates only a matching binary, and reanalyzes with a new engine session; cached views are not native engine restoration. Installation paths and global settings stay outside shared project data.
 
-Explicit saves and recoverable autosaves are separate. Untitled drafts use private recovery databases; dirty close offers Save/Discard/Cancel and stages current Renderer edits before native close/Quit. Read-only projects support offline browsing and Save As to a new writable copy. Snapshot acquisition is explicit, bounded and cooperatively cancellable; optional C/IR are unchecked initially. Exports distinguish explicitly saved SQLite snapshots from current user/cache JSON and support cancellation with private-file cleanup. Snapshot exports rebuild clean databases, excluding unsaved recovery bytes even from SQLite free pages. External binaries are referenced, not embedded.
+Explicit saves and recoverable autosaves are separate. Untitled drafts use private recovery databases; dirty close offers Save/Discard/Cancel and stages current Renderer edits before native close/Quit. Read-only projects support offline browsing and Save As to a new writable copy. Snapshot acquisition is explicit, bounded and cooperatively cancellable; optional C/IR are unchecked initially. Exports distinguish explicitly saved SQLite snapshots from current user/cache JSON and support cancellation with private-file cleanup. Snapshot exports rebuild clean databases, excluding unsaved recovery bytes even from SQLite free pages. Plain `.bstudio` projects reference external binaries; portable `.bstudiox` archives can optionally embed verified originals.
 
 See [database](docs/PROJECT_DATABASE.md), [schema](docs/PROJECT_SCHEMA.md), [recovery](docs/PROJECT_RECOVERY.md), [file format](docs/PROJECT_FILE_FORMAT.md) and [acceptance](docs/TEST_REPORT.md). Ghidra now offers **Auto** with actual probe/budget checks and recorded selection reasons; Headless remains the default.
+
+## Indexes, portable archives and resource management
+
+Open **File · Project → Project Settings** (also available in the native File menu and command palette). **Index Management** reports FTS5/fallback capability, saved-source staleness, version, category counts, allocated space and timestamps. Rebuild all, update incrementally, rebuild a category, recover derived tables, cancel or retry through Background Tasks. Only saved observations are indexed; no automatic full-program decompilation occurs. Cancellation rolls back its SQLite transaction.
+
+**Portable Archive** exports `.bstudiox` separately from the unchanged SQLite `.bstudio` format. Database Only is the default. **Include Original Binary** streams actual bytes and verifies their saved SHA256/size; optional engine resources are limited to trusted files from imports in this app process and exact project path. Preview checks version, inventory, budgets and every SHA256 before extraction. Import requires approval and a new destination directory, preserves public cached analysis, and never executes embedded files. Native engines remain **Reanalysis Required**. Unsupported compression and unsafe paths/links/duplicates are rejected. Export/import/verification can be cancelled; incomplete output is not published.
+
+**Resources** reports database/WAL/SHM sizes and allocated user/cache/index/workspace pages (Unknown when `dbstat` is unavailable), plus managed snapshot/native/temporary files. Cleanup presents its impact and asks for confirmation. User notes, renames, bookmarks, edit history, workspace and historical comparisons remain protected. Temporary cleanup only touches the private Main-managed project directory.
+
+See [index management](docs/INDEX_MANAGEMENT.md), [portable format and security](docs/PROJECT_ARCHIVE.md), [actual crash/ENOSPC tests](docs/CRASH_RECOVERY.md) and [GUI acceptance](docs/PROJECT_TOOLS_GUI.md). SIGKILL tests are not physical power-loss verification. Cross-platform CI configuration does not establish runtime or signing/notarization results.
 
 ## Requirements
 
@@ -55,6 +65,14 @@ npm run test:electron:stage-b
 npm run test:identity
 npm run test:project:sqlite
 npm run test:project:electron
+npm run test:project:index
+npm run test:project:archive
+npm run test:project:crash
+npm run test:project:crash:electron
+npm run test:project:disk-full # macOS private 16 MiB test image, never host disk exhaustion
+npm run test:project:tools
+npm run test:monaco:diff
+npm run benchmark:project:archive
 npm run build
 ```
 

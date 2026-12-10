@@ -418,6 +418,9 @@ app.whenReady().then(async () => {
           'Close Project',
           'Recent Projects',
           'Project Properties',
+          'Project Settings / Index Management',
+          'Import Portable Project',
+          'Export Portable Project',
           'Export Project'
         ].map((label, index) => ({
           label,
@@ -430,6 +433,9 @@ app.whenReady().then(async () => {
               'project-close',
               'project-recent',
               'project-properties',
+              'project-settings',
+              'project-portable-import',
+              'project-portable-export',
               'project-export'
             ][index]!
           )

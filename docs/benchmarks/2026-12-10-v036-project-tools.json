@@ -1,0 +1,15 @@
+{
+  "fullIndexMs": 56.74725000000012,
+  "incrementalIndexMs": 0.8490830000000642,
+  "indexRecords": 5,
+  "exportMs": 381.8230000000003,
+  "archiveBytes": 67361352,
+  "importMs": 362.0442499999999,
+  "realFunctions": 5,
+  "realInstructions": 41,
+  "nativePidsReaped": 1,
+  "electron": "44.11.6",
+  "node": "24.22.3",
+  "screenshot": "/tmp/binary-studio-project-tools.png",
+  "scope": "Real Rizin ARM64 Mach-O with inert64MiB tail, normal Electron; one local run, no target execution."
+}

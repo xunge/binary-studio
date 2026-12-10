@@ -1,3 +1,9 @@
+import type {
+  ProjectIndexRequest,
+  ProjectIndexProgress,
+  ProjectIndexResult,
+  ProjectIndexStatus
+} from '../../shared/project-index.ts'
 import { resourceBudget } from '../analysis/ResourceBudget.ts'
 import { Worker } from 'node:worker_threads'
 import { existsSync } from 'node:fs'
@@ -32,6 +38,8 @@ export class ProjectDatabase {
   private readonly worker: Worker
   private readonly release: () => void
   private sequence = 0
+  private indexProgress?: (progress: ProjectIndexProgress) => void
+  private indexRunning = false
   private closed = false
   private closing?: Promise<void>
   private pending = new Map<
@@ -56,6 +64,14 @@ export class ProjectDatabase {
     }
     this.worker.on('message', (message) => {
       if (!message || typeof message.id !== 'number') return
+      if (message.progress) {
+        try {
+          this.indexProgress?.(message.progress)
+        } catch {
+          /* observers do not control the transaction */
+        }
+        return
+      }
       const pending = this.pending.get(message.id)
       if (!pending) return
       clearTimeout(pending.timer)
@@ -109,7 +125,7 @@ export class ProjectDatabase {
     return new Promise((resolveResult, reject) => {
       const timer = setTimeout(
         () => this.fail(new Error('Project database operation timed out')),
-        30000
+        operation === 'indexStart' || this.indexRunning ? 30 * 60 * 1000 : 30000
       )
       this.pending.set(id, { resolve: resolveResult, reject, timer })
       try {
@@ -143,12 +159,47 @@ export class ProjectDatabase {
       text: string
     }>
   }
+  resourceUsage(): Promise<{
+    categories: {
+      userData: number | null
+      analysisCache: number | null
+      searchIndex: number | null
+      workspace: number | null
+    }
+    databaseBytes: number
+    walBytes: number
+    shmBytes: number
+    bytesMethod: 'dbstat' | 'unavailable'
+  }> {
+    return this.request('resourceUsage') as ReturnType<ProjectDatabase['resourceUsage']>
+  }
+  indexStatus(): Promise<ProjectIndexStatus> {
+    return this.request('indexStatus') as Promise<ProjectIndexStatus>
+  }
+  async startIndex(
+    request: ProjectIndexRequest,
+    onProgress?: (progress: ProjectIndexProgress) => void
+  ): Promise<ProjectIndexResult> {
+    if (this.indexRunning) throw new Error('An index task is already running')
+    this.indexRunning = true
+    this.indexProgress = onProgress
+    try {
+      return (await this.request('indexStart', request)) as ProjectIndexResult
+    } finally {
+      this.indexRunning = false
+      this.indexProgress = undefined
+    }
+  }
+  async cancelIndex(): Promise<void> {
+    await this.request('indexCancel')
+  }
   async runtime(): Promise<ProjectDatabaseRuntime> {
     return (await this.request('runtime')) as ProjectDatabaseRuntime
   }
   close(): Promise<void> {
     if (this.closed) return Promise.resolve()
     if (this.closing) return this.closing
+    if (this.indexRunning) void this.cancelIndex().catch(() => {})
     this.closing = (async () => {
       try {
         await this.request('close')

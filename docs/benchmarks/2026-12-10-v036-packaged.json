@@ -1,0 +1,29 @@
+{
+  "acceptance": "packaged-project-tools",
+  "bundle": "/Volumes/Binary Studio 0.3.6-arm64/Binary Studio.app",
+  "fixture": "/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-project-gui-2asXrn/gui-copy.bstudio",
+  "url": "file:///Volumes/Binary%20Studio%200.3.6-arm64/Binary%20Studio.app/Contents/Resources/app.asar/out/renderer/index.html",
+  "fullIndexMs": 361.7748330000004,
+  "exportMs": 418.6202080000003,
+  "importMs": 313.6058329999996,
+  "archiveBytes": 3930388,
+  "cachedQueries": 20,
+  "runs": 4,
+  "annotations": 1,
+  "comparisons": 1,
+  "nativePidsObserved": 0,
+  "normalExit": {
+    "code": 0,
+    "signal": null
+  },
+  "sha256Verified": true,
+  "cancelledExportUnpublished": true,
+  "applicationVersion": "0.3.6",
+  "dmg": "dist/v036-release/Binary Studio-0.3.6-arm64.dmg",
+  "dmgBytes": 170108946,
+  "dmgSha256": "e6f164e1a78104587d73e4a1d48108707d00109e066c3b58b96ae3e9cbb5715b",
+  "dmgReadOnlyMounted": true,
+  "developerIdSigned": false,
+  "notarized": false,
+  "scope": "Actual mounted ARM64 DMG on macOS; Main inspector substitutes native dialog choices only. Native engine caches are genuine prior analysis, not restored native sessions."
+}

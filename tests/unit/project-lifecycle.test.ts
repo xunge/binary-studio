@@ -439,3 +439,30 @@ test('unsaved drafts expose recoverable edits after manager restart', async () =
     await rm(directory, { recursive: true, force: true })
   }
 })
+
+test('owner release during Save As drains the write, reopens exact data and releases the database', async () => {
+  const f = await fixture(),
+    manager = new ProjectManager()
+  const target = join(f.dir, 'released.bstudio')
+  let saving: Promise<unknown> | undefined
+  try {
+    await manager.open(1, f.path)
+    await manager.update(1, { releaseDuringSave: 'committed' })
+    saving = manager.save(1, target)
+    await Promise.all([saving, manager.closeAll()])
+    assert.equal(manager.get(1), null)
+    const reopened = await ProjectDatabase.open(target)
+    try {
+      assert.equal(
+        ((await reopened.load()) as ProjectDocument).workspace.releaseDuringSave,
+        'committed'
+      )
+    } finally {
+      await reopened.close()
+    }
+  } finally {
+    await saving?.catch(() => {})
+    await manager.closeAll()
+    await f.cleanup()
+  }
+})

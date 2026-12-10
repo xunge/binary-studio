@@ -10,6 +10,7 @@ import type {
   Instruction
 } from '../../shared/types'
 import Workbench from './components/Workbench.vue'
+import ProjectSettings from './components/ProjectSettings.vue'
 import ProjectPanel from './components/ProjectPanel.vue'
 import type {
   ProjectHandle,
@@ -30,6 +31,7 @@ import { useComparisonStore } from './stores/comparison'
 const project = shallowRef<ProjectHandle | null>(null)
 const exportTask = shallowRef<ProjectExportTask | null>(null)
 const projectPanelOpen = ref(false)
+const projectSettingsOpen = ref(false)
 const snapshotTask = shallowRef<ProjectSnapshotTask>()
 const projectClosePrompt = ref(false)
 const offline = ref(false)
@@ -138,6 +140,7 @@ async function saveProject(saveAs = false): Promise<boolean> {
     return false
   }
 }
+let pendingProjectOpen: { path?: string; readOnly: boolean } | null = null
 async function closeProject(disposition?: 'save' | 'discard' | 'cancel'): Promise<boolean> {
   if (!project.value) return true
   if (!disposition && (workspaceDirty.value || project.value.state === 'Dirty')) {
@@ -146,6 +149,7 @@ async function closeProject(disposition?: 'save' | 'discard' | 'cancel'): Promis
   }
   if (disposition === 'cancel') {
     projectClosePrompt.value = false
+    pendingProjectOpen = null
     return false
   }
   if (disposition === 'save' && !(await saveProject())) return false
@@ -159,6 +163,9 @@ async function closeProject(disposition?: 'save' | 'discard' | 'cancel'): Promis
   snapshotTask.value = undefined
   workspaceDirty.value = false
   comparison.reset()
+  const pending = pendingProjectOpen
+  pendingProjectOpen = null
+  if (pending) await openProject(pending.path, pending.readOnly)
   return true
 }
 async function newProject(): Promise<void> {
@@ -233,7 +240,10 @@ async function restoreProject(handle: ProjectHandle, runId?: string): Promise<vo
   workspaceDirty.value = false
 }
 async function openProject(path?: string, readOnly = false): Promise<void> {
-  if (!(await closeProject())) return
+  if (!(await closeProject())) {
+    if (projectClosePrompt.value) pendingProjectOpen = { path, readOnly }
+    return
+  }
   try {
     const handle = await analysis.projectOpen(path, readOnly)
     if (handle) {
@@ -279,6 +289,12 @@ async function projectAction(command: string): Promise<void> {
   if (command === 'project-recent') {
     const menu = document.querySelector<HTMLDetailsElement>('.project-bar details')
     if (menu) menu.open = true
+    return
+  }
+  if (
+    ['project-settings', 'project-portable-export', 'project-portable-import'].includes(command)
+  ) {
+    projectSettingsOpen.value = true
     return
   }
   if (!project.value) return
@@ -347,9 +363,28 @@ async function recoverProject(): Promise<void> {
     error.value = String(cause)
   }
 }
+async function openNewBinary(): Promise<void> {
+  if (!(await closeProject())) return
+  projectSettingsOpen.value = false
+  await open()
+}
 async function clearProjectCache(engine?: EngineId, filter?: ProjectCacheFilter): Promise<void> {
   try {
-    if (confirm('Clear regenerable analysis cache? User annotations are preserved.'))
+    const selected =
+      project.value?.document.runs
+        .filter((run) => !engine || run.provenance.engineId === engine)
+        .flatMap((run) => run.cache)
+        .filter(
+          (entry) =>
+            (!filter?.methods?.length || filter.methods.includes(entry.method)) &&
+            (!filter?.before || entry.createdAt < filter.before)
+        ) ?? []
+    const bytes = new TextEncoder().encode(JSON.stringify(selected)).byteLength
+    if (
+      confirm(
+        `Clear up to ${selected.length} cached results (${bytes.toLocaleString()} logical JSON bytes; allocated disk space Unknown)?${filter?.budgetBytes !== undefined ? ` Retain a ${filter.budgetBytes}-byte payload budget.` : ''} User annotations, renames, bookmarks, edit history, workspace and historical comparisons are preserved. Save explicitly to persist.`
+      )
+    )
       project.value = await analysis.projectClearCache(engine, filter)
   } catch (cause) {
     error.value = String(cause)
@@ -1134,6 +1169,7 @@ onUnmounted(() => {
         ><button :disabled="!project" @click="closeProject()">Close Project</button
         ><button :disabled="!project" @click="projectPanelOpen = true">
           Project Properties / Export</button
+        ><button @click="projectSettingsOpen = true">Project Settings</button
         ><span>Recent Projects</span
         ><button v-for="path in recentProjects" :key="path" @click="openProject(path)">
           {{ path }}
@@ -1147,6 +1183,24 @@ onUnmounted(() => {
     ><button v-if="offline" @click="resumeLive">Resume Live</button
     ><span v-if="project">{{ project.binaryStatus }} · {{ project.document.runs.at(-1)?.id }}</span>
   </div>
+  <ProjectSettings
+    v-if="projectSettingsOpen"
+    :project="project"
+    :api="analysis"
+    @new-binary="openNewBinary"
+    @close="projectSettingsOpen = false"
+    @imported="
+      (path) => {
+        projectSettingsOpen = false
+        void openProject(path)
+      }
+    "
+    @changed="
+      async () => {
+        project = await analysis.projectGet()
+      }
+    "
+  />
   <ProjectPanel
     v-if="project && projectPanelOpen"
     :project="project"

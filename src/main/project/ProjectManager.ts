@@ -371,8 +371,22 @@ export class ProjectManager {
     this.observed.delete(owner)
     this.binaries.delete(owner)
   }
+  database(owner: number): ProjectDatabase {
+    const session = this.require(owner)
+    if (session.closing || session.saving) throw Error('Project is saving or closing')
+    if (!session.db) throw Error('Save the project before managing database resources')
+    return session.db
+  }
+  /** A destroyed owner cannot retry Close. Drain any in-flight Save As before disposal. */
+  async release(owner: number): Promise<void> {
+    const session = this.sessions.get(owner)
+    if (!session) return
+    while (this.sessions.get(owner) === session && (session.saving || session.closing))
+      await new Promise<void>((resolve) => setTimeout(resolve, 10))
+    if (this.sessions.get(owner) === session) await this.close(owner)
+  }
   async closeAll(): Promise<void> {
-    await Promise.all([...this.sessions.keys()].map((owner) => this.close(owner)))
+    await Promise.all([...this.sessions.keys()].map((owner) => this.release(owner)))
   }
   async recentProjects(): Promise<string[]> {
     if (this.userData && !this.recent.length) {

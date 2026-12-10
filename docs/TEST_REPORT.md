@@ -1,3 +1,144 @@
+# Binary Studio V0.3.6 Verification Report
+
+Acceptance: **2026-12-09–10**, Asia/Shanghai. Existing V0.3.5 source was extended in place. Engines/dependencies were not reinstalled or upgraded; no target binary was executed. Version was promoted to **0.3.6** after the core tests passed. Earlier unsuccessful runs are not counted as passes.
+
+## Environment and original gates
+
+Actual host: macOS ARM64, Apple M5, 16 GiB RAM. Host Node 24.11.1; normal and packaged Electron **44.11.6**, embedded Node **24.22.3**, SQLite **3.54.1**, FTS5 available in Main and the database Worker. Existing Rizin 0.9.1/rz-ghidra 0.9.0, radare2/r2ghidra 6.2.6, Ghidra 12.2/JDK 25.0.5.1, angr 10.0.7/Python 3.12.16 remain independent.
+
+| Command                            | Exit | Actual result                                                                          |
+| ---------------------------------- | ---: | -------------------------------------------------------------------------------------- |
+| `npm run typecheck`                |    0 | Main/Preload and Renderer passed; repeated in final production builds                  |
+| `npm run lint -- --max-warnings=0` |    0 | **0 errors, 0 warnings**                                                               |
+| `npm test`                         |    0 | **285 passed, 0 skipped**; original 255 retained                                       |
+| `npm run test:integration`         |    0 | **109 passed, 0 skipped**, final run 308.97 s; original 95 retained                    |
+| `npm run test:worker`              |    0 | **24 Python tests passed**, 15 angr + 9 PyGhidra; original format matrix retained      |
+| `npm run test:electron`            |    0 | Original real four-engine/Compare/IR/export/navigation/process-cleanup scenario passed |
+| `npm run test:identity`            |    0 | Brand/menu/title/profile/settings/devtools/security assertions passed                  |
+| `npm run build`                    |    0 | Actual Main/Preload/Renderer/Workers production build, version 0.3.6                   |
+
+The final integration run includes the new three-format archive cases and 11 Node crash scenarios. The same 11 crash cases also passed under normal Electron children; they are not counted as 22 distinct scenarios. Experimental node:sqlite/module-format, npm mirror-config and hdiutil deprecation notices are environment/runtime notices, not ESLint warnings. No failed or skipped test has been relabeled as passed.
+
+## Index management and resource protection
+
+Project Settings exposes saved-source FTS5 management, version/staleness/category/time/count/allocated-page status, full/incremental/category rebuild, cleanup/recovery, cooperative cancellation and failed-task retry through Background Tasks. Offline tasks do not invoke native-session APIs. FTS5 absence retains literal LIKE search. Old schema-1 projects remain readable; optional regenerable `index_metadata` does not bump the public SQLite/document schema.
+
+Eight index cases check actual SQLite rebuilds/incremental comparison, source generations, external writers, corruption recovery, FTS fallback, mid-batch cancellation and rollback. Thirteen resource cases verify user comments/names/bookmarks, workspace, configuration, edit history and historical comparisons survive cleanup; single-use owner/epoch/expiry/inventory guards; unsafe directory/link rejection; a real 2,048-file allowed cleanup and the 2,049-file limit. A further lifecycle regression proves release during Save As drains the write and reopens the exact committed value. The ordinary Close API retains its existing in-flight-save guard.
+
+Measurements are one local run, not a throughput guarantee:
+
+| Fixture / measured operation          |     Full | Incremental | Scope                                                                                                      |
+| ------------------------------------- | -------: | ----------: | ---------------------------------------------------------------------------------------------------------- |
+| Saved 15,000-function document        | 57.79 ms |    35.21 ms | Synthetic saved rows, host Node Worker; unchanged incremental examined 30,000 work items, changed 0        |
+| Real Rizin ARM64 project, 5 functions | 56.75 ms |    0.849 ms | GUI roundtrip / worker time respectively; [raw observation](benchmarks/2026-12-10-v036-project-tools.json) |
+
+Large-cache values use existing bounds; no whole-program decompilation is started to build pseudocode indexes. Per-category counts for cache-backed data mean observed result entries, not every string inside each result. `dbstat` allocation is used where available, Unknown otherwise. DB/WAL/SHM are measured separately; cleanup does not promise immediate physical file shrinkage or run VACUUM. Temporary cleanup only touches Main-managed private project files, never arbitrary project-supplied paths or active archive staging.
+
+## Portable format, binary embedding and native resources
+
+`.bstudio` remains directly openable SQLite schema/document v1. `.bstudiox` is an independent **uncompressed streaming container v1**: `BSTUDIOX\n`, uint32BE manifest byte length, UTF-8 JSON, then inventory-ordered file bytes. Limits: 1 MiB manifest, 1,024 entries, 8 GiB per resource, 16 GiB total, 256 KiB streaming chunks; existing 1 GiB SQLite-open and 64 MiB saved-document limits also apply. This is not ZIP. ZIP/compressed input is rejected, so decompression bombs are not processed or claimed as supported ZIP extraction.
+
+Saved-only canonical databases are rebuilt from a consistent SQLite backup; WAL is not ignored and recovery/free-page bytes are excluded. Export/import publish only completed output to absent destinations. Cancellation, owner-bound preview tokens, version/schema compatibility, inventory SHA256, duplicate/case-collision/path/traversal/link/type/size checks and source-change checks are exercised. Embedded binary SHA256 **and size** must match the saved binary identity before linking caches; mismatches publish nothing and offer independent new-binary analysis rather than reusing old identity.
+
+Actual generated **ARM64 Mach-O, x64 ELF and x64 PE** roundtrips preserve exact embedded bytes and user records, including relocation and removal of the external original. All resource hashes are verified during preview/import; files are never executed. Database-only is the default; original binaries are optional. Main-only opaque engine-file inventory is implemented and tested with a labeled fixture. Current adapters do not expose durable native projects: imported opaque resources can be re-exported only in this app process and exact project path. Public caches survive; native sessions always remain **Reanalysis Required**. Native engine session/project restoration is not implemented or claimed. Portable snapshots preserve the canonical document; internal Save/Recover operation audit rows are regenerated rather than exported as a separate historical audit stream.
+
+| Archive observation                            |    Export | SHA preview |    Import | Size / scope                                                                                                                      |
+| ---------------------------------------------- | --------: | ----------: | --------: | --------------------------------------------------------------------------------------------------------------------------------- |
+| Deterministic 64 MiB RAW                       | 133.49 ms |    26.77 ms | 107.45 ms | 67,285,891 bytes; host Node, synthetic bytes, no analysis; [reproducible result](benchmarks/2026-12-09-v036-archive-service.json) |
+| Real ARM64 GUI sample with inert 64 MiB tail   | 381.82 ms |    Verified | 362.04 ms | 67,361,352 bytes; actual Rizin functions/assembly; [result](benchmarks/2026-12-10-v036-project-tools.json)                        |
+| Mounted DMG, genuine saved four-engine project | 418.62 ms |    Verified | 313.61 ms | 3,930,388 bytes; [packaged result](benchmarks/2026-12-10-v036-packaged.json)                                                      |
+
+The RAW benchmark streamed fixed chunks and sampled RSS every 5 ms: observed increase 13,975,552 bytes. Sampling can miss short peaks; this is not a formal peak-memory bound or cold-cache result.
+
+## Crash, WAL and actual ENOSPC
+
+`npm run test:project:crash:electron` passed **11/11**, no skips, using normal Electron Main children and actual SQLite Workers. The Node counterparts are included in the 109 integration cases. Barriers exercise actual pending save/autosave, normal close, SIGKILL inside an uncommitted SQL transaction, acknowledged uncheckpointed WAL, Save As interruption, lock contention/external modification, corruption, backup restore, repeated actual recovery and migration idempotence. Every recovery checks real payloads plus `PRAGMA integrity_check` = `ok` and empty `PRAGMA foreign_key_check`; killed/native child PIDs are asserted reaped.
+
+`npm run test:project:disk-full` passed **1/1** using a private maximum **16 MiB mounted HFS+ image**. The kernel returned actual ENOSPC after 15,990,784 filler bytes; the old committed document and relational integrity survived, and a later save succeeded after removing filler. A separate SQLite `max_page_count` test remains explicitly a controlled SQLITE_FULL injection. No host filesystem was filled, no sudo was used, and images/processes were cleaned up. These are process-kill/filesystem tests, **not physical power-loss verification**.
+
+## GUI and actual ARM64 DMG acceptance
+
+- `test:project:sqlite`: Electron Main/Worker SQLite versions and FTS5 agree, write/read-only/backup/recovery separation passed.
+- `test:project:electron`: independent real writer/reader Electron processes restored four actual engine runs, 20 saved queries, notes, Compare and native-close staging, with zero offline engine startup.
+- `test:project:tools`: actual ARM64 Rizin functions/assembly, visible index/incremental/task/resource-confirmation controls, cancelled export with no destination, embedded-original export, verified preview/import, cached assembly and committed-autosave recovery passed; actual Rizin PID exited.
+- `test:monaco:diff`: actual Vue component + Monaco Worker with delayed real replies reproduced the old line-range error, then passed with zero errors, 1,142 replies, correct final 29/21-line models and zero retained models after unmount. The complete four-engine GUI was rerun after the fix without that error.
+- Fresh unpacked **and readonly-mounted DMG** apps passed `test:project:packaged` and `test:project:tools:packaged`. Both launch the actual `.app` from a private cwd/profile outside the repository. Packaged Main/Preload and external database Worker hashes match the tested output. Read-only browsing, actual SQLite draft writes, managed-index rebuilding, cancellation, SHA preview, binary-embedded export/import, 20 exact cached results across four runs, one user record and one historical comparison passed. Native PID count remained zero; app exit was normal. The imported-path continuation after the dirty-project confirmation is now exercised, rather than bypassing the prompt.
+
+Packaged tools substitute only native dialog choices through a test-launch Main inspector; Renderer uses the real sandboxed Preload/IPC and visible controls. This does not add a production fixture flag, arbitrary filesystem API, SQL interface or analysis response mock. Manual native-dialog clicks and visual Finder/Dock/system-menu inspection are not claimed.
+
+Artifact: `dist/v036-release/Binary Studio-0.3.6-arm64.dmg`, **170,108,946 bytes**, SHA256 `e6f164e1a78104587d73e4a1d48108707d00109e066c3b58b96ae3e9cbb5715b`. Info.plist reports 0.3.6/Binary Studio; Application ID/profile/security settings remain unchanged. Local build is unsigned/non-notarized. The readonly DMG was detached after successful acceptance.
+
+## Regressions fixed and remaining limits
+
+Fixed during actual checks: SQLite automatic rollback masking the original SQLITE_FULL; linked/changed private cleanup inventory and stale epoch approvals; quadratic temporary cleanup and repeated large-document clones; late-dialog approval reuse after close; close waiting behind indexing; abandoned-owner Save As disposal; Monaco asynchronous stale line ranges and owned-viewmodel cleanup; losing the imported project path after a Save/Discard/Cancel prompt. Initial template parsing/type/test harness failures were corrected and their checks rerun; they are not ignored passes.
+
+The macOS ARM64/x64, Windows x64 and Linux x64 release matrix is **configured but has not run in GitHub Actions**. No CI Build Verified, x64 runtime, Windows/Linux runtime, Developer ID signature or Apple notarization claim is made. Existing optional offline panels can report **Not Cached** for unobserved queries; they do not silently run an engine. Existing ResizeObserver notifications remain visible in some dock/Monaco layouts. No new dynamic debugging, AI, PDG, Binary Diff or multi-file workspace was added. Native project restoration, compressed archives, archive encryption/signatures and exhaustive hostile-input fuzzing remain unsupported/unverified.
+
+See [archive format](PROJECT_ARCHIVE.md), [indexes](INDEX_MANAGEMENT.md), [crash methodology](CRASH_RECOVERY.md), [GUI scope](PROJECT_TOOLS_GUI.md) and the preserved earlier reports below.
+
+## Actual changed files
+
+- `.github/workflows/release-build.yml`
+- `CHANGELOG.md`
+- `README.md`
+- `docs/CRASH_RECOVERY.md`
+- `docs/DEVELOPMENT.md`
+- `docs/INDEX_MANAGEMENT.md`
+- `docs/PROJECT_ARCHIVE.md`
+- `docs/PROJECT_DATABASE.md`
+- `docs/PROJECT_FILE_FORMAT.md`
+- `docs/PROJECT_RECOVERY.md`
+- `docs/PROJECT_SCHEMA.md`
+- `docs/PROJECT_TOOLS_GUI.md`
+- `docs/TEST_REPORT.md`
+- `docs/benchmarks/2026-12-09-v036-archive-service.json`
+- `docs/benchmarks/2026-12-10-v036-packaged.json`
+- `docs/benchmarks/2026-12-10-v036-project-tools.json`
+- `docs/superpowers/plans/2026-12-09-v036-reliability.md`
+- `package-lock.json`
+- `package.json`
+- `resources/project/database.worker.mjs`
+- `scripts/benchmark-project-archive.mts`
+- `scripts/check-monaco-diff.mts`
+- `scripts/check-packaged-project-tools.mts`
+- `scripts/check-project-crash.mts`
+- `scripts/check-project-tools-window.mts`
+- `src/main/index.ts`
+- `src/main/project/ProjectDatabase.ts`
+- `src/main/project/ProjectIndex.ts`
+- `src/main/project/ProjectManager.ts`
+- `src/main/project/ProjectResources.ts`
+- `src/main/project/archive/ProjectArchive.ts`
+- `src/main/project/archive/container.ts`
+- `src/main/project/project-ipc.ts`
+- `src/main/project/project-tools-ipc.ts`
+- `src/preload/index.ts`
+- `src/renderer/src/App.vue`
+- `src/renderer/src/components/MonacoDiffEditor.vue`
+- `src/renderer/src/components/ProjectSettings.vue`
+- `src/renderer/src/lib/commands.ts`
+- `src/renderer/src/views/BackgroundTasksView.vue`
+- `src/shared/archive.ts`
+- `src/shared/project-index.ts`
+- `src/shared/project-tools.ts`
+- `src/shared/project.ts`
+- `tests/crash/child.mts`
+- `tests/crash/disk-full.test.ts`
+- `tests/crash/fixture.ts`
+- `tests/crash/process.ts`
+- `tests/integration/project-archive-formats.test.ts`
+- `tests/integration/project-crash.test.ts`
+- `tests/unit/project-archive.test.ts`
+- `tests/unit/project-index.test.ts`
+- `tests/unit/project-lifecycle.test.ts`
+- `tests/unit/project-resources.test.ts`
+
+---
+
+# Earlier verification history
+
+The following records describe their named historical versions, not current V0.3.6 limitations or counts.
+
 # Binary Studio V0.3.3 Verification Report
 
 Acceptance date: **2026-12-02**, Asia/Shanghai. Actual development/benchmark observations were made across December 1–2 on macOS ARM64, Apple M5, 10 logical CPUs and 16 GiB RAM. Counts below describe the current changes; earlier failed runs are not counted as passed.
@@ -217,18 +358,18 @@ Environment: Rizin 0.9.1 / rz-ghidra 0.9.0; radare2 / r2ghidra 6.2.6; Ghidra 12.
 
 ### Required checks
 
-| Command | Exit | Actual result |
-| --- | ---: | --- |
-| `npm run typecheck` | 0 | Main, preload, Renderer and typed launch/package helpers |
-| `npm run lint` | 0 | 0 errors, 0 warnings; independent no-cache ESLint also passed |
-| `npm test` | 0 | **199 passed, 0 failed/cancelled/skipped** in the latest follow-up (196 in the first complete sequence; three further lifecycle regressions added) |
-| `npm run test:integration` | 0 | **92 passed, 0 failed/cancelled/skipped**; true Rizin/radare2/Ghidra/angr and resident parity/lifecycle, Mach-O O0–O3/strip plus ELF/PE fixtures |
-| `npm run test:worker` | 0 | **15 angr + 9 PyGhidra passed**, including real JVM initialization/lazy query/native decompiler/cleanup; no interpreter-based skip |
-| `npm run test:electron` | 0 | Original complete GUI, engine switching, Compare, Monaco Diff, JSON/JSONL/CSV native-save exports, annotations, decompiler clicks, drag import and owned PID cleanup |
-| `npm run test:identity` | 0 | Actual app/menu/title/Dock bitmap/profile/settings/devtools/security assertions |
-| `npm run build` | 0 | Production Main/preload/Renderer and Monaco workers; generated controlled search worker synchronized |
-| `npm run test:electron:stage-b` | 0 | Real early-open startup, default Function/Linear mode, unmapped navigation and stale-view clearing, strings/functions/mnemonics/bytes search, VA and raw-offset Hex navigation, explicit C index/cancel, task panel, RzIL/High P-code paging and full native-dialog IR export |
-| `npm run test:electron:resident` | 0 | Backend chosen through actual Settings; real assembly/C, three-function switching, no C while inactive, one target JVM and observed Python/JVM/native PID cleanup |
+| Command                          | Exit | Actual result                                                                                                                                                                                                                                                                 |
+| -------------------------------- | ---: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`              |    0 | Main, preload, Renderer and typed launch/package helpers                                                                                                                                                                                                                      |
+| `npm run lint`                   |    0 | 0 errors, 0 warnings; independent no-cache ESLint also passed                                                                                                                                                                                                                 |
+| `npm test`                       |    0 | **199 passed, 0 failed/cancelled/skipped** in the latest follow-up (196 in the first complete sequence; three further lifecycle regressions added)                                                                                                                            |
+| `npm run test:integration`       |    0 | **92 passed, 0 failed/cancelled/skipped**; true Rizin/radare2/Ghidra/angr and resident parity/lifecycle, Mach-O O0–O3/strip plus ELF/PE fixtures                                                                                                                              |
+| `npm run test:worker`            |    0 | **15 angr + 9 PyGhidra passed**, including real JVM initialization/lazy query/native decompiler/cleanup; no interpreter-based skip                                                                                                                                            |
+| `npm run test:electron`          |    0 | Original complete GUI, engine switching, Compare, Monaco Diff, JSON/JSONL/CSV native-save exports, annotations, decompiler clicks, drag import and owned PID cleanup                                                                                                          |
+| `npm run test:identity`          |    0 | Actual app/menu/title/Dock bitmap/profile/settings/devtools/security assertions                                                                                                                                                                                               |
+| `npm run build`                  |    0 | Production Main/preload/Renderer and Monaco workers; generated controlled search worker synchronized                                                                                                                                                                          |
+| `npm run test:electron:stage-b`  |    0 | Real early-open startup, default Function/Linear mode, unmapped navigation and stale-view clearing, strings/functions/mnemonics/bytes search, VA and raw-offset Hex navigation, explicit C index/cancel, task panel, RzIL/High P-code paging and full native-dialog IR export |
+| `npm run test:electron:resident` |    0 | Backend chosen through actual Settings; real assembly/C, three-function switching, no C while inactive, one target JVM and observed Python/JVM/native PID cleanup                                                                                                             |
 
 The checked-in [gate status records](benchmarks/2026-12-03-v034-release-gates.json) retain actual exit statuses/durations and follow-up results. The combined integration run took 345.609 seconds while the initial large GUI acceptance was also active; elapsed time is not a standalone performance claim. The final reviewed full integration run passed all 92 tests in 338.803 seconds; final unit recheck passed 199 in 1.487 seconds. All substantive assertions use real content, exact ranges/counters or operating-system PID checks, not simply successful promises.
 
@@ -284,25 +425,24 @@ The complete [working-tree file manifest](benchmarks/2026-12-03-v034-changed-fil
 - Mounted Info.plist verified version **0.3.4**, both Bundle names, `com.binarystudio.app`, developer-tools category and `icon.icns`. Every shipped engine resource was SHA256-compared with its maintained source; icon bytes match the existing brand ICNS. Exact resources and metadata are in [packaged acceptance JSON](benchmarks/2026-12-03-v034-packaged.json).
 - This is an unsigned, non-notarized local artifact. Production Hardened Runtime/entitlements and Renderer security were not weakened. It is not a Developer ID/notarization or native visual acceptance claim.
 
-
 ## V0.3.5 acceptance — 2026-12-09
 
 The working tree was inspected at V0.3.4 before implementation. No database driver, native addon, engine installation or upgrade was added. Normal Electron Main **and its real Worker** report Electron44.11.6, Node24.22.3, SQLite3.54.1 and FTS5 available. System Node results were not used as a substitute for packaged Electron acceptance.
 
-| Check | Exit | Actual result |
-| --- | ---: | --- |
-| `npm run typecheck` | 0 | Main/preload/Renderer and existing typed helpers |
-| `npm run lint -- --max-warnings=0` | 0 | Zero ESLint errors/warnings |
-| `npm test` | 0 | **255 passed, zero failed/skipped/cancelled** |
-| `npm run test:integration` | 0 | **95 passed, zero failed/skipped/cancelled**, 268.416 seconds on the Dec9 rerun |
-| `npm run test:worker` | 0 | **15 angr + 9 PyGhidra**, no skipped native JVM test |
-| `npm run test:electron` | 0 | Full original real four-engine GUI/Compare/Monaco Diff/export/annotation/navigation/PID scenarios |
-| `npm run test:identity` | 0 | Brand/menu/icon/title/profile/settings/devtools/security assertions |
-| `npm run build` | 0 | Main/preload/Renderer/Monaco production outputs |
-| Normal Electron SQLite runtime helper | 0 | Main+Worker actual SQLite, FTS, save/recovery, readonly and consistent backup |
-| Project two-process GUI helper | 0 | New/Save/Save As, real four-engine data/Compare/notes, restart offline, export, native close staging/Cancel, Dirty Cancel/Discard |
-| Existing Stage B GUI helper | 0 | Linear/search/RzIL/IR paging/native export/cancellation and changed-source retry rejection |
-| Local ARM64 app and mounted DMG | 0 | Actual packaged SQLite Worker, saved four-engine data, readonly enforcement, draft writes, no native analysis subprocesses |
+| Check                                 | Exit | Actual result                                                                                                                     |
+| ------------------------------------- | ---: | --------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`                   |    0 | Main/preload/Renderer and existing typed helpers                                                                                  |
+| `npm run lint -- --max-warnings=0`    |    0 | Zero ESLint errors/warnings                                                                                                       |
+| `npm test`                            |    0 | **255 passed, zero failed/skipped/cancelled**                                                                                     |
+| `npm run test:integration`            |    0 | **95 passed, zero failed/skipped/cancelled**, 268.416 seconds on the Dec9 rerun                                                   |
+| `npm run test:worker`                 |    0 | **15 angr + 9 PyGhidra**, no skipped native JVM test                                                                              |
+| `npm run test:electron`               |    0 | Full original real four-engine GUI/Compare/Monaco Diff/export/annotation/navigation/PID scenarios                                 |
+| `npm run test:identity`               |    0 | Brand/menu/icon/title/profile/settings/devtools/security assertions                                                               |
+| `npm run build`                       |    0 | Main/preload/Renderer/Monaco production outputs                                                                                   |
+| Normal Electron SQLite runtime helper |    0 | Main+Worker actual SQLite, FTS, save/recovery, readonly and consistent backup                                                     |
+| Project two-process GUI helper        |    0 | New/Save/Save As, real four-engine data/Compare/notes, restart offline, export, native close staging/Cancel, Dirty Cancel/Discard |
+| Existing Stage B GUI helper           |    0 | Linear/search/RzIL/IR paging/native export/cancellation and changed-source retry rejection                                        |
+| Local ARM64 app and mounted DMG       |    0 | Actual packaged SQLite Worker, saved four-engine data, readonly enforcement, draft writes, no native analysis subprocesses        |
 
 ### Implemented and verified
 

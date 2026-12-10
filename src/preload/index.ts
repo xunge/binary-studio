@@ -1,6 +1,22 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { AnalysisApi } from '../shared/types'
 const methods = [
+  'projectIndexStatus',
+  'projectIndexStart',
+  'projectIndexGet',
+  'projectIndexCancel',
+  'projectTasks',
+  'projectTaskCancel',
+  'projectTaskRetry',
+  'projectArchiveExport',
+  'projectArchivePreview',
+  'projectArchiveCancelPreview',
+  'projectArchiveImport',
+  'projectArchiveGet',
+  'projectArchiveCancel',
+  'projectResources',
+  'projectResourcePreview',
+  'projectResourceClean',
   'projectExportStart',
   'projectExportGet',
   'projectExportCancel',

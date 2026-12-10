@@ -76,7 +76,14 @@ function transaction(action) {
     db.exec('COMMIT')
     return value
   } catch (error) {
-    db.exec('ROLLBACK')
+    // SQLITE_FULL/IOERR can make SQLite roll back automatically. Preserve the original error.
+    if (db.isTransaction) {
+      try {
+        db.exec('ROLLBACK')
+      } catch {
+        /* original failure is more useful */
+      }
+    }
     throw error
   }
 }
@@ -137,8 +144,7 @@ function open(input) {
     'functions',
     'annotations',
     'analysis_cache',
-    'workspace_state',
-    'search_index'
+    'workspace_state'
   ])
     db.prepare(`SELECT * FROM ${table} LIMIT 0`).all()
   fts5 = !!db
@@ -148,6 +154,7 @@ function open(input) {
   generation = Number(
     db.prepare("SELECT value FROM project_meta WHERE key='generation'").get()?.value ?? 0
   )
+  indexRevision = indexMetadata()?.revision ?? indexMetadata()?.updatedAt ?? null
 }
 function index(kind, id, text) {
   if (!text) return
@@ -199,7 +206,7 @@ function normalize(doc) {
         identity,
         json(fn)
       )
-      index('function', id, `${fn.name ?? ''} ${address}`)
+      index('functions', id, `${fn.name ?? ''} ${address}`)
       for (const [n, range] of (fn.ranges ?? []).entries())
         db.prepare('INSERT INTO function_ranges VALUES(?,?,?)').run(`${id}:${n}`, id, json(range))
     }
@@ -214,7 +221,19 @@ function normalize(doc) {
       if (/ir/i.test(entry.method))
         db.prepare('INSERT INTO ir_cache VALUES(?,?)').run(entry.id, json(entry))
       if (/decomp|string|symbol|import|export/i.test(entry.method) && entry.value !== undefined)
-        index('cache', entry.id, json(entry.value))
+        index(
+          /decomp/i.test(entry.method)
+            ? 'pseudocode'
+            : /string/i.test(entry.method)
+              ? 'strings'
+              : /import/i.test(entry.method)
+                ? 'imports'
+                : /export/i.test(entry.method)
+                  ? 'exports'
+                  : 'symbols',
+          entry.id,
+          json(entry.value)
+        )
     }
   }
   for (const annotation of doc.annotations ?? []) {
@@ -228,7 +247,11 @@ function normalize(doc) {
     )
     if (annotation.kind === 'bookmark')
       db.prepare('INSERT INTO bookmarks VALUES(?,?)').run(annotation.id, annotation.group ?? null)
-    index(annotation.kind, annotation.id, annotation.content)
+    index(
+      annotation.kind === 'bookmark' ? 'bookmarks' : 'comments',
+      annotation.id,
+      annotation.content
+    )
   }
   for (const [n, comparison] of (doc.comparisons ?? []).entries()) {
     const id = typeof comparison?.id === 'string' ? comparison.id : `${doc.id}:comparison:${n}`
@@ -256,9 +279,408 @@ function saved(table) {
   json(value)
   return value
 }
-async function dispatch(operation, input) {
+const INDEX_CATEGORIES = [
+  'functions',
+  'strings',
+  'symbols',
+  'comments',
+  'bookmarks',
+  'pseudocode',
+  'imports',
+  'exports'
+]
+const INDEX_VERSION = 1
+let indexJob
+let queuedIndex = false
+let queuedCancel = false
+let indexRevision = null
+function indexMetadata() {
+  try {
+    return JSON.parse(
+      db.prepare("SELECT value FROM index_metadata WHERE key='status'").get()?.value ?? 'null'
+    )
+  } catch {
+    return null
+  }
+}
+function indexHealthy() {
+  try {
+    const columns = db
+      .prepare('PRAGMA table_info(search_index)')
+      .all()
+      .map((r) => r.name)
+    if (columns.join(',') !== 'kind,id,text') return false
+    db.prepare('SELECT kind,id,text FROM search_index LIMIT 1').all()
+    return true
+  } catch {
+    return false
+  }
+}
+function ftsHealthy() {
+  try {
+    const sql = db.prepare("SELECT sql FROM sqlite_master WHERE name='search_fts'").get()?.sql ?? ''
+    if (!/USING fts5\s*\(/i.test(sql)) return false
+    db.prepare(
+      "SELECT kind,id,text FROM search_fts WHERE search_fts MATCH 'indexhealthprobe' LIMIT 1"
+    ).all()
+    return true
+  } catch {
+    return false
+  }
+}
+function indexStatus() {
+  const meta = indexMetadata()
+  const healthy = indexHealthy()
+  const hasFts = ftsHealthy()
+  const categories = Object.fromEntries(
+    INDEX_CATEGORIES.map((k) => [
+      k,
+      { count: 0, updatedAt: meta?.categories?.[k]?.updatedAt ?? null }
+    ])
+  )
+  const reasons = []
+  let count = 0
+  if (healthy)
+    for (const r of db.prepare('SELECT kind,COUNT(*) n FROM search_index GROUP BY kind').all()) {
+      count += r.n
+      if (categories[r.kind]) categories[r.kind].count = r.n
+    }
+  if (!healthy) reasons.push('Search index table is absent or malformed')
+  const ftsExists = !!db.prepare("SELECT name FROM sqlite_master WHERE name='search_fts'").get()
+  let ftsInvalid = ftsExists && !hasFts
+  if (hasFts && healthy) {
+    try {
+      ftsInvalid = db.prepare('SELECT COUNT(*) n FROM search_fts').get().n !== count
+    } catch {
+      ftsInvalid = true
+    }
+  }
+  if (ftsInvalid) reasons.push('FTS index is malformed or inconsistent; recovery required')
+  if (!hasFts) reasons.push('FTS5 index unavailable; literal LIKE search remains available')
+  if (!meta) reasons.push('Index metadata missing; rebuild required')
+  if (meta?.version !== INDEX_VERSION) reasons.push('Index version mismatch')
+  const savedGeneration = Number(
+    db.prepare("SELECT value FROM project_meta WHERE key='generation'").get()?.value ?? 0
+  )
+  if (meta?.generation !== savedGeneration) reasons.push('Saved project changed since indexing')
+  if (INDEX_CATEGORIES.some((k) => !meta?.categories?.[k]?.valid))
+    reasons.push('One or more categories require rebuild')
+  let bytes = null
+  try {
+    bytes = db
+      .prepare(
+        "SELECT COALESCE(SUM(pgsize),0) n FROM dbstat WHERE name='search_index' OR name='sqlite_autoindex_search_index_1' OR name LIKE 'search_fts%' OR name='index_metadata' OR name='sqlite_autoindex_index_metadata_1'"
+      )
+      .get().n
+  } catch {
+    /* dbstat is optional */
+  }
+  return {
+    version: meta?.version ?? 0,
+    updatedAt: meta?.updatedAt ?? null,
+    state:
+      !healthy || ftsInvalid
+        ? 'invalid'
+        : !meta
+          ? 'missing'
+          : meta.version !== INDEX_VERSION ||
+              meta.generation !== savedGeneration ||
+              INDEX_CATEGORIES.some((k) => !meta.categories?.[k]?.valid)
+            ? 'stale'
+            : 'ready',
+    reasons,
+    fts5: hasFts,
+    count,
+    bytes,
+    bytesMethod: bytes === null ? 'unavailable' : 'dbstat',
+    categories
+  }
+}
+function* indexRows(doc) {
+  for (const run of doc?.runs ?? []) {
+    for (const fn of run.functions ?? []) {
+      const address = String(fn.address)
+      const identity = json([
+        address,
+        fn.addressSpace ?? run.provenance?.addressSpace ?? 'default',
+        fn.instructionMode ?? '',
+        run.provenance?.architectureSlice ?? '',
+        fn.analysisSource ?? ''
+      ])
+      yield ['functions', `${run.id}:${identity}`, `${fn.name ?? ''} ${address}`]
+    }
+    for (const entry of run.cache ?? []) {
+      if (entry.value === undefined || !['saved', 'complete', 'partial'].includes(entry.status))
+        continue
+      const method = entry.method.toLowerCase()
+      const kind = /decomp|pseudo/.test(method)
+        ? 'pseudocode'
+        : /string/.test(method)
+          ? 'strings'
+          : /import/.test(method)
+            ? 'imports'
+            : /export/.test(method)
+              ? 'exports'
+              : /symbol/.test(method)
+                ? 'symbols'
+                : null
+      if (kind) yield [kind, entry.id, json(entry.value).slice(0, 1024 * 1024)]
+    }
+  }
+  for (const a of doc?.annotations ?? [])
+    yield [
+      a.kind === 'bookmark' ? 'bookmarks' : 'comments',
+      a.id,
+      String(a.content).slice(0, 1024 * 1024)
+    ]
+}
+const yieldIndex = () => new Promise((resolve) => setImmediate(resolve))
+async function rebuildIndex(input, id) {
+  writable()
+  if (!input || !['full', 'incremental', 'category', 'cleanup', 'recover'].includes(input.mode))
+    throw new Error('Invalid index mode')
+  const selected = input.categories ?? INDEX_CATEGORIES
+  if (
+    !Array.isArray(selected) ||
+    !selected.length ||
+    selected.length > 8 ||
+    selected.some((k) => !INDEX_CATEGORIES.includes(k))
+  )
+    throw new Error('Invalid index categories')
+  if (input.mode === 'category' && !input.categories?.length)
+    throw new Error('Category rebuild requires categories')
+  const categories = [...new Set(selected)]
+  const all =
+    input.mode === 'full' ||
+    input.mode === 'recover' ||
+    (!indexMetadata() && ['incremental', 'category'].includes(input.mode))
+  if (all) categories.splice(0, categories.length, ...INDEX_CATEGORIES)
+  const job = (indexJob = {
+    status: indexStatus(),
+    cancelled: queuedCancel,
+    completed: 0,
+    total: 0,
+    changed: 0
+  })
+  const started = performance.now()
+  const notify = () =>
+    parentPort.postMessage({
+      id,
+      progress: { completed: job.completed, total: job.total, changed: job.changed }
+    })
+  const check = () => {
+    if (job.cancelled) throw new Error('Index cancelled')
+  }
+  let begun = false
+  try {
+    db.exec('BEGIN IMMEDIATE')
+    begun = true
+    optimistic()
+    if ((indexMetadata()?.revision ?? indexMetadata()?.updatedAt ?? null) !== indexRevision)
+      throw new Error('Project index changed in another window; reopen before indexing')
+    const doc = saved('saved_document')
+    const healthy = indexHealthy()
+    if (!healthy && !all) throw new Error('Index malformed; use full recovery')
+    if (all) {
+      db.exec(
+        'DROP TABLE IF EXISTS search_index; CREATE TABLE search_index(kind TEXT NOT NULL,id TEXT NOT NULL,text TEXT NOT NULL,PRIMARY KEY(kind,id)); DROP TABLE IF EXISTS search_fts; DROP TABLE IF EXISTS index_metadata'
+      )
+      try {
+        db.exec('CREATE VIRTUAL TABLE search_fts USING fts5(kind UNINDEXED,id UNINDEXED,text)')
+      } catch (error) {
+        if (!String(error).includes('no such module: fts5')) throw error
+      }
+    }
+    fts5 = ftsHealthy()
+    db.exec('CREATE TABLE IF NOT EXISTS index_metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
+    const old = indexMetadata()
+    const previous = new Map()
+    if (input.mode === 'incremental')
+      for (const row of db.prepare('SELECT kind,id,text FROM search_index').all())
+        if (categories.includes(row.kind)) previous.set(`${row.kind}\0${row.id}`, row)
+    const pendingDelete = new Map(previous)
+    const remove = db.prepare('DELETE FROM search_index WHERE kind=? AND id=?')
+    const removeFts = fts5 ? db.prepare('DELETE FROM search_fts WHERE kind=? AND id=?') : null
+    const insert = db.prepare('INSERT OR REPLACE INTO search_index(kind,id,text) VALUES(?,?,?)')
+    const insertFts = fts5 ? db.prepare('INSERT INTO search_fts(kind,id,text) VALUES(?,?,?)') : null
+    if (input.mode !== 'incremental')
+      for (const kind of categories) {
+        job.changed += db.prepare('DELETE FROM search_index WHERE kind=?').run(kind).changes
+        if (fts5) db.prepare('DELETE FROM search_fts WHERE kind=?').run(kind)
+      }
+    // Count source records, never functions decompiled; saved observed caches only.
+    if (input.mode !== 'cleanup')
+      for (const row of indexRows(doc)) {
+        if (categories.includes(row[0])) job.total++
+        if (job.total % 256 === 0) {
+          await yieldIndex()
+          check()
+        }
+      }
+    job.total += previous.size
+    notify()
+    await yieldIndex()
+    check()
+    let batch = 0
+    if (input.mode !== 'cleanup')
+      for (const row of indexRows(doc)) {
+        if (!categories.includes(row[0])) continue
+        const [kind, key, text] = row
+        const identity = `${kind}\0${key}`
+        const prior = previous.get(identity)
+        pendingDelete.delete(identity)
+        if (!prior || prior.text !== text) {
+          if (prior) {
+            remove.run(kind, key)
+            removeFts?.run(kind, key)
+          }
+          insert.run(kind, key, text)
+          insertFts?.run(kind, key, text)
+          job.changed++
+        }
+        job.completed++
+        if (++batch % 128 === 0) {
+          notify()
+          await yieldIndex()
+          check()
+        }
+      }
+    for (const [key, row] of previous) {
+      if (pendingDelete.has(key)) {
+        remove.run(row.kind, row.id)
+        removeFts?.run(row.kind, row.id)
+        job.changed++
+      }
+      job.completed++
+      if (++batch % 128 === 0) {
+        notify()
+        await yieldIndex()
+        check()
+      }
+    }
+    check()
+    const now = new Date().toISOString()
+    const metadata = {
+      version: INDEX_VERSION,
+      revision: randomUUID(),
+      generation,
+      updatedAt: now,
+      categories: { ...old?.categories }
+    }
+    if (old?.generation !== generation)
+      for (const k of INDEX_CATEGORIES)
+        metadata.categories[k] = { ...metadata.categories[k], valid: false }
+    for (const k of categories)
+      metadata.categories[k] = { updatedAt: now, valid: input.mode !== 'cleanup' }
+    db.prepare("INSERT OR REPLACE INTO index_metadata VALUES('status',?)").run(
+      JSON.stringify(metadata)
+    )
+    db.exec('COMMIT')
+    begun = false
+    indexRevision = metadata.revision
+    notify()
+    return {
+      state: 'completed',
+      completed: job.completed,
+      total: job.total,
+      changed: job.changed,
+      durationMs: performance.now() - started
+    }
+  } catch (error) {
+    if (begun && db.isTransaction) {
+      try {
+        db.exec('ROLLBACK')
+      } catch {
+        /* preserve original failure */
+      }
+    }
+    fts5 = ftsHealthy()
+    if (job.cancelled)
+      return {
+        state: 'cancelled',
+        completed: job.completed,
+        total: job.total,
+        changed: 0,
+        durationMs: performance.now() - started
+      }
+    throw error
+  } finally {
+    indexJob = undefined
+    queuedIndex = false
+    queuedCancel = false
+  }
+}
+
+function resourceUsage() {
+  const groups = {
+    userData: [
+      'project_meta',
+      'schema_migrations',
+      'saved_document',
+      'recovery_document',
+      'binaries',
+      'analysis_runs',
+      'functions',
+      'function_ranges',
+      'annotations',
+      'bookmarks',
+      'comparison_runs',
+      'function_matches',
+      'edit_history'
+    ],
+    analysisCache: ['analysis_cache', 'ir_cache'],
+    searchIndex: [
+      'search_index',
+      'search_fts',
+      'search_fts_data',
+      'search_fts_idx',
+      'search_fts_content',
+      'search_fts_docsize',
+      'search_fts_config',
+      'index_metadata'
+    ],
+    workspace: ['workspace_state', 'navigation_history']
+  }
+  const categories = Object.fromEntries(Object.keys(groups).map((k) => [k, null]))
+  let bytesMethod = 'unavailable'
+  try {
+    const rows = db.prepare('SELECT name,SUM(pgsize) bytes FROM dbstat GROUP BY name').all()
+    const indexes = db.prepare("SELECT name,tbl_name FROM sqlite_master WHERE type='index'").all()
+    for (const [kind, tables] of Object.entries(groups))
+      categories[kind] = rows.reduce(
+        (sum, row) =>
+          sum +
+          (tables.includes(row.name) ||
+          indexes.some((i) => i.name === row.name && tables.includes(i.tbl_name))
+            ? row.bytes
+            : 0),
+        0
+      )
+    bytesMethod = 'dbstat'
+  } catch {
+    /* optional dbstat module; never label serialized JSON as allocated bytes */
+  }
+  const size = (path) => {
+    try {
+      return statSync(path).size
+    } catch {
+      return 0
+    }
+  }
+  return {
+    categories,
+    databaseBytes: size(filePath),
+    walBytes: size(`${filePath}-wal`),
+    shmBytes: size(`${filePath}-shm`),
+    bytesMethod
+  }
+}
+async function dispatch(operation, input, messageId) {
   if (operation === 'open') return open(input)
   if (!db) throw new Error('Database is not open')
+  if (operation === 'resourceUsage') return resourceUsage()
+  if (operation === 'indexStatus') return indexStatus()
+  if (operation === 'indexStart') return rebuildIndex(input, messageId)
   if (operation === 'runtime')
     return {
       node: process.versions.node,
@@ -301,7 +723,7 @@ async function dispatch(operation, input) {
   if (operation === 'search') {
     if (typeof input.text !== 'string' || input.text.length > 512)
       throw new Error('Invalid search text')
-    if (!input.text.trim()) return []
+    if (!input.text.trim() || !indexHealthy()) return []
     // Literal substring matching preserves symbols, addresses and punctuation; FTS supplements words.
     const pattern = `%${input.text.replace(/[\\%_]/g, '\\$&')}%`
     const rows = db
@@ -309,7 +731,7 @@ async function dispatch(operation, input) {
         "SELECT kind,id,substr(text,1,8192) text FROM search_index WHERE text LIKE ? ESCAPE '\\' LIMIT 200"
       )
       .all(pattern)
-    if (fts5 && rows.length < 200) {
+    if (ftsHealthy() && rows.length < 200) {
       const tokens = input.text.match(/[\p{L}\p{N}_]+/gu) ?? []
       if (tokens.length) {
         const query = tokens.map((t) => `"${t.replaceAll('"', '""')}"`).join(' AND ')
@@ -322,7 +744,16 @@ async function dispatch(operation, input) {
             rows.push(row)
       }
     }
-    return rows.map((row) => ({ ...row, text: row.text.slice(0, 8192) }))
+    return rows.map((row) => ({
+      ...row,
+      kind:
+        row.kind === 'functions'
+          ? 'function'
+          : ['strings', 'symbols', 'imports', 'exports', 'pseudocode'].includes(row.kind)
+            ? 'cache'
+            : row.kind,
+      text: row.text.slice(0, 8192)
+    }))
   }
   if (operation === 'backup') {
     const destination = input.path
@@ -355,9 +786,23 @@ async function dispatch(operation, input) {
 }
 let chain = Promise.resolve()
 parentPort.on('message', (message) => {
+  if (message.operation === 'indexStatus' && indexJob?.status) {
+    parentPort.postMessage({ id: message.id, value: indexJob.status })
+    return
+  }
+  if (message.operation === 'indexStart') {
+    queuedIndex = true
+    queuedCancel = false
+  }
+  if (message.operation === 'indexCancel') {
+    if (queuedIndex) queuedCancel = true
+    if (indexJob) indexJob.cancelled = true
+    parentPort.postMessage({ id: message.id, value: undefined })
+    return
+  }
   chain = chain.then(async () => {
     try {
-      const value = await dispatch(message.operation, message.input)
+      const value = await dispatch(message.operation, message.input, message.id)
       parentPort.postMessage({ id: message.id, value })
     } catch (error) {
       parentPort.postMessage({

@@ -1,0 +1,33 @@
+{
+  "benchmark": "syntheticRAWNode",
+  "measuredAt": "2026-12-09T15:39:36.306Z",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "osRelease": "27.0.0",
+  "cpu": "Apple M5",
+  "node": "v24.11.1",
+  "archiveVersion": 1,
+  "projectSchemaVersion": 1,
+  "repetitions": 1,
+  "binaryBytes": 67108864,
+  "binarySha256": "5c8a41a9b8d7fc418ba77b0312efc461de86740ef476f4b53adab9313c4d1562",
+  "databaseBytes": 176128,
+  "archiveBytes": 67285891,
+  "exportMs": 133.491166,
+  "previewMs": 26.773375000000044,
+  "importMs": 107.45320900000002,
+  "baselineRss": 177176576,
+  "sampledPeakRss": 191152128,
+  "sampledRssIncreaseBytes": 13975552,
+  "rssSampleIntervalMs": 5,
+  "importedBinaryVerified": true,
+  "externalOriginalRemovedBeforeVerification": true,
+  "privateFixtureRemoved": true,
+  "scope": [
+    "Fixed deterministic synthetic RAW data, not an analyzed executable or native engine result",
+    "Main-process archive service on host Node, not packaged Electron",
+    "One local filesystem run without cold-cache preparation; no sustained throughput guarantee",
+    "RSS sampled across export, SHA256 preview and import; sampling can miss short peaks",
+    "No Windows/Linux runtime or physical power-loss validation"
+  ]
+}

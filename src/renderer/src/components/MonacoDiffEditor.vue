@@ -18,6 +18,7 @@ const emit = defineEmits<{
 }>()
 const host = ref<HTMLElement | null>(null)
 let editor: monaco.editor.IStandaloneDiffEditor | undefined
+let viewModel: monaco.editor.IDiffEditorViewModel | undefined
 let originalModel: monaco.editor.ITextModel | undefined
 let modifiedModel: monaco.editor.ITextModel | undefined
 let observer: ResizeObserver | undefined
@@ -40,7 +41,8 @@ onMounted(() => {
     scrollBeyondLastLine: false,
     diffWordWrap: 'off'
   })
-  editor.setModel({ original: originalModel, modified: modifiedModel })
+  viewModel = editor.createViewModel({ original: originalModel, modified: modifiedModel })
+  editor.setModel(viewModel)
   for (const [side, child] of [
     ['original', editor.getOriginalEditor()],
     ['modified', editor.getModifiedEditor()]
@@ -61,15 +63,27 @@ onMounted(() => {
   observer.observe(host.value)
 })
 watch(
-  () => props.original,
-  (text) => {
-    if (originalModel?.getValue() !== text) originalModel?.setValue(text)
-  }
-)
-watch(
-  () => props.modified,
-  (text) => {
-    if (modifiedModel?.getValue() !== text) modifiedModel?.setValue(text)
+  () => [props.original, props.modified] as const,
+  ([original, modified]) => {
+    if (
+      !editor ||
+      (originalModel?.getValue() === original && modifiedModel?.getValue() === modified)
+    )
+      return
+    // The sources are snapshots, not edits. Replacing both models invalidates the old
+    // asynchronous diff before shorter sources can be reconciled with its line ranges.
+    const previousViewModel = viewModel
+    const previousOriginal = originalModel
+    const previousModified = modifiedModel
+    originalModel = monaco.editor.createModel(original, 'c')
+    modifiedModel = monaco.editor.createModel(modified, 'c')
+    viewModel = editor.createViewModel({ original: originalModel, modified: modifiedModel })
+    editor.setModel(viewModel)
+    // setModel detaches an explicitly supplied viewmodel without destroying it.
+    // Cancel its pending worker diff before disposing the text models it references.
+    previousViewModel?.dispose()
+    previousOriginal?.dispose()
+    previousModified?.dispose()
   }
 )
 watch(
@@ -80,6 +94,7 @@ onUnmounted(() => {
   observer?.disconnect()
   listeners.forEach((listener) => listener.dispose())
   editor?.dispose()
+  viewModel?.dispose()
   originalModel?.dispose()
   modifiedModel?.dispose()
 })
