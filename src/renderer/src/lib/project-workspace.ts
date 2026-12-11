@@ -12,12 +12,20 @@ export function mergeWorkspaceAnnotations(
 ): ProjectAnnotation[] {
   const managed = new Set(['function-name', 'function-comment', 'instruction-comment', 'bookmark'])
   const result = existing.filter(
-    (row) => row.binaryId !== binaryId || !row.address || !managed.has(row.kind)
+    (row) =>
+      row.binaryId !== binaryId ||
+      row.addressSpace !== addressSpace ||
+      !row.address ||
+      !managed.has(row.kind)
   )
   const add = (kind: ProjectAnnotation['kind'], address: string, content: string): void => {
     if (!content) return
     const previous = existing.find(
-      (row) => row.binaryId === binaryId && row.kind === kind && row.address === address
+      (row) =>
+        row.binaryId === binaryId &&
+        row.addressSpace === addressSpace &&
+        row.kind === kind &&
+        row.address === address
     )
     result.push({
       ...previous,

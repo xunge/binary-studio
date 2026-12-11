@@ -1,3 +1,5 @@
+import { WorkspaceSessionManager } from './workspace/WorkspaceSessionManager'
+import { registerWorkspaceSessionIpc } from './workspace/workspace-ipc'
 import { registerProjectIpc } from './project/project-ipc'
 import { BackgroundTasks } from './analysis/BackgroundTasks'
 import { registerIRExportIpc } from './ipc/ir-export'
@@ -32,8 +34,23 @@ engineManager.register(rizinEngine)
 engineManager.register(new Radare2Engine())
 engineManager.register(new GhidraEngine())
 engineManager.register(new AngrEngine())
-const comparisons = new MultiEngineAnalysis(engineManager, (owner, id) =>
-  ownSession(Number(owner), id)
+const comparisons = new MultiEngineAnalysis(
+  engineManager,
+  (owner, id) => {
+    ownSession(Number(owner), id)
+    const projects = projectServices?.manager,
+      h = projects?.get(Number(owner))
+    if (h?.document.schemaVersion === 2) {
+      const sha = engineManager.getIdentity(id).binarySha256,
+        binary = h.document.binaries.find((b) => b.sha256 === sha)
+      if (binary) projects!.bindObservation(Number(owner), h.document.id, binary.id, id)
+    }
+  },
+  async (owner, sid, method, args, value) => {
+    const projects = projectServices?.manager
+    if (projects)
+      await projects.observe(Number(owner), sid, method, args, value, projects.epoch(Number(owner)))
+  }
 )
 const comparisonExports = new ComparisonExport(comparisons, engineManager)
 const channels = [
@@ -71,6 +88,7 @@ let searchService: SearchService | undefined
 let irExports: ReturnType<typeof registerIRExportIpc> | undefined
 const ownedSessions = new Map<number, Set<string>>()
 const sessionOwners = new Map<string, number>()
+const workspaceOwnedSessions = new Set<string>()
 function isTrustedRenderer(event: IpcMainInvokeEvent): boolean {
   const window = BrowserWindow.getAllWindows().find(
     (candidate) => candidate.webContents === event.sender
@@ -100,6 +118,7 @@ function forgetSession(contentsId: number, sessionId: string): void {
   if (!sessions?.size) ownedSessions.delete(contentsId)
 }
 function releaseWindowSessions(contentsId: number): void {
+  void workspaceSessions?.closeOwner(contentsId)
   void engineManager.cancelPending(String(contentsId), 'workbench')
   comparisonExports.cancelWindow(String(contentsId))
   void comparisons.closeWindow(String(contentsId))
@@ -147,11 +166,45 @@ function createWindow(): void {
   if (is.dev && process.env.ELECTRON_RENDERER_URL) win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else win.loadFile(join(__dirname, '../renderer/index.html'))
 }
+let workspaceSessions: WorkspaceSessionManager | undefined
 let projectServices: ReturnType<typeof registerProjectIpc> | undefined
 app.whenReady().then(async () => {
-  projectServices = registerProjectIpc(engineManager, isTrustedRenderer, (owner, sid) => {
-    if (!ownedSessions.get(owner)?.has(sid))
-      throw Error('Analysis session does not belong to this window')
+  projectServices = registerProjectIpc(
+    engineManager,
+    isTrustedRenderer,
+    (owner, sid) => {
+      if (!ownedSessions.get(owner)?.has(sid))
+        throw Error('Analysis session does not belong to this window')
+    },
+    {
+      sessions: () => workspaceSessions,
+      closeOwner: async (owner) => {
+        await comparisons.closeWindow(String(owner))
+        await workspaceSessions?.closeOwner(owner)
+      },
+      beforeRemove: async (owner, projectId, binaryId) => {
+        const binary = projectServices?.manager
+          .get(owner)
+          ?.document.binaries.find((b) => b.id === binaryId)
+        if (binary) await comparisons.closeBinaryIdentity(String(owner), binary.sha256)
+        await workspaceSessions?.closeBinary(owner, projectId, binaryId)
+      }
+    }
+  )
+  const projects = projectServices.manager
+  workspaceSessions = new WorkspaceSessionManager(engineManager, {
+    validate: (owner, binding) => projects.validateWorkspaceBinding(owner, binding),
+    stage: (owner) => projects.flushRecovery(owner),
+    acquired: (owner, context) => {
+      workspaceOwnedSessions.add(context.sessionId)
+      ownSession(owner, context.sessionId)
+      projects.bindObservation(owner, context.projectId, context.binaryId, context.sessionId)
+    },
+    released: (owner, context) => {
+      workspaceOwnedSessions.delete(context.sessionId)
+      projects.unbindObservation(owner, context.sessionId)
+      if (!engineManager.leaseCount(context.sessionId)) forgetSession(owner, context.sessionId)
+    }
   })
   if (process.platform === 'darwin') app.dock?.setIcon(icon)
   app.setAboutPanelOptions({
@@ -533,11 +586,18 @@ app.whenReady().then(async () => {
     if (window && !window.isDestroyed() && !window.webContents.isDestroyed())
       window.webContents.send('analysis:log', { sessionId, message })
   })
-  for (const c of channels)
-    ipcMain.handle(`analysis:${c}`, async (event, ...args) => {
+  const analysisHandler =
+    (c: (typeof channels)[number]): Parameters<typeof ipcMain.handle>[1] =>
+    async (event, ...args) => {
       if (!isTrustedRenderer(event)) throw new Error('Untrusted IPC sender')
       const senderId = event.sender.id
       validateAnalysisRequest(c as AnalysisChannel, args)
+      if (
+        typeof args[0] === 'string' &&
+        workspaceOwnedSessions.has(args[0]) &&
+        ['analyzeBinary', 'closeBinary', 'cancelAnalysis'].includes(c)
+      )
+        throw Error('Workspace mutations require an explicit binary context')
       if (c !== 'checkEngine' && c !== 'openBinary') {
         const sessions = ownedSessions.get(senderId)
         if (typeof args[0] !== 'string' || !sessions?.has(args[0]))
@@ -692,7 +752,18 @@ app.whenReady().then(async () => {
           projectEpoch
         )
       return result
-    })
+    }
+  for (const c of channels) ipcMain.handle(`analysis:${c}`, analysisHandler(c))
+  registerWorkspaceSessionIpc(
+    projects,
+    workspaceSessions,
+    isTrustedRenderer,
+    (event, method, args) => Promise.resolve(analysisHandler(method)(event, ...args)),
+    {
+      closeBinary: (owner, hash) => comparisons.closeBinaryIdentity(String(owner), hash),
+      closeProject: (owner) => comparisons.closeWindow(String(owner))
+    }
+  )
   createWindow()
   app.on('activate', () => {
     if (!BrowserWindow.getAllWindows().length) createWindow()

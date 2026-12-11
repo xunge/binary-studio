@@ -35,6 +35,8 @@ export interface ProjectToolsApi {
   projectTaskRetry(id: string): Promise<void>
   projectArchiveExport(options: {
     includeOriginalBinary: boolean
+    binaryIds?: string[]
+    skipMissingBinaries?: boolean
     includeEngineResources: boolean
   }): Promise<ArchiveTask | null>
   projectArchivePreview(): Promise<ArchivePreview | null>

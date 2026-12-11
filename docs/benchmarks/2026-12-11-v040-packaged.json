@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-11",
+  "artifact": "dist/v040-release/Binary Studio-0.4.0-arm64.dmg",
+  "bytes": 170244204,
+  "sha256": "e60c36a2a539d73b0dc516964533761a9f9d928d0a1d718b38e691c740c02d20",
+  "signed": false,
+  "notarized": false,
+  "readOnlyMountDetached": true,
+  "bundleMetadata": {
+    "CFBundleIdentifier": "com.binarystudio.app",
+    "CFBundleName": "Binary Studio",
+    "CFBundleDisplayName": "Binary Studio",
+    "CFBundleIconFile": "icon.icns",
+    "CFBundleShortVersionString": "0.4.0",
+    "LSApplicationCategoryType": "public.app-category.developer-tools"
+  },
+  "unpacked": {
+    "bundle": "/Users/xunge/project/binary-studio/binary-studio/dist/v040-release/mac-arm64/Binary Studio.app",
+    "fixture": "/private/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-workspace-gui-p7GLPi/workspace.bstudio",
+    "schemaVersion": 2,
+    "binaries": 3,
+    "runs": 5,
+    "restoredTabs": 3,
+    "actualCachedRows": 67,
+    "embeddedBinaries": 2,
+    "sha256Verified": true,
+    "savedSearch": true,
+    "annotationsRestored": 2,
+    "nativeProcessesObserved": 0,
+    "normalExit": true,
+    "archiveBytes": 2322471
+  },
+  "mounted": {
+    "bundle": "/Volumes/Binary Studio 0.4.0-arm64/Binary Studio.app",
+    "fixture": "/private/var/folders/hm/wm1mr1d10zxff7wz5mw5w6c40000gn/T/binary-studio-workspace-gui-p7GLPi/workspace.bstudio",
+    "schemaVersion": 2,
+    "binaries": 3,
+    "runs": 5,
+    "restoredTabs": 3,
+    "actualCachedRows": 67,
+    "embeddedBinaries": 2,
+    "sha256Verified": true,
+    "savedSearch": true,
+    "annotationsRestored": 2,
+    "nativeProcessesObserved": 0,
+    "normalExit": true,
+    "archiveBytes": 2322471
+  },
+  "checks": [
+    {
+      "check": "unpacked-build",
+      "exitCode": 0,
+      "elapsedSeconds": 6.56,
+      "log": "/tmp/bstudio-v040-release-unpacked-build.log"
+    },
+    {
+      "check": "unpacked-check",
+      "exitCode": 0,
+      "elapsedSeconds": 16.91,
+      "log": "/tmp/bstudio-v040-release-unpacked-check.log"
+    },
+    {
+      "check": "dmg-build",
+      "exitCode": 0,
+      "elapsedSeconds": 14.05,
+      "log": "/tmp/bstudio-v040-release-dmg-build.log"
+    },
+    {
+      "check": "mounted-check",
+      "exitCode": 0,
+      "elapsedSeconds": 16.48,
+      "log": "/tmp/bstudio-v040-release-mounted-check.log"
+    }
+  ]
+}

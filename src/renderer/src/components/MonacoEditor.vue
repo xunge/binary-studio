@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { editorPositionSchema, type EditorPosition } from '../lib/workbench-state'
 import * as monaco from 'monaco-editor'
 import EditorWorker from '../../../../node_modules/monaco-editor/esm/vs/editor/editor.worker.js?worker'
 const props = withDefaults(
   defineProps<{
+    initialPosition?: EditorPosition
     modelValue: string
     theme?: 'vs-dark' | 'vs'
     readOnly?: boolean
@@ -46,6 +48,17 @@ function command(id: string): void {
   editor?.trigger('toolbar', id, undefined)
 }
 defineExpose({
+  exportPosition: (): EditorPosition | undefined => {
+    const position = editor?.getPosition()
+    return position && editor
+      ? {
+          lineNumber: position.lineNumber,
+          column: position.column,
+          scrollTop: editor.getScrollTop(),
+          scrollLeft: editor.getScrollLeft()
+        }
+      : undefined
+  },
   command,
   setScrollRatio: (ratio: number): void => {
     if (editor)
@@ -100,6 +113,12 @@ onMounted(() => {
           Math.max(1, editor.getScrollHeight() - editor.getLayoutInfo().height)
       )
   })
+  const saved = editorPositionSchema.safeParse(props.initialPosition)
+  if (saved.success) {
+    editor.setPosition(model.validatePosition(saved.data))
+    editor.setScrollTop(saved.data.scrollTop)
+    editor.setScrollLeft(saved.data.scrollLeft)
+  }
   updateDecorations()
   observer = new ResizeObserver(() => editor?.layout())
   observer.observe(host.value)
@@ -115,6 +134,7 @@ watch(
   (theme) => monaco.editor.setTheme(theme)
 )
 watch(() => props.decorations, updateDecorations, { deep: true })
+
 onUnmounted(() => {
   observer?.disconnect()
   changeListener?.dispose()

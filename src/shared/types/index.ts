@@ -1,3 +1,7 @@
+import type { ProjectDependencyApi } from '../project-dependencies'
+import type { ProjectSearchApi } from '../project-search'
+import type { WorkspaceProjectApi } from '../workspace'
+import type { WorkspaceSessionApi } from '../workspace-api'
 import type { ProjectApi } from '../project'
 import type { TasksApi } from '../tasks'
 import type { SearchApi } from '../search'
@@ -200,7 +204,16 @@ export interface EngineCapabilities {
   error?: string
 }
 export type EngineStatus = EngineCapabilities
-export interface AnalysisApi extends SearchApi, LinearApi, TasksApi, ProjectApi {
+export interface AnalysisApi
+  extends
+    SearchApi,
+    LinearApi,
+    TasksApi,
+    ProjectApi,
+    WorkspaceProjectApi,
+    WorkspaceSessionApi,
+    ProjectSearchApi,
+    ProjectDependencyApi {
   createComparison(
     sessionId: string,
     engines: EngineId[],

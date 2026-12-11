@@ -31,6 +31,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ back: []; close: []; workspaceChanged: [] }>()
 const state = useComparisonStore()
+const cached = computed(() => Boolean(props.offline || state.job?.closed))
 const chosen = ref<EngineId[]>((props.savedSettings?.chosen as EngineId[]) ?? []),
   concurrency = ref(Number(props.savedSettings?.concurrency) || 2),
   error = ref(''),
@@ -181,7 +182,7 @@ const graphComparison = computed(() =>
 )
 async function poll(): Promise<void> {
   if (timer) clearTimeout(timer)
-  if (!state.job || disposed || props.offline) return
+  if (!state.job || disposed || cached.value) return
   const job = state.job.id,
     epoch = lifecycle
   const current = (): boolean => !disposed && state.job?.id === job && epoch === lifecycle
@@ -234,12 +235,13 @@ async function close(notify = true): Promise<void> {
   lifecycle++
   if (timer) clearTimeout(timer)
   const id = state.job?.id
+  const wasSnapshot = state.job?.closed
   if (!props.offline && exporting.value?.status === 'running' && id)
     await props.api.cancelComparisonExport(id, exporting.value.id).catch(() => {})
   state.reset()
   exporting.value = null
   addresses.value = {}
-  if (id && !props.offline)
+  if (id && !props.offline && !wasSnapshot)
     await props.api.closeComparison(id).catch((cause: unknown) => {
       error.value = String(cause)
     })
@@ -301,7 +303,7 @@ async function loadCurrent(only?: EngineId, refresh = false): Promise<void> {
       )
       .map(async (panel) => {
         try {
-          if (props.offline) {
+          if (props.offline || state.job?.closed) {
             const saved = state.queried[`${panel.engineId}:${panel.fn!.address}`]
             const missing = fields.filter((field) => saved?.[field] === undefined)
             if (refresh || missing.length)
@@ -365,20 +367,20 @@ function navigate(engine: EngineId, address: string): void {
   if (state.view !== 'disassembly') activate('disassembly')
 }
 async function cancel(engine: string): Promise<void> {
-  if (state.job && !props.offline) {
+  if (state.job && !cached.value) {
     await props.api.cancelComparisonTask(state.job.id, engine as EngineId)
     void poll()
   }
 }
 async function retry(engine: string): Promise<void> {
-  if (state.job && !props.offline) {
+  if (state.job && !cached.value) {
     await props.api.retryComparisonTask(state.job.id, engine as EngineId)
     void poll()
   }
 }
 async function exportData(): Promise<void> {
   if (!state.job) return
-  if (props.offline) {
+  if (cached.value) {
     await savePayload({ job: state.job, queried: state.queried, label: 'Saved Snapshot' })
     return
   }
@@ -468,7 +470,9 @@ defineExpose({
 <template>
   <section class="compare-workspace">
     <header class="compare-toolbar">
-      <strong>COMPARE ENGINES {{ offline ? '· Saved Snapshot · Reanalysis Required' : '' }}</strong
+      <strong
+        >COMPARE ENGINES
+        {{ offline || state.job?.closed ? '· Saved Snapshot · Reanalysis Required' : '' }}</strong
       ><label v-for="engine in catalog" :key="engine.id"
         ><input
           v-model="chosen"
@@ -596,10 +600,10 @@ defineExpose({
             </p>
             <article v-for="panel in irPanels" :key="panel.engineId">
               <header>{{ panel.engineName }} · IR</header>
-              <pre v-if="offline && panel.ir" class="snapshot-ir">{{
+              <pre v-if="cached && panel.ir" class="snapshot-ir">{{
                 JSON.stringify(panel.ir, null, 2)
               }}</pre>
-              <div v-else-if="offline">Not Cached · Saved Snapshot · Resume Live to query IR</div>
+              <div v-else-if="cached">Not Cached · Saved Snapshot · Resume Live to query IR</div>
               <IntermediateRepresentationView
                 v-else-if="panel.fn && panel.sessionId"
                 :api="api"

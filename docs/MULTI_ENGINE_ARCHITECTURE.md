@@ -1,5 +1,10 @@
 # Multi-engine architecture — V0.3.5
 
+## Workspace session ownership — V0.4.0
+
+WorkspaceSessionManager wraps the existing four-engine manager. Query bindings include window owner, project/epoch, binary/SHA, engine, backend, revision/configuration and request generation. Two files using the same engine remain independent; a Compare for the same original can retain a shared compatible lease. Scheduling, cancellation, recovery-before-release and per-window cleanup are bounded; read-only queries pass the original IPC validators. See [workspace](MULTI_BINARY_WORKSPACE.md).
+
+
 The shared `builtinEngines` tuple defines four stable IDs, names, upstream URLs and actual analysis modes. Version-3 settings migrate prior configurations without discarding Rizin/radare2/Ghidra paths, options, limits or default selection. Registry, settings, IPC, workbench, comparison and benchmark tooling consume this catalog. angr supports actual CFGFast Fast only; default open/analyze/ensure operations honor that capability. No engine is started for analysis merely because its entry is installed.
 
 Each angr session owns a fixed-script persistent Python worker over bounded, validated JSON Lines. Its Project/CLE loader is created at open; CFGFast/Knowledge Base are retained at analyze. Related queries reuse this state and bounded native decompiler/query caches. No target execution, HTTP server, shell command channel, arbitrary Python script configuration, CFGEmulated or path exploration is enabled. Node enforces deadlines, RSS, request serialization and owned process-tree termination. Worker native/Python stdout is isolated from protocol frames.

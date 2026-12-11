@@ -37,7 +37,7 @@ function metadata(
       id: b.id,
       sha256: b.sha256,
       size: b.size,
-      originalFilename: b.originalPath.split(/[\\/]/).at(-1) ?? '',
+      originalFilename: b.originalFilename ?? b.originalPath.split(/[\\/]/).at(-1) ?? '',
       format: b.info.format,
       architecture: b.info.arch
     })),
@@ -184,6 +184,12 @@ export class ProjectArchive {
       throw Error('Portable archive extension must be .bstudiox')
     const handle = this.projects.get(owner)
     if (!handle?.path) throw Error('Save the project before portable export')
+    if (
+      options.binaryIds &&
+      (options.binaryIds.length > 32 ||
+        options.binaryIds.some((id) => !handle.document.binaries.some((b) => b.id === id)))
+    )
+      throw Error('Unknown archive binary selection')
     const projectId = handle.document.id,
       epoch = this.projects.epoch(owner)
     const checkProject = (task: ArchiveTask): void => {
@@ -237,7 +243,10 @@ export class ProjectArchive {
         }
         await add(cleanPath, { path: 'project/project.bstudio', kind: 'database' })
         for (const binary of doc.binaries) {
-          if (options.includeOriginalBinary) {
+          if (
+            options.includeOriginalBinary &&
+            (!options.binaryIds || options.binaryIds.includes(binary.id))
+          ) {
             // Capture the verified relocation that existed when this task started.
             // A dirty relocation may differ from the explicitly saved document; byte identity
             // is checked against the saved binary before its cache can travel with it.
@@ -246,16 +255,32 @@ export class ProjectArchive {
                 row.id === binary.id && row.sha256 === binary.sha256 && row.size === binary.size
             )
             const isResolved =
-              handle.binaryStatus === 'verified' && handle.document.binaries[0]?.id === binary.id
+              handle.binaryStatus === 'verified' &&
+              handle.document.binaries.length === 1 &&
+              handle.document.binaries[0]?.id === binary.id
             const binaryPath =
+              (handle.binaryStates?.[binary.id]?.status === 'verified'
+                ? handle.binaryStates[binary.id].resolvedPath
+                : undefined) ??
               (isResolved ? handle.resolvedBinaryPath : undefined) ??
               currentBinary?.originalPath ??
               binary.originalPath
-            await add(binaryPath, {
-              path: `binaries/${binary.id}.bin`,
-              kind: 'binary',
-              binaryId: binary.id
-            })
+            try {
+              await add(binaryPath, {
+                path: `binaries/${binary.id}.bin`,
+                kind: 'binary',
+                binaryId: binary.id
+              })
+            } catch (error) {
+              if (
+                options.skipMissingBinaries &&
+                (error as NodeJS.ErrnoException).code === 'ENOENT'
+              ) {
+                missing.push(`Original binary missing: ${binary.id}`)
+                continue
+              }
+              throw error
+            }
             const file = files.at(-1)!
             if (file.sha256 !== binary.sha256 || String(file.size) !== binary.size)
               throw Error(
@@ -399,6 +424,10 @@ export class ProjectArchive {
               )
                 throw Error('Manifest and database identities differ')
               for (const binary of doc.binaries) {
+                if (doc.schemaVersion === 2)
+                  binary.originalFilename ??= manifest.binaries.find(
+                    (b) => b.id === binary.id
+                  )?.originalFilename
                 const file = manifest.files.find(
                   (f) => f.kind === 'binary' && f.binaryId === binary.id
                 )

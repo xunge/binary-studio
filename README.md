@@ -1,6 +1,8 @@
 # Binary Studio
 
-Binary Studio is a compact Electron desktop workbench for static binary analysis. V0.3.6 adds managed indexes, portable archives and crash-recovery acceptance to SQLite projects and provides four independent engines through a shared manager: Rizin/rz-ghidra, radare2/r2ghidra, full Ghidra (Headless or opt-in resident PyGhidra) and angr.
+Binary Studio is a compact Electron desktop workbench for static binary analysis. V0.4.0 adds identity-isolated multi-file SQLite workspaces, Project Explorer, restorable binary tabs, scoped project search and static dependency candidates and provides four independent engines through a shared manager: Rizin/rz-ghidra, radare2/r2ghidra, full Ghidra (Headless or opt-in resident PyGhidra) and angr.
+
+Use **File · Project → New Project**, then **Add Binaries** in Project Explorer to import multiple files without automatically starting engines. Analyze a selected file explicitly. Tabs preserve each file's views, notes and navigation; saved tabs reopen offline. **Project Search**, **Dependencies**, **Edit project notes**, and selected-original portable archives are available through the project UI. See [multi-file usage](docs/MULTI_BINARY_WORKSPACE.md), [dependency evidence](docs/BINARY_DEPENDENCIES.md), [performance scope](docs/WORKSPACE_PERFORMANCE.md), and [actual verification](docs/TEST_REPORT.md).
 
 Use **Settings · Analysis Engines** on the welcome screen, **Engines** in the toolbar, or **File → Analysis Engines…** to detect engines, set a custom executable, timeout, default engine and enablement. Settings persist under Electron userData. The toolbar selector reuses a separate persistent session for each engine on the current file, with unique file-offset mapping for position restoration. Closing the file releases all engine sessions.
 

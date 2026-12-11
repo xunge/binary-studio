@@ -1,3 +1,8 @@
+import { workspaceLiveSearch } from '../workspace/WorkspaceLiveSearch'
+import type { WorkspaceSessionManager } from '../workspace/WorkspaceSessionManager'
+import { registerProjectSearchIpc } from './project-search-ipc'
+import { registerProjectDependencyIpc } from '../dependencies/project-dependencies-ipc'
+import { registerWorkspaceProjectIpc } from './workspace-project-ipc'
 import { registerProjectTools } from './project-tools-ipc'
 import { ProjectSnapshot } from './ProjectSnapshot'
 import { app, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron'
@@ -11,9 +16,21 @@ import type { EngineManager } from '../engines/core/EngineManager'
 export function registerProjectIpc(
   engines: EngineManager,
   trusted: (event: IpcMainInvokeEvent) => boolean,
-  owns: (owner: number, sid: string) => void
+  owns: (owner: number, sid: string) => void,
+  lifecycle?: {
+    sessions?: () => WorkspaceSessionManager | undefined
+    closeOwner: (owner: number) => Promise<void>
+    beforeRemove: (owner: number, projectId: string, binaryId: string) => Promise<void>
+  }
 ): { manager: ProjectManager; confirmClose: (owner: number) => Promise<boolean> } {
   const manager = new ProjectManager(engines, app.getPath('userData'))
+  registerWorkspaceProjectIpc(manager, trusted, lifecycle?.beforeRemove)
+  const projectSearch = registerProjectSearchIpc(
+    manager,
+    trusted,
+    lifecycle?.sessions ? workspaceLiveSearch(manager, engines, lifecycle.sessions) : undefined
+  )
+  const dependencies = registerProjectDependencyIpc(manager, trusted)
   const snapshots = new ProjectSnapshot(engines, manager)
   const exports = new ProjectExport(manager)
   const closingOwners = new Set<number>()
@@ -75,6 +92,9 @@ export function registerProjectIpc(
   const performClose = async (owner: number): Promise<boolean> => {
     if (!manager.get(owner)) {
       closingOwners.add(owner)
+      await lifecycle?.closeOwner(owner)
+      projectSearch.close(owner)
+      dependencies.close(owner)
       await tools.close(owner)
       return true
     }
@@ -95,6 +115,9 @@ export function registerProjectIpc(
       discard = choice.response === 1
       if (choice.response === 0) {
         closingOwners.add(owner)
+        await lifecycle?.closeOwner(owner)
+        projectSearch.close(owner)
+        dependencies.close(owner)
         await tools.close(owner)
         const saved = await save(owner)
         if (!saved || saved.state === 'Dirty') return false
@@ -103,6 +126,7 @@ export function registerProjectIpc(
     closingOwners.add(owner)
     snapshots.close(owner)
     exports.close(owner)
+    await lifecycle?.closeOwner(owner)
     await tools.close(owner)
     await manager.close(owner, discard)
     return true
@@ -199,6 +223,9 @@ export function registerProjectIpc(
           try {
             snapshots.close(owner)
             exports.close(owner)
+            await lifecycle?.closeOwner(owner)
+            projectSearch.close(owner)
+            dependencies.close(owner)
             await tools.close(owner)
             await manager.close(owner, true)
             return true
@@ -209,6 +236,9 @@ export function registerProjectIpc(
         if (disposition === 'save') {
           closingOwners.add(owner)
           try {
+            await lifecycle?.closeOwner(owner)
+            projectSearch.close(owner)
+            dependencies.close(owner)
             await tools.close(owner)
             if (!(await save(owner))) return false
             return await confirmClose(owner)
@@ -224,7 +254,11 @@ export function registerProjectIpc(
           workspaceSchema.parse(args[0]),
           z.array(projectAnnotationSchema).max(100000).optional().parse(args[1])
         )
-      if (method === 'projectRecover') return manager.recover(owner)
+      if (method === 'projectRecover') {
+        const recovered = await manager.recover(owner)
+        await lifecycle?.closeOwner(owner)
+        return recovered
+      }
       if (method === 'projectRelocate') {
         let path = z.string().max(4096).optional().parse(args[0])
         if (!path) {
@@ -301,10 +335,11 @@ export function registerProjectIpc(
   app.on('browser-window-created', (_, window) => {
     const ownerId = window.webContents.id
     window.webContents.once('destroyed', () => {
+      projectSearch.close(ownerId)
+      dependencies.close(ownerId)
       snapshots.close(ownerId)
       exports.close(ownerId)
-      void tools
-        .close(ownerId)
+      void Promise.all([tools.close(ownerId), lifecycle?.closeOwner(ownerId)])
         .then(() => manager.release(ownerId))
         .catch(() => {})
     })

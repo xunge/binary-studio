@@ -7,6 +7,7 @@ import { isAbsolute, resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
 const VERSION = 1
+const MAX_VERSION = 2
 const APPLICATION_ID = 0x42535455
 const MAX_PAYLOAD = 64 * 1024 * 1024
 let db,
@@ -114,7 +115,7 @@ function open(input) {
   })
   db.exec('PRAGMA busy_timeout=1500; PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON')
   const version = db.prepare('PRAGMA user_version').get().user_version
-  if (version > VERSION) throw new Error('Newer project schema is not supported')
+  if (version > MAX_VERSION) throw new Error('Newer project schema is not supported')
   const application = db.prepare('PRAGMA application_id').get().application_id
   if (exists && (version === 0 || application !== APPLICATION_ID))
     throw new Error('Unrecognized Binary Studio project schema')
@@ -326,6 +327,143 @@ function ftsHealthy() {
     return true
   } catch {
     return false
+  }
+}
+function searchPattern(text) {
+  return `%${text.replace(/[\\%_]/g, '\\$&')}%`
+}
+function searchTokens(text) {
+  return (text.match(/[\p{L}\p{N}_]+/gu) ?? [])
+    .map((token) => `"${token.replaceAll('"', '""')}"`)
+    .join(' AND ')
+}
+function workspaceSearchVersion() {
+  optimistic()
+  const save = db.prepare("SELECT MAX(id) id FROM edit_history WHERE operation='save'").get()?.id
+  const index = indexMetadata()
+  return json([save ?? null, index?.revision ?? index?.updatedAt ?? null])
+}
+function searchWorkspace(input) {
+  const { text, binaryIds, kinds = INDEX_CATEGORIES } = input ?? {}
+  if (
+    typeof text !== 'string' ||
+    !text.trim() ||
+    text.length > 512 ||
+    !Array.isArray(binaryIds) ||
+    binaryIds.length > 32 ||
+    binaryIds.some((id) => typeof id !== 'string' || !/^[\da-f-]{36}$/i.test(id)) ||
+    !Array.isArray(kinds) ||
+    !kinds.length ||
+    kinds.length > INDEX_CATEGORIES.length ||
+    kinds.some((kind) => !INDEX_CATEGORIES.includes(kind))
+  )
+    throw new Error('Invalid saved project search')
+  db.exec('BEGIN')
+  try {
+    const version = workspaceSearchVersion()
+    if (!binaryIds.length) return { results: [], truncated: false, warnings: [], version }
+    if (!indexHealthy())
+      return {
+        results: [],
+        truncated: false,
+        warnings: ['Saved project search index is unavailable'],
+        version
+      }
+    const limit = 200
+    const placeholders = (values) => values.map(() => '?').join(',')
+    const rows = (table, predicate, value) =>
+      db
+        .prepare(
+          `
+      SELECT hit.kind, substr(hit.id,1,4097) id,
+        substr(hit.text,1,8192) text, length(hit.text)>8192 previewTruncated,
+        b.id binaryId, substr(COALESCE(json_extract(b.payload,'$.displayName'),
+          json_extract(b.payload,'$.info.name'), b.id),1,512) binaryName,
+        r.id runId, json_extract(r.payload,'$.provenance.engineId') engineId,
+        substr(COALESCE(
+          json_extract(a.payload,'$.addressSpace'),
+          json_extract(f.payload,'$.addressSpace'),
+          json_extract(r.payload,'$.provenance.addressSpace')
+        ),1,257) addressSpace,
+        substr(COALESCE(json_extract(a.payload,'$.instructionMode'),json_extract(f.payload,'$.instructionMode')),1,129) instructionMode,
+        substr(COALESCE(json_extract(a.payload,'$.architectureSlice'),json_extract(r.payload,'$.provenance.architectureSlice')),1,257) architectureSlice,
+        substr(COALESCE(f.address, a.address,
+          CASE WHEN c.method='decompileFunction' THEN json_extract(c.payload,'$.args[0]') END
+        ),1,19) address,
+        substr(COALESCE(json_extract(a.payload,'$.fileOffset'),json_extract(f.payload,'$.fileOffset')),1,19) fileOffset,
+        CASE WHEN a.id IS NOT NULL THEN 'complete'
+             WHEN c.status='partial' THEN 'partial'
+             ELSE json_extract(r.payload,'$.provenance.completeness') END completeness
+      FROM ${table} AS hit
+      LEFT JOIN functions f ON hit.kind='functions' AND f.id=hit.id
+      LEFT JOIN annotations a ON hit.kind IN ('bookmarks','comments') AND a.id=hit.id
+      LEFT JOIN analysis_cache c
+        ON hit.kind IN ('imports','exports','symbols','strings','pseudocode') AND c.id=hit.id
+      LEFT JOIN analysis_runs r
+        ON r.id=COALESCE(f.run_id,c.run_id,json_extract(a.payload,'$.runId'))
+        AND (a.id IS NULL OR r.binary_id=a.binary_id)
+      JOIN binaries b ON b.id=COALESCE(a.binary_id,r.binary_id)
+      WHERE hit.kind IN (${placeholders(kinds)})
+        AND b.id IN (${placeholders(binaryIds)})
+        AND (c.id IS NULL OR c.status IN ('saved','complete','partial'))
+        AND ${predicate}
+      ORDER BY b.id,hit.kind,hit.id LIMIT ${limit + 1}
+    `
+        )
+        .all(...kinds, ...binaryIds, value)
+    const literal = rows('search_index', "hit.text LIKE ? ESCAPE '\\'", searchPattern(text))
+    const fts = ftsHealthy()
+    const matched = new Map(literal.map((row) => [`${row.kind}:${row.id}`, row]))
+    const tokens = searchTokens(text)
+    if (fts && literal.length <= limit && tokens)
+      for (const row of rows('search_fts', 'search_fts MATCH ?', tokens))
+        matched.set(`${row.kind}:${row.id}`, row)
+    const address = (value) =>
+      typeof value === 'string' && /^0x[\da-f]{1,16}$/i.test(value) ? value : undefined
+    const name = (value, max = 256) =>
+      typeof value === 'string' && value.length <= max ? value : undefined
+    const candidates = [...matched.values()]
+    const oversizedIds = candidates.some((row) => row.id.length > 4096)
+    const results = candidates
+      .filter((row) => row.id.length <= 4096)
+      .slice(0, limit)
+      .map((row) => {
+        const virtual = address(row.address)
+        const fileOffset = address(row.fileOffset)
+        return {
+          id: row.id,
+          kind: row.kind,
+          binaryId: row.binaryId,
+          binaryName: row.binaryName,
+          runId: row.runId ?? undefined,
+          engineId: ['rizin', 'radare2', 'ghidra', 'angr'].includes(row.engineId)
+            ? row.engineId
+            : undefined,
+          addressSpace: name(row.addressSpace),
+          instructionMode: name(row.instructionMode, 128),
+          architectureSlice: name(row.architectureSlice),
+          address: virtual,
+          fileOffset,
+          navigation: virtual ? 'virtual' : fileOffset ? 'offset' : 'none',
+          text: row.text,
+          source: 'saved-index',
+          completeness: ['complete', 'partial'].includes(row.completeness)
+            ? row.completeness
+            : 'unknown',
+          previewTruncated: !!row.previewTruncated
+        }
+      })
+    const warnings = fts ? [] : ['FTS5 is unavailable. Results use literal text matching.']
+    if (oversizedIds)
+      warnings.push('The search omitted records whose identity exceeds the size limit.')
+    return {
+      results,
+      truncated: matched.size > limit || oversizedIds,
+      warnings,
+      version
+    }
+  } finally {
+    db.exec('ROLLBACK')
   }
 }
 function indexStatus() {
@@ -686,19 +824,60 @@ async function dispatch(operation, input, messageId) {
       node: process.versions.node,
       sqlite: db.prepare('SELECT sqlite_version() version').get().version,
       fts5,
-      schemaVersion: VERSION
+      schemaVersion: db.prepare('PRAGMA user_version').get().user_version
     }
   if (operation === 'load') return saved('saved_document')
   if (operation === 'recovery') return saved('recovery_document')
   if (operation === 'save' || operation === 'autosave') {
     writable()
     const payload = json(input)
+    const currentVersion = db.prepare('PRAGMA user_version').get().user_version
+    if (input.schemaVersion !== undefined && ![1, 2].includes(input.schemaVersion))
+      throw new Error('Unsupported project document schema')
+    const upgrade = input.schemaVersion === 2 && currentVersion === 1
+    if (upgrade && (saved('saved_document') || saved('recovery_document'))) {
+      optimistic()
+      const destination = `${filePath}.before-v2-${randomUUID()}.bstudio`
+      const temporary = `${destination}.partial`
+      try {
+        await backup(db, temporary)
+        const check = new DatabaseSync(temporary, { readOnly: true })
+        try {
+          if (check.prepare('PRAGMA integrity_check').get().integrity_check !== 'ok')
+            throw new Error('Migration backup integrity check failed')
+        } finally {
+          check.close()
+        }
+        linkSync(temporary, destination)
+      } finally {
+        if (existsSync(temporary)) unlinkSync(temporary)
+      }
+    }
     transaction(() => {
       optimistic()
+      if (upgrade) {
+        db.exec(`CREATE TABLE project_notes(id TEXT PRIMARY KEY,payload TEXT NOT NULL);
+          CREATE TABLE binary_workspaces(binary_id TEXT PRIMARY KEY REFERENCES binaries(id) ON DELETE CASCADE,payload TEXT NOT NULL);
+          CREATE TABLE workspace_manifest(singleton INTEGER PRIMARY KEY CHECK(singleton=1),payload TEXT NOT NULL);
+          PRAGMA user_version=2;`)
+        db.prepare('INSERT INTO schema_migrations VALUES(?,?)').run(2, new Date().toISOString())
+      }
       const previous = saved('saved_document')
       if (previous && previous.id !== input.id) throw new Error('Project identity cannot change')
       if (operation === 'save') {
+        if (db.prepare('PRAGMA user_version').get().user_version === 2)
+          db.exec(
+            'DELETE FROM binary_workspaces; DELETE FROM project_notes; DELETE FROM workspace_manifest'
+          )
         normalize(input)
+        if (input.schemaVersion === 2) {
+          for (const row of input.binaryWorkspaces ?? [])
+            db.prepare('INSERT INTO binary_workspaces VALUES(?,?)').run(row.binaryId, json(row))
+          for (const row of input.notes ?? [])
+            db.prepare('INSERT INTO project_notes VALUES(?,?)').run(row.id, json(row))
+          if (input.tabs)
+            db.prepare('INSERT INTO workspace_manifest VALUES(1,?)').run(json(input.tabs))
+        }
         db.prepare('INSERT OR REPLACE INTO saved_document VALUES(1,?)').run(payload)
         db.exec('DELETE FROM recovery_document')
       } else
@@ -725,16 +904,15 @@ async function dispatch(operation, input, messageId) {
       throw new Error('Invalid search text')
     if (!input.text.trim() || !indexHealthy()) return []
     // Literal substring matching preserves symbols, addresses and punctuation; FTS supplements words.
-    const pattern = `%${input.text.replace(/[\\%_]/g, '\\$&')}%`
+    const pattern = searchPattern(input.text)
     const rows = db
       .prepare(
         "SELECT kind,id,substr(text,1,8192) text FROM search_index WHERE text LIKE ? ESCAPE '\\' LIMIT 200"
       )
       .all(pattern)
     if (ftsHealthy() && rows.length < 200) {
-      const tokens = input.text.match(/[\p{L}\p{N}_]+/gu) ?? []
-      if (tokens.length) {
-        const query = tokens.map((t) => `"${t.replaceAll('"', '""')}"`).join(' AND ')
+      const query = searchTokens(input.text)
+      if (query) {
         for (const row of db
           .prepare(
             'SELECT kind,id,substr(text,1,8192) text FROM search_fts WHERE search_fts MATCH ? LIMIT 200'
@@ -755,6 +933,8 @@ async function dispatch(operation, input, messageId) {
       text: row.text.slice(0, 8192)
     }))
   }
+  if (operation === 'workspaceSearch') return searchWorkspace(input)
+  if (operation === 'workspaceSearchVersion') return workspaceSearchVersion()
   if (operation === 'backup') {
     const destination = input.path
     if (

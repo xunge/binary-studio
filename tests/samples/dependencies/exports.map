@@ -1,0 +1,4 @@
+STUDIO_1.0 {
+    global: studio_increment;
+    local: *;
+};

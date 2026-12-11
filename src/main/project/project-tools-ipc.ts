@@ -146,7 +146,12 @@ export function registerProjectTools(
       if (method === 'projectArchiveCancel') return archives.cancel(owner, id.parse(args[0]))
       if (method === 'projectArchiveExport') {
         const options = z
-          .object({ includeOriginalBinary: z.boolean(), includeEngineResources: z.boolean() })
+          .object({
+            includeOriginalBinary: z.boolean(),
+            binaryIds: z.array(z.string().uuid()).max(32).optional(),
+            skipMissingBinaries: z.boolean().optional(),
+            includeEngineResources: z.boolean()
+          })
           .strict()
           .parse(args[0])
         const project = manager.get(owner)

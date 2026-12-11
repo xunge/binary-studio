@@ -1,7 +1,7 @@
 {
   "name": "binary-studio",
   "productName": "Binary Studio",
-  "version": "0.3.6",
+  "version": "0.4.0",
   "description": "Cross-platform static binary analysis and comparison workspace powered by Rizin, radare2, Ghidra and angr",
   "main": "./out/main/index.js",
   "author": "Binary Studio",
@@ -40,7 +40,14 @@
     "test:project:tools": "npm run build && electron scripts/check-project-tools-window.mts",
     "benchmark:project:archive": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/benchmark-project-archive.mts",
     "test:project:tools:packaged": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/check-packaged-project-tools.mts",
-    "test:monaco:diff": "electron scripts/check-monaco-diff.mts"
+    "test:monaco:diff": "electron scripts/check-monaco-diff.mts",
+    "test:workspace": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/workspace-*.test.ts",
+    "test:workspace:sqlite": "electron scripts/check-workspace-sqlite.mts",
+    "test:workspace:electron": "npm run build && electron scripts/check-workspace-window.mts",
+    "test:workspace:components": "electron scripts/check-workspace-components.mts",
+    "benchmark:workspace": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/benchmark-workspace.mts",
+    "test:workspace:tools": "npm run build && electron scripts/check-workspace-tools.mts",
+    "test:workspace:packaged": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/check-packaged-workspace.mts"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",

@@ -1,3 +1,183 @@
+# Binary Studio V0.4.0 verification — 2026-12-11
+
+Current source was extended in place. Version **0.4.0**; no engines/dependencies were reinstalled or upgraded, no input binary was executed, and no commit, push or Release was published. Full prior functionality and tests were retained. Acceptance host: macOS ARM64/Apple M5, Electron 44.11.6, Electron Node 24.22.3, host Node 24.11.1 and SQLite 3.54.1/FTS5. Real engine evidence includes Rizin 0.9.1, radare2 6.2.6, Ghidra 12.2 and angr 10.0.7. These are installed-runtime observations, not package-range assumptions.
+
+## Commands and actual outcomes
+
+All commands below were actually executed. Corrected full reruns supersede earlier unsuccessful attempts; failures were not converted to skips. [Machine-readable check inventory](benchmarks/2026-12-11-v040-checks.json) retains command/log locations. Native integration results also explicitly cover 112 tests, zero failures and zero skips.
+
+| Command | Exit | Evidence / scope |
+| --- | ---: | --- |
+| `npm run typecheck` | 0 | Passed |
+| `npm run lint -- --max-warnings=0` | 0 | Passed |
+| `npm test` | 0 | 323 passed; 0 skipped |
+| `npm run test:integration` | 0 | 112 passed; 0 skipped |
+| `npm run test:worker` | 0 | 15 angr + 9 PyGhidra Python tests |
+| `npm run test:electron` | 0 | Passed |
+| `npm run test:identity` | 0 | Passed |
+| `npm run test:project:sqlite` | 0 | Passed |
+| `npm run test:project:electron` | 0 | Passed |
+| `npm run test:project:index` | 0 | 21 passed |
+| `npm run test:project:archive` | 0 | 11 passed |
+| `npm run test:project:crash` | 0 | 11 passed |
+| `npm run test:project:crash:electron` | 0 | 11 passed in actual Electron children |
+| `npm run test:project:disk-full` | 0 | 1 passed; actual bounded HFS+ ENOSPC |
+| `npm run test:project:tools` | 0 | Passed |
+| `npm run test:workspace` | 0 | 37 passed |
+| `npm run test:workspace:sqlite` | 0 | Passed |
+| `npm run test:workspace:components` | 0 | Passed |
+| `npm run test:workspace:electron` | 0 | Separate writer/reader processes, three files and four-engine Compare |
+| `npm run test:workspace:tools` | 0 | Six real shared-library files, search, note, candidate navigation, Compare PID close and readonly dependencies |
+| `npm run benchmark:workspace` | 0 | Passed |
+| `npm run build` | 0 | Passed |
+
+## Implemented and verified
+
+- Transactional schema2 multi-file authority, V1 saved/recovery separation, consistent backup before migration, rollback, readonly/idempotent reopen, Save As, actual WAL/SIGKILL recovery and integrity/foreign-key checks. Existing legacy schema1 GUI still writes/reads seven genuine saved engine runs with 51 offline query checks in a second process.
+- Metadata-only multi-file picker/drop, SHA+size deduplication/aliases, explicit Binary IDs, scoped changed/missing verification, exact-SHA relocation and removal tokens. Tests retain independent annotations at equal virtual addresses and address spaces.
+- Project Explorer and pinned/MRU/close/others/all/reopen tabs, one active Workbench, per-file navigation/layout/Hex/Monaco/IR/search/Compare state. Real x64 and AArch64 ELF files sharing a filename plus ARM64 Mach-O are imported without analysis, then two independent Rizin sessions display their actual code. Four actual engines Compare one file; selected matches and cached aligned assembly survive file switches/restart. Explicit radare2 historical-run selection now restores the correct engine identity without forcing detection.
+- Actual PID checks verify same-engine isolation, pending-open cancellation, close/retry, shared Compare leases and session pressure cleanup. The workspace-tools GUI verifies that closing an inactive tab retains Compare, closing its source tab releases two actual processes, and readonly projects inspect/resolve saved dependency evidence.
+- Saved-index and explicit live-session project search retain binary/run/engine/address-space/source/completeness. Scopes apply before the200-result limit. Jobs have cancellation, bounded concurrency/pages and stale index/revision rejection. Existing cached pseudocode only; no automatic project-wide decompilation.
+- Five genuine ELF/PE/Mach-O parser/resolver cases cover SONAME, RPATH/RUNPATH, ELF symbol versions, PE ordinal/forwarders, Mach-O chained imports/export trie, architecture mismatch and ambiguity. A separate six-binary Electron scenario renders three actual dependency edges, resolves/clicks a unique export candidate, searches saved/live data, edits an independent project note and verifies no engine startup until explicit analysis.
+- Equal-VA real ELF integration uses a clearly labeled inert-tail identity variant. Both native analyses retain the same code addresses with different Binary IDs/results/processes; closing one leaves the other usable. This is not fabricated analysis data.
+- Selected/multiple original archive export, missing-file warnings, strict changed-byte failure, manifest SHA verification, distinct restored paths and canonical schema2/container-v1 roundtrips. Selected reactive arrays are converted to cloneable IPC values.
+
+## Packaging
+
+The unpacked ARM64 app and readonly-mounted DMG are checked with `test:workspace:packaged`: actual sandboxed Preload/IPC, SQLite Worker, three restored tabs, five genuine runs, 67 visible cached instruction rows, two annotations, saved project search, two selected embedded originals, SHA-verified import and normal exit with zero observed engine startup. Main, Preload, Renderer entry and external database Worker hashes must match the tested build. Native picker choices are supplied through a test-launch Main inspector; there is no production test switch or arbitrary filesystem/SQL/process API. Manual dialog/Finder/Dock clicks are not claimed.
+
+Artifact: `dist/v040-release/Binary Studio-0.4.0-arm64.dmg`, **170,244,204 bytes**, SHA256 `e60c36a2a539d73b0dc516964533761a9f9d928d0a1d718b38e691c740c02d20`. Info.plist reports Binary Studio/0.4.0, unchanged `com.binarystudio.app`, developer-tools category and `icon.icns`. The final readonly-mounted bundle passed and its volume was detached.
+
+Final artifact identity and mounted acceptance are recorded in [packaged evidence](benchmarks/2026-12-11-v040-packaged.json). Build is unsigned and not notarized. DMG volumes are detached after testing. The final packaging check is rerun after the last Renderer/IPC corrections; historical earlier package successes are not used as evidence for a changed bundle.
+
+## Performance evidence
+
+[Service measurements](benchmarks/2026-12-11-v040-workspace.json) exercise1/4/8/32 unique records and an actual xgettext-with-three-file project. Each contains one real analyzed/cached binary; five near-capacity files are explicitly labeled inert-tail variants. Archive manifests additionally assert that every selected original is embedded. [Actual Electron RSS/tab observation](benchmarks/2026-12-11-v040-workspace-gui.json) reports Main/Renderer/two-native-process RSS separately. SQLite Worker thread RSS cannot be separated from Main RSS and remains null. One warm observation, influenced by other acceptance jobs, is not a percentile, cold-cache result or32-file full-analysis benchmark. See [method and measured scope](WORKSPACE_PERFORMANCE.md).
+
+## Actual regressions found and fixed
+
+The acceptance work exposed duplicate Monaco `defineExpose`, strip-only TypeScript constructor syntax, stale/incomplete presentation reuse, automatic first-function selection overwriting a user's early selection, close-versus-navigation staging, missing cached Compare restoration, wrong historical engine identity, absent offline engine selector metadata, Compare leases surviving tab closure, readonly dependency checks using a write guard, ambiguous first-binary user records, legacy panel late-arriving binary selection, and reactive archive arrays crossing IPC. Controlled computation fixtures were corrected to state their ELF executable format; missing cache results remain explicit **Not Cached**, never fake successful responses. Early harness failures (probe timing, selecting an unanalyzed tab as if it had assembly, wrong import-button label and profile cleanup before child exit) were corrected and the real scenarios rerun.
+
+## Known limits / not verified
+
+Windows/Linux and macOS x64 workflows remain configured but were not executed here. No CI runtime success, Developer ID signing, notarization, physical power-loss simulation or exhaustive hostile-file fuzzing is claimed. Public saved observations restore offline; native projects/sessions remain **Reanalysis Required**. Dependency edges are static candidates, not runtime loader bindings. A never-observed CFG/decompiler/IR/Xref can correctly report **Not Cached**. Existing ResizeObserver notifications can still appear in some Dockview/Monaco layouts. Engine semantic editing, Binary Diff, type systems, DFG/PDG, AI and dynamic debugging remain outside this release.
+
+## Changed files
+
+The current change includes the following actual paths (generated distribution files are ignored):
+
+- `CHANGELOG.md`
+- `README.md`
+- `docs/BINARY_DEPENDENCIES.md`
+- `docs/DEVELOPMENT.md`
+- `docs/MULTI_BINARY_WORKSPACE.md`
+- `docs/MULTI_ENGINE_ARCHITECTURE.md`
+- `docs/PROJECT_ARCHIVE.md`
+- `docs/PROJECT_DATABASE.md`
+- `docs/PROJECT_SCHEMA.md`
+- `docs/TEST_REPORT.md`
+- `docs/WORKSPACE_PERFORMANCE.md`
+- `docs/benchmarks/2026-12-11-v040-checks.json`
+- `docs/benchmarks/2026-12-11-v040-packaged.json`
+- `docs/benchmarks/2026-12-11-v040-workspace-gui.json`
+- `docs/benchmarks/2026-12-11-v040-workspace.json`
+- `docs/superpowers/plans/2026-12-10-v040-workspace.md`
+- `package-lock.json`
+- `package.json`
+- `resources/project/database.worker.mjs`
+- `scripts/benchmark-workspace.mts`
+- `scripts/check-packaged-workspace.mts`
+- `scripts/check-workspace-components.mts`
+- `scripts/check-workspace-sqlite.mts`
+- `scripts/check-workspace-tools.mts`
+- `scripts/check-workspace-window.mts`
+- `scripts/generate-dependency-samples.sh`
+- `src/main/analysis/MultiEngineAnalysis.ts`
+- `src/main/dependencies/BinaryDependencyProvider.ts`
+- `src/main/dependencies/BinaryReader.ts`
+- `src/main/dependencies/DependencyResolver.ts`
+- `src/main/dependencies/elf.ts`
+- `src/main/dependencies/macho.ts`
+- `src/main/dependencies/pe.ts`
+- `src/main/dependencies/project-dependencies-ipc.ts`
+- `src/main/index.ts`
+- `src/main/project/BinaryMetadata.ts`
+- `src/main/project/ProjectDatabase.ts`
+- `src/main/project/ProjectManager.ts`
+- `src/main/project/ProjectSearch.ts`
+- `src/main/project/archive/ProjectArchive.ts`
+- `src/main/project/archive/container.ts`
+- `src/main/project/project-ipc.ts`
+- `src/main/project/project-search-ipc.ts`
+- `src/main/project/project-tools-ipc.ts`
+- `src/main/project/workspace-project-ipc.ts`
+- `src/main/workspace/WorkspaceLiveSearch.ts`
+- `src/main/workspace/WorkspaceSessionManager.ts`
+- `src/main/workspace/workspace-ipc.ts`
+- `src/preload/index.ts`
+- `src/renderer/src/App.vue`
+- `src/renderer/src/assets/workspace-menu.css`
+- `src/renderer/src/components/BinaryTabs.vue`
+- `src/renderer/src/components/MonacoEditor.vue`
+- `src/renderer/src/components/ProjectExplorer.vue`
+- `src/renderer/src/components/ProjectNotes.vue`
+- `src/renderer/src/components/ProjectPanel.vue`
+- `src/renderer/src/components/ProjectSettings.vue`
+- `src/renderer/src/components/ProjectTools.vue`
+- `src/renderer/src/components/Workbench.vue`
+- `src/renderer/src/composables/useBinaryWorkspace.ts`
+- `src/renderer/src/composables/useWorkspaceController.ts`
+- `src/renderer/src/lib/binary-context.ts`
+- `src/renderer/src/lib/comparison-snapshot.ts`
+- `src/renderer/src/lib/project-api.ts`
+- `src/renderer/src/lib/project-workspace.ts`
+- `src/renderer/src/lib/workbench-state.ts`
+- `src/renderer/src/lib/workspace-api.ts`
+- `src/renderer/src/lib/workspace-menu.ts`
+- `src/renderer/src/lib/workspace-tabs.ts`
+- `src/renderer/src/views/DecompilerView.vue`
+- `src/renderer/src/views/IntermediateRepresentationView.vue`
+- `src/renderer/src/views/SearchView.vue`
+- `src/renderer/src/views/compare/CompareWorkspace.vue`
+- `src/shared/archive.ts`
+- `src/shared/binary-info.ts`
+- `src/shared/dependencies.ts`
+- `src/shared/project-dependencies.ts`
+- `src/shared/project-schema.ts`
+- `src/shared/project-search.ts`
+- `src/shared/project-tools.ts`
+- `src/shared/project.ts`
+- `src/shared/types/index.ts`
+- `src/shared/workspace-api.ts`
+- `src/shared/workspace-session.ts`
+- `src/shared/workspace.ts`
+- `tests/integration/workspace-live-search.test.ts`
+- `tests/integration/workspace-sessions.test.ts`
+- `tests/samples/dependencies/consumer.c`
+- `tests/samples/dependencies/exports.def`
+- `tests/samples/dependencies/exports.map`
+- `tests/samples/dependencies/fixtures/consumer-rpath.elf`
+- `tests/samples/dependencies/fixtures/consumer.dylib`
+- `tests/samples/dependencies/fixtures/consumer.elf`
+- `tests/samples/dependencies/fixtures/consumer.exe`
+- `tests/samples/dependencies/fixtures/library-aarch64.elf`
+- `tests/samples/dependencies/fixtures/library-x86_64.elf`
+- `tests/samples/dependencies/fixtures/libstudio.dylib`
+- `tests/samples/dependencies/fixtures/studio.dll`
+- `tests/samples/dependencies/library.c`
+- `tests/unit/project-workspace.test.ts`
+- `tests/unit/workspace-cached-info.test.ts`
+- `tests/unit/workspace-comparison.test.ts`
+- `tests/unit/workspace-context.test.ts`
+- `tests/unit/workspace-database.test.ts`
+- `tests/unit/workspace-dependencies.test.ts`
+- `tests/unit/workspace-project.test.ts`
+- `tests/unit/workspace-search.test.ts`
+- `tests/unit/workspace-sessions.test.ts`
+- `tests/unit/workspace-view-state.test.ts`
+
+---
+
 # Binary Studio V0.3.6 Verification Report
 
 Acceptance: **2026-12-09–10**, Asia/Shanghai. Existing V0.3.5 source was extended in place. Engines/dependencies were not reinstalled or upgraded; no target binary was executed. Version was promoted to **0.3.6** after the core tests passed. Earlier unsuccessful runs are not counted as passes.
@@ -427,7 +607,7 @@ The complete [working-tree file manifest](benchmarks/2026-12-03-v034-changed-fil
 
 ## V0.3.5 acceptance — 2026-12-09
 
-The working tree was inspected at V0.3.4 before implementation. No database driver, native addon, engine installation or upgrade was added. Normal Electron Main **and its real Worker** report Electron44.11.6, Node24.22.3, SQLite3.54.1 and FTS5 available. System Node results were not used as a substitute for packaged Electron acceptance.
+The working tree was inspected at V0.3.4 before implementation. No database driver, native addon, engine installation or upgrade was added. Normal Electron Main **and its real Worker** report Electron 44.11.6, Node 24.22.3, SQLite 3.54.1 and FTS5 available. System Node results were not used as a substitute for packaged Electron acceptance.
 
 | Check                                 | Exit | Actual result                                                                                                                     |
 | ------------------------------------- | ---: | --------------------------------------------------------------------------------------------------------------------------------- |

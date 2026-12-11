@@ -1,0 +1,5 @@
+LIBRARY "studio.dll"
+EXPORTS
+    studio_increment @1
+    studio_ordinal @9 NONAME
+    studio_forward=external.target @12

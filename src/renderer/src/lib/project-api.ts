@@ -29,7 +29,8 @@ const reads = new Set([
 export function createProjectAnalysis(
   live: AnalysisApi & ProjectApi,
   current: () => ProjectHandle | null,
-  isOffline: () => boolean = () => false
+  isOffline: () => boolean = () => false,
+  allowedLive: (sessionId: string) => boolean = () => false
 ): AnalysisApi & ProjectApi {
   const searches = new Map<string, SearchPage>()
   let nextSearch = 0
@@ -45,6 +46,7 @@ export function createProjectAnalysis(
           const session = args[0]
           const safe =
             property.startsWith('project') ||
+            property.startsWith('workspace') ||
             [
               'saveAnalysisData',
               'getDroppedFilePath',
@@ -61,6 +63,7 @@ export function createProjectAnalysis(
           if (
             isOffline() &&
             !safe &&
+            !(typeof session === 'string' && allowedLive(session)) &&
             (typeof session !== 'string' || !session.startsWith('snapshot:'))
           )
             return Promise.reject(

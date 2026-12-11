@@ -116,3 +116,39 @@ test('workspace run selection restores Rizin when Compare most recently queried 
   assert.equal(selectWorkspaceRun(runs, { ...saved, binarySha256: 'different' }), undefined)
   assert.equal(selectWorkspaceRun(runs, saved, 'missing-run'), undefined)
 })
+
+test('workspace edits retain records at the same address in a different address space', () => {
+  const timestamp = new Date().toISOString()
+  const existing: ProjectAnnotation[] = [
+    {
+      id: 'one',
+      binaryId: 'binary',
+      kind: 'function-comment',
+      address: '0x1000',
+      addressSpace: 'slice-a',
+      content: 'A',
+      createdAt: timestamp,
+      updatedAt: timestamp
+    },
+    {
+      id: 'two',
+      binaryId: 'binary',
+      kind: 'function-comment',
+      address: '0x1000',
+      addressSpace: 'slice-b',
+      content: 'B',
+      createdAt: timestamp,
+      updatedAt: timestamp
+    }
+  ]
+  const result = mergeWorkspaceAnnotations(existing, 'binary', 'slice-a', {
+    annotations: {
+      functions: { '0x1000': { comment: 'edited' } },
+      instructions: {},
+      bookmarkNotes: {}
+    },
+    bookmarks: []
+  })
+  assert.equal(result.find((row) => row.id === 'two')?.content, 'B')
+  assert.equal(result.find((row) => row.id === 'one')?.content, 'edited')
+})

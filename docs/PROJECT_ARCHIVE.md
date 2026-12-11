@@ -1,5 +1,10 @@
 # Portable project archives (.bstudiox)
 
+## Multi-file archives — V0.4.0
+
+Container version remains1; canonical project snapshots can be schema1 or2. Include available originals or select Binary IDs explicitly. Selected identities are validated; SHA/size mismatch always fails. Only explicit missing-file mode skips ENOENT and records a warning. UUID resource paths isolate identical filenames, manifest originalFilename preserves the filename, and import verifies every embedded SHA before publishing. Nonembedded references remain external; files and native sessions are never executed/restored.
+
+
 Binary Studio 0.3.6 keeps `.bstudio` as the directly openable SQLite project format. A `.bstudiox` file is a separate, versioned portable container. It is **not ZIP** and must be imported before opening its project database. Version 1 deliberately uses no compression or archive-library dependency.
 
 ## Container layout

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
+import { editorPositionSchema } from '../lib/workbench-state'
 import MonacoEditor from '../components/MonacoEditor.vue'
 import type { AnalysisApi, BinaryFunction, DecompileResult } from '../../../shared/types'
 import { buildDecompileSourceIndex } from '../../../shared/analysis-data'
 import { LruCache } from '../../../shared/lru-cache'
 const props = defineProps<{
+  workspace?: unknown
   engineId?: string
   api: AnalysisApi
   sessionId: string
@@ -17,6 +19,22 @@ const props = defineProps<{
   theme?: 'vs-dark' | 'vs'
 }>()
 const emit = defineEmits<{ navigate: [address: string] }>()
+const editorRef = shallowRef<InstanceType<typeof MonacoEditor>>()
+const savedPosition = computed(() => {
+  const value = props.workspace
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('engineId' in value) ||
+    !('functionAddress' in value) ||
+    !('position' in value) ||
+    value.engineId !== props.engineId ||
+    value.functionAddress !== props.fn?.address
+  )
+    return undefined
+  const saved = editorPositionSchema.safeParse(value.position)
+  return saved.success ? saved.data : undefined
+})
 const code = ref(''),
   result = shallowRef<DecompileResult | null>(null),
   loading = ref(false),
@@ -114,7 +132,14 @@ watch(
   () => `${props.sessionId}:${props.analysisRevision ?? 0}`,
   () => cache.clear()
 )
-defineExpose({ decompile })
+defineExpose({
+  decompile,
+  exportWorkspace: () => ({
+    engineId: props.engineId,
+    functionAddress: props.fn?.address,
+    position: editorRef.value?.exportPosition()
+  })
+})
 </script>
 <template>
   <div class="decompiler-view">
@@ -140,10 +165,15 @@ defineExpose({ decompile })
     </div>
     <div v-else-if="error" class="decompile-state error">{{ error }}</div>
     <div v-else-if="!fn" class="decompile-state">Select a function to decompile</div>
+    <div v-else-if="enabled === false && !code" class="decompile-state">
+      Activate Decompiler to load pseudocode.
+    </div>
     <MonacoEditor
       v-else
+      ref="editorRef"
       :key="revision"
       v-model="code"
+      :initial-position="savedPosition"
       :theme="theme"
       :read-only="true"
       :decorations="decorations"

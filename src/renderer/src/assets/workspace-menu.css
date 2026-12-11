@@ -1,0 +1,43 @@
+.workspace-menu {
+  position: fixed;
+  inset: auto;
+  z-index: 20;
+  width: max-content;
+  min-width: 174px;
+  max-width: calc(100vw - 8px);
+  max-height: calc(100vh - 8px);
+  overflow: auto;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--bs-border);
+  border-radius: 5px;
+  background: var(--bs-panel-raised);
+  color: var(--bs-text);
+  box-shadow: 0 8px 26px #0008;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.workspace-menu button {
+  display: block;
+  width: 100%;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.workspace-menu button:hover:enabled,
+.workspace-menu button:focus-visible {
+  background: var(--bs-border);
+  outline: none;
+}
+
+.workspace-menu button:disabled {
+  color: var(--bs-muted);
+  cursor: default;
+}

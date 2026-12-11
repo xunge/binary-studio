@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 — 2026-12-11
+
+- Added transactional schema2 multi-binary workspaces with consistent V1 backups, explicit content ownership, aliases, scoped relocation/removal and independent project notes.
+- Added Project Explorer, pinned/MRU/reopenable binary tabs and one active Workbench with per-file navigation, editor/IR/search/Hex/layout and Compare snapshots.
+- Added a bounded workspace session broker with independent same-engine files, shared Compare leases, stale-query rejection, recovery-before-eviction and actual PID cleanup tests.
+- Added scoped saved-index/live-session project search with cancellation, bounded paging, evidence-preserving navigation and cached-only pseudocode search.
+- Added bounded real ELF/PE/Mach-O dependency parsing, explicit static symbol candidates, dependency visualization and genuine shared-library fixtures.
+- Extended container-v1 archives with multiple/selected verified originals, explicit missing-file behavior and identity-preserving import.
+- Added equal-VA real-engine isolation, two-process multi-file/four-engine Electron acceptance, workspace tools and reproducible size/RSS benchmarks. Retained legacy regression/security/resource budgets.
+
 ## 0.3.6 — 2026-12-10
 
 - Added saved-source FTS5 index management with version/staleness/category/space status, full/incremental/category rebuild, recovery, transactional cancellation and background retry; retained LIKE fallback and existing offline search identities.

@@ -31,6 +31,8 @@ const preview = shallowRef<ArchivePreview>(),
   archive = shallowRef<ArchiveTask>(),
   impact = shallowRef<ResourceImpact>()
 const detected = shallowRef<EngineInfo[]>([])
+const binaryMode = ref<'all' | 'selected'>('all'),
+  selectedBinaries = ref<string[]>([])
 const cleanupIndex = ref<ProjectIndexCategory | null>(null)
 const category = ref<ProjectIndexCategory>('functions'),
   includeBinary = ref(false),
@@ -94,6 +96,11 @@ async function exportArchive(): Promise<void> {
   await action(async () => {
     const job = await props.api.projectArchiveExport({
       includeOriginalBinary: includeBinary.value,
+      binaryIds:
+        includeBinary.value && binaryMode.value === 'selected'
+          ? [...selectedBinaries.value]
+          : undefined,
+      skipMissingBinaries: includeBinary.value && binaryMode.value === 'all',
       includeEngineResources: includeNative.value
     })
     if (alive && job) archive.value = job
@@ -295,6 +302,18 @@ onUnmounted(() => {
           ><label
             ><input v-model="includeNative" type="checkbox" />Include Available Engine
             Resources</label
+          >
+        </div>
+        <div v-if="includeBinary" class="archive-binary-selection">
+          <select v-model="binaryMode" aria-label="Archive binaries">
+            <option value="all">All available originals (missing files listed)</option>
+            <option value="selected">Selected originals</option></select
+          ><template v-if="binaryMode === 'selected'"
+            ><label v-for="binary in project?.document.binaries" :key="binary.id"
+              ><input v-model="selectedBinaries" type="checkbox" :value="binary.id" />{{
+                binary.displayName ?? binary.info.name
+              }}</label
+            ></template
           >
         </div>
         <p>

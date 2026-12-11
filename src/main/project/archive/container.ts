@@ -20,7 +20,7 @@ const manifestSchema = z
     version: z.literal(1),
     compression: z.literal('none'),
     projectId: id,
-    projectSchemaVersion: z.literal(1),
+    projectSchemaVersion: z.union([z.literal(1), z.literal(2)]),
     binaries: z
       .array(
         z

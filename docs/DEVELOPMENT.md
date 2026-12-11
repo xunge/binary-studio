@@ -1,5 +1,10 @@
 # Development guide
 
+## Multi-file workspace development
+
+Main workspace/ owns the bounded session broker, fixed IPC and live-search adapter; project/ owns metadata, schema2 observations and saved-index search; dependencies/ owns bounded format parsing and candidates. Renderer composables own file context and staging while Explorer/Tabs/ProjectTools/ProjectNotes are independent components. Run `npm run test:workspace`, `npm run test:workspace:sqlite`, `npm run test:workspace:components`, `npm run test:workspace:electron`, `npm run test:workspace:tools`, and `npm run benchmark:workspace`. Existing test commands remain required. Packaged check: `npm run test:workspace:packaged -- <Binary Studio.app> <genuine-multi-file.bstudio>`. No fixture switch or arbitrary command API is added to production.
+
+
 ## Runtime and source layout
 
 Electron Main owns engine processes, source-file identity, configuration, session leases and exports. Preload exposes typed, bounded analysis methods; Vue Renderer uses Pinia, Dockview, Monaco, Vue Flow and ELK. `contextIsolation=true`, `nodeIntegration=false` and `sandbox=true` remain required. Trusted-window IPC and per-window session/job ownership apply to all four engines. Analyzed binaries are never executed.

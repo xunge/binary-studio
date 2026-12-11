@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, shallowRef, triggerRef, watch } from 'vue'
 import type {
   JsonValue,
   BinaryFunction,
@@ -9,6 +9,14 @@ import type {
   FunctionCallGraph,
   Instruction
 } from '../../shared/types'
+import { useWorkspaceController } from './composables/useWorkspaceController'
+import { createWorkspaceAnalysis } from './lib/workspace-api'
+import type { WorkspaceContext, WorkspaceOpenResult } from '../../shared/workspace-session'
+import ProjectTools from './components/ProjectTools.vue'
+import type { ProjectSearchResult } from '../../shared/project-search'
+import ProjectNotes from './components/ProjectNotes.vue'
+import ProjectExplorer from './components/ProjectExplorer.vue'
+import BinaryTabs from './components/BinaryTabs.vue'
 import Workbench from './components/Workbench.vue'
 import ProjectSettings from './components/ProjectSettings.vue'
 import ProjectPanel from './components/ProjectPanel.vue'
@@ -26,12 +34,15 @@ import {
   canRestoreWorkspaceNavigation,
   type ProjectRunSelection
 } from './lib/project-workspace'
+const presentedBinaryId = ref<string | null>(null)
 const activeProjectRun = shallowRef<ProjectRunSelection>()
 import { useComparisonStore } from './stores/comparison'
 const project = shallowRef<ProjectHandle | null>(null)
 const exportTask = shallowRef<ProjectExportTask | null>(null)
 const projectPanelOpen = ref(false)
 const projectSettingsOpen = ref(false)
+const projectNotesOpen = ref(false)
+const projectToolsOpen = ref<'search' | 'dependencies' | null>(null)
 const snapshotTask = shallowRef<ProjectSnapshotTask>()
 const projectClosePrompt = ref(false)
 const offline = ref(false)
@@ -39,26 +50,78 @@ const recentProjects = ref<string[]>([])
 const workbench = shallowRef<InstanceType<typeof Workbench>>()
 const comparison = useComparisonStore()
 const workspaceDirty = ref(false)
-const analysis = createProjectAnalysis(
-  window.analysis,
-  () => project.value,
-  () => offline.value
+let workspaceContextFor: (sid: string) => WorkspaceContext | undefined = () => undefined
+let rememberWorkspaceSession: (result: WorkspaceOpenResult) => void = () => {}
+let forgetWorkspaceSession: (context: WorkspaceContext) => void = () => {}
+const analysis = createWorkspaceAnalysis(
+  createProjectAnalysis(
+    window.analysis,
+    () => project.value,
+    () => offline.value,
+    (sid) => !!workspaceContextFor(sid)
+  ),
+  (sid) => workspaceContextFor(sid),
+  (result) => rememberWorkspaceSession(result),
+  (context) => forgetWorkspaceSession(context)
 )
 const json = <T,>(value: T): JsonValue => JSON.parse(JSON.stringify(value)) as JsonValue
+async function navigateProjectResult(result: ProjectSearchResult): Promise<void> {
+  projectToolsOpen.value = null
+  await activateBinary(result.binaryId, result.runId)
+  if (presentedBinaryId.value !== result.binaryId || !sessionId.value || !info.value) {
+    error.value = 'Open an analysis record for this binary before navigating'
+    return
+  }
+  if (result.engineId && engineId.value !== result.engineId) {
+    error.value = 'Search result belongs to another engine record'
+    return
+  }
+  if (result.addressSpace && info.value.addressSpace !== result.addressSpace) {
+    error.value = 'Search result address space differs from the active record'
+    return
+  }
+  if (result.navigation === 'offset' && result.fileOffset) {
+    workbench.value?.navigateSearch(result.fileOffset, 'offset')
+    return
+  }
+  if (result.navigation === 'virtual' && result.address) await navigate(result.address)
+  else projectPanelOpen.value = true
+}
+async function navigateDependencyCandidate(binaryId: string, address?: string): Promise<void> {
+  projectToolsOpen.value = null
+  await activateBinary(binaryId)
+  if (!address) return
+  const binary = project.value?.document.binaries.find((b) => b.id === binaryId)
+  if (presentedBinaryId.value !== binaryId || !info.value || !binary) {
+    error.value = 'Analyze the candidate binary explicitly to locate its export'
+    return
+  }
+  if (binary.info.base && info.value.base && binary.info.base !== info.value.base) {
+    error.value =
+      'Candidate uses the file virtual address space; select an analysis with the matching image base'
+    return
+  }
+  await navigate(address)
+}
 function comparisonSettings(): Record<string, JsonValue> | undefined {
-  const value = project.value?.document.workspace.comparisonSettings
+  const value = (presentedBinaryId.value ? workspaceView.value : project.value?.document.workspace)
+    ?.comparisonSettings
   return value && typeof value === 'object' && !Array.isArray(value) ? value : undefined
 }
 function workspace(): Record<string, JsonValue> {
   const history = project.value?.document.comparisons ?? []
   const currentComparison = comparison.job
     ? json({
+        sourceBinaryId: presentedBinaryId.value,
+        binarySha256: project.value?.document.binaries.find((b) => b.id === presentedBinaryId.value)
+          ?.sha256,
         job: comparison.job,
         selected: comparison.selected,
         queried: comparison.queried,
         view: comparison.view
       })
-    : (project.value?.document.workspace.comparison ?? null)
+    : ((presentedBinaryId.value ? workspaceView.value : project.value?.document.workspace)
+        ?.comparison ?? null)
   const comparisons = comparison.job
     ? [
         ...history.filter(
@@ -77,7 +140,7 @@ function workspace(): Record<string, JsonValue> {
       ]
     : history
   return {
-    ...project.value?.document.workspace,
+    ...(presentedBinaryId.value ? workspaceView.value : project.value?.document.workspace),
     ...(json(workbench.value?.exportWorkspace() ?? {}) as Record<string, JsonValue>),
     navigation: json(navigation.serializeWorkspace()),
     activeAnalysis: json(activeProjectRun.value ?? null),
@@ -92,6 +155,11 @@ function workspace(): Record<string, JsonValue> {
 }
 async function stageWorkspace(): Promise<void> {
   if (!project.value || project.value.readOnly) return
+  if (project.value.document.schemaVersion === 2) {
+    await stageBinary()
+    await binaryWorkspace.persistTabs()
+    return
+  }
   const provenance = sessionId.value
     ? await analysis.getAnalysisProvenance(sessionId.value)
     : undefined
@@ -129,7 +197,11 @@ async function saveProject(saveAs = false): Promise<boolean> {
   try {
     if (!project.value) project.value = await analysis.projectCreate(info.value?.name ?? 'Untitled')
     await stageWorkspace()
-    const saved = saveAs ? await analysis.projectSaveAs() : await analysis.projectSave(workspace())
+    const saved = saveAs
+      ? await analysis.projectSaveAs()
+      : await analysis.projectSave(
+          project.value?.document.schemaVersion === 2 ? undefined : workspace()
+        )
     if (!saved) return false
     project.value = saved
     workspaceDirty.value = false
@@ -153,10 +225,19 @@ async function closeProject(disposition?: 'save' | 'discard' | 'cancel'): Promis
     return false
   }
   if (disposition === 'save' && !(await saveProject())) return false
-  if (!(await analysis.projectClose(disposition ?? 'discard'))) return false
+  await suspendWorkspace()
+  try {
+    if (!(await analysis.projectClose(disposition ?? 'discard'))) return false
+  } finally {
+    resumeWorkspace()
+  }
   projectClosePrompt.value = false
-  await closeFile()
+  projectNotesOpen.value = false
+  projectToolsOpen.value = null
+  clearPresentation()
+  engineSessions = new Map()
   project.value = null
+  binaryWorkspace.reset()
   exportTask.value = null
   offline.value = false
   activeProjectRun.value = undefined
@@ -182,6 +263,13 @@ async function newProject(): Promise<void> {
 async function restoreProject(handle: ProjectHandle, runId?: string): Promise<void> {
   await closeFile(false)
   project.value = handle
+  if (handle.document.schemaVersion === 2) {
+    binaryWorkspace.reset()
+    binaryWorkspace.restoreTabs(handle)
+    const active = handle.document.tabs?.activeBinaryId
+    if (active) await activateBinary(active, runId)
+    return
+  }
   workspaceDirty.value = false
   const savedIdentity = handle.document.workspace.activeAnalysis as ProjectRunSelection | undefined
   const run = selectWorkspaceRun(handle.document.runs, savedIdentity ?? undefined, runId)
@@ -204,7 +292,8 @@ async function restoreProject(handle: ProjectHandle, runId?: string): Promise<vo
   }
   offline.value = true
   sessionId.value = snapshotSession(run.id)
-  info.value = binary.info
+  if (!binary.info.entry) throw Error('Saved metadata has no entry point')
+  info.value = { ...binary.info, entry: binary.info.entry }
   functions.value = run.functions
   engineId.value = run.provenance.engineId
   engine.value = `${run.provenance.engineId} ${run.provenance.engineVersion} · Saved Snapshot · ${run.createdAt} · Reanalysis Required`
@@ -255,6 +344,10 @@ async function openProject(path?: string, readOnly = false): Promise<void> {
   }
 }
 async function resumeLive(): Promise<void> {
+  if (activeBinaryId.value) {
+    await analyzeWorkspaceBinary(activeBinaryId.value)
+    return
+  }
   if (!project.value) return
   try {
     // Main verifies SHA256 before this explicit transition can start an engine.
@@ -332,7 +425,10 @@ async function updateRecords(value: ProjectAnnotation[]): Promise<void> {
     if (project.value) {
       workbench.value?.applyRecords(
         value,
-        project.value.document.binaries.find((row) => row.info.path === info.value?.path)?.id
+        presentedBinaryId.value ??
+          (project.value.document.binaries.length === 1
+            ? project.value.document.binaries[0]?.id
+            : undefined)
       )
       project.value = await analysis.projectUpdate(workspace(), value)
       workspaceDirty.value = true
@@ -342,6 +438,11 @@ async function updateRecords(value: ProjectAnnotation[]): Promise<void> {
   }
 }
 async function browseRun(id: string): Promise<void> {
+  if (project.value?.document.schemaVersion === 2) {
+    const run = project.value.document.runs.find((r) => r.id === id)
+    if (run) await activateBinary(run.binaryId, id)
+    return
+  }
   try {
     await stageWorkspace()
     if (project.value) await restoreProject(project.value, id)
@@ -350,6 +451,10 @@ async function browseRun(id: string): Promise<void> {
   }
 }
 async function relocateProject(): Promise<void> {
+  if (project.value?.document.schemaVersion === 2 && activeBinaryId.value) {
+    await relocateWorkspaceBinary(activeBinaryId.value)
+    return
+  }
   try {
     project.value = await analysis.projectRelocate()
   } catch (cause) {
@@ -418,7 +523,7 @@ const analysisModes = ref<Record<EngineId, 'fast' | 'full'>>({
 })
 const engines = shallowRef<EngineInfo[]>([])
 const engineSettingsOpen = ref(false)
-const engineSessions = new Map<EngineId, { sessionId: string; info: BinaryInfo }>()
+let engineSessions = new Map<EngineId, { sessionId: string; info: BinaryInfo }>()
 async function refreshEngines(): Promise<void> {
   engines.value = await analysis.detectEngines()
   if (!info.value && !busy.value) {
@@ -437,6 +542,10 @@ function drainPendingEngine(): void {
   if (next && next !== engineId.value) void switchEngine(next)
 }
 async function switchEngine(id: EngineId): Promise<void> {
+  if (activeBinaryId.value) {
+    await analyzeWorkspaceBinary(activeBinaryId.value, id)
+    return
+  }
   if (offline.value) {
     error.value = 'Saved Snapshot: Resume Live before switching engines'
     return
@@ -589,6 +698,88 @@ function appendLog(message: string): void {
   logs.value.push(message)
   if (logs.value.length > 1000) logs.value.splice(0, logs.value.length - 1000)
 }
+const {
+  binaryWorkspace,
+  activeBinaryId,
+  liveEngineIds,
+  workspaceView,
+  workspaceSwitching,
+  stageBinary,
+  suspendWorkspace,
+  resumeWorkspace,
+  clearPresentation,
+  activateBinary,
+  analyzeWorkspaceBinary,
+  addWorkspaceBinaries,
+  workspaceTabAction,
+  relocateWorkspaceBinary,
+  renameWorkspaceBinary,
+  removeWorkspaceBinary,
+  navigateWorkspaceBookmark
+} = useWorkspaceController({
+  api: analysis,
+  project,
+  presentedBinaryId,
+  activeProjectRun,
+  workbench,
+  compareWorkspace,
+  comparison,
+  navigation,
+  analysisModes,
+  workspaceDirty,
+  projectPanelOpen,
+  compareOpen,
+  compareMounted,
+  info,
+  sessionId,
+  engineId,
+  offline,
+  functions,
+  selected,
+  instructions,
+  graph,
+  callGraph,
+  overview,
+  analysisRevision,
+  engine,
+  status,
+  logs,
+  error,
+  busy,
+  overviewLoading,
+  graphLoading,
+  callGraphLoading,
+  graphError,
+  callGraphError,
+  overviewError,
+  workspace,
+  selectFunction,
+  navigate,
+  closeFile,
+  invalidateRequests: () => {
+    request++
+    openRequest++
+    graphRequest++
+    callGraphRequest++
+    graphFor = ''
+    callGraphFor = ''
+    pendingEngine = null
+  },
+  setEngineSessions: (map) => {
+    engineSessions = map
+  }
+})
+workspaceContextFor = binaryWorkspace.context
+rememberWorkspaceSession = (result) => binaryWorkspace.rememberContext(result.context, result.info)
+forgetWorkspaceSession = (context) => {
+  const runtime = binaryWorkspace.runtime(context.binaryId)
+  if (runtime.contexts.get(context.sessionId)?.requestGeneration !== context.requestGeneration)
+    return
+  runtime.contexts.delete(context.sessionId)
+  runtime.sessions.delete(context.engineId)
+  triggerRef(binaryWorkspace.tabs)
+}
+
 function readRecentFiles(): string[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem('binary-studio-recent') || '[]')
@@ -600,6 +791,10 @@ function readRecentFiles(): string[] {
   }
 }
 async function open(path?: string): Promise<void> {
+  if (project.value?.document.schemaVersion === 2) {
+    await addWorkspaceBinaries(path ? [path] : undefined)
+    return
+  }
   if (initializing.value) {
     pendingInitialOpen = { path }
     status.value = 'Loading analysis engine settings'
@@ -677,11 +872,21 @@ async function open(path?: string): Promise<void> {
   }
 }
 function openDroppedFile(event: DragEvent): void {
-  const file = event.dataTransfer?.files[0]
-  if (busy.value || initializing.value || !file) return
-  const path = analysis.getDroppedFilePath(file)
-  if (path) void open(path)
-  else error.value = 'Drop a file from the filesystem.'
+  const files = Array.from(event.dataTransfer?.files ?? [])
+  if (busy.value || initializing.value || !files.length) return
+  const paths = files.map((file) => analysis.getDroppedFilePath(file)).filter(Boolean)
+  if (!paths.length) error.value = 'Drop files from the filesystem.'
+  else if (project.value || paths.length > 1) void addWorkspaceBinaries(paths)
+  else void open(paths[0])
+}
+
+function onFileDragOver(event: DragEvent): void {
+  if (event.dataTransfer?.types.includes('Files')) event.preventDefault()
+}
+function onWindowFileDrop(event: DragEvent): void {
+  if (event.defaultPrevented || !event.dataTransfer?.files.length) return
+  event.preventDefault()
+  openDroppedFile(event)
 }
 async function selectFunction(fn: BinaryFunction, record = true): Promise<void> {
   if (!sessionId.value) return
@@ -820,6 +1025,10 @@ function navigateFromWorkbench(address: string, view?: NavigationView): void {
   void navigate(address, true, view)
 }
 async function closeFile(persist = true): Promise<void> {
+  if (activeBinaryId.value && persist) {
+    await workspaceTabAction('close', activeBinaryId.value)
+    return
+  }
   if (persist && project.value && workbench.value && !project.value.readOnly) {
     try {
       await stageWorkspace()
@@ -1088,6 +1297,8 @@ onMounted(async () => {
   })
   disposeCommand = analysis.onAppCommand(handleAppCommand)
   window.addEventListener('keydown', onKey)
+  window.addEventListener('dragover', onFileDragOver)
+  window.addEventListener('drop', onWindowFileDrop)
   recentFiles.value = readRecentFiles()
   recentProjects.value = await analysis.projectRecent().catch(() => [])
   try {
@@ -1111,6 +1322,8 @@ onUnmounted(() => {
   disposeCommand?.()
   disposePrepareClose?.()
   window.removeEventListener('keydown', onKey)
+  window.removeEventListener('dragover', onFileDragOver)
+  window.removeEventListener('drop', onWindowFileDrop)
   for (const value of engineSessions.values()) void analysis.closeBinary(value.sessionId)
 })
 watch(
@@ -1170,6 +1383,9 @@ onUnmounted(() => {
         ><button :disabled="!project" @click="projectPanelOpen = true">
           Project Properties / Export</button
         ><button @click="projectSettingsOpen = true">Project Settings</button
+        ><button :disabled="!project" @click="projectToolsOpen = 'search'">Project Search</button
+        ><button :disabled="!project" @click="projectToolsOpen = 'dependencies'">
+          Dependencies</button
         ><span>Recent Projects</span
         ><button v-for="path in recentProjects" :key="path" @click="openProject(path)">
           {{ path }}
@@ -1181,8 +1397,71 @@ onUnmounted(() => {
       {{ workspaceDirty || project?.state === 'Dirty' ? 'Unsaved' : 'Saved' }} ·
       {{ offline ? 'Offline · Saved Snapshot' : 'Live' }}</span
     ><button v-if="offline" @click="resumeLive">Resume Live</button
-    ><span v-if="project">{{ project.binaryStatus }} · {{ project.document.runs.at(-1)?.id }}</span>
+    ><span v-if="project"
+      >{{
+        presentedBinaryId
+          ? (project.binaryStates?.[presentedBinaryId]?.status ?? 'unchecked')
+          : project.binaryStatus
+      }}
+      · {{ activeProjectRun?.runId ?? 'No active analysis' }}</span
+    >
   </div>
+  <div v-if="project" class="workspace-chrome">
+    <ProjectExplorer
+      :live-engine-ids="liveEngineIds"
+      :project="project"
+      :active-binary-id="activeBinaryId"
+      :live-binary-ids="binaryWorkspace.liveBinaryIds.value"
+      :busy="workspaceSwitching"
+      @notes="projectNotesOpen = true"
+      @add="addWorkspaceBinaries()"
+      @open="activateBinary"
+      @analyze="analyzeWorkspaceBinary"
+      @snapshot="activateBinary"
+      @relocate="relocateWorkspaceBinary"
+      @rename="renameWorkspaceBinary"
+      @remove="removeWorkspaceBinary"
+      @properties="
+        async (id) => {
+          await activateBinary(id)
+          projectPanelOpen = true
+        }
+      "
+      @bookmark-navigate="navigateWorkspaceBookmark"
+    />
+    <BinaryTabs
+      :tabs="binaryWorkspace.tabs.value.tabs"
+      :binaries="project.document.binaries"
+      :active-binary-id="activeBinaryId"
+      :live-binary-ids="binaryWorkspace.liveBinaryIds.value"
+      :reopen-available="!!binaryWorkspace.tabs.value.closed.length"
+      @activate="activateBinary"
+      @close="(id) => workspaceTabAction('close', id)"
+      @pin="(id, pinned) => workspaceTabAction('pin', id, pinned)"
+      @close-others="(id) => workspaceTabAction('others', id)"
+      @close-all="workspaceTabAction('all')"
+      @reopen="workspaceTabAction('reopen')"
+    />
+  </div>
+  <ProjectNotes
+    v-if="project && projectNotesOpen"
+    :api="analysis"
+    :project="project"
+    @close="projectNotesOpen = false"
+    @changed="(value) => (project = value)"
+  />
+  <ProjectTools
+    v-if="project && projectToolsOpen"
+    :project="project"
+    :api="analysis"
+    :active-binary-id="activeBinaryId"
+    :open-binary-ids="binaryWorkspace.tabs.value.tabs.map((t) => t.binaryId)"
+    :initial="projectToolsOpen"
+    @close="projectToolsOpen = null"
+    @changed="async () => (project = await analysis.projectGet())"
+    @result="navigateProjectResult"
+    @candidate="navigateDependencyCandidate"
+  />
   <ProjectSettings
     v-if="projectSettingsOpen"
     :project="project"
@@ -1203,6 +1482,7 @@ onUnmounted(() => {
   />
   <ProjectPanel
     v-if="project && projectPanelOpen"
+    :binary-id="activeBinaryId"
     :project="project"
     :api="analysis"
     :session-id="sessionId"
@@ -1222,6 +1502,7 @@ onUnmounted(() => {
     @run="browseRun"
     @clear-cache="clearProjectCache"
   />
+  <div v-if="error && !info && project" class="workspace-error" role="alert">{{ error }}</div>
   <div v-if="projectClosePrompt" class="project-confirm" role="dialog" aria-label="Unsaved project">
     <p>Save changes before closing this project?</p>
     <button @click="closeProject('save')">Save</button
@@ -1267,11 +1548,13 @@ onUnmounted(() => {
   <Workbench
     v-if="info"
     v-show="!compareOpen"
+    id="active-binary-workbench"
     ref="workbench"
-    :key="sessionId"
+    :key="`${activeBinaryId ?? 'legacy'}:${sessionId}`"
+    role="tabpanel"
     :project-mode="Boolean(project)"
     :project-read-only="project?.readOnly"
-    :project-workspace="project?.document.workspace"
+    :project-workspace="activeBinaryId ? workspaceView : project?.document.workspace"
     :active="!compareOpen"
     :engines="engines"
     :engine-id="engineId"
@@ -1337,6 +1620,27 @@ onUnmounted(() => {
 </template>
 <style>
 @import './assets/main.css';
+.workspace-chrome {
+  position: relative;
+  z-index: 90;
+}
+.workspace-chrome > :first-child {
+  position: fixed;
+  left: 0;
+  top: 29px;
+  bottom: 0;
+  width: 230px;
+  z-index: 91;
+}
+body:has(.workspace-chrome) .workbench-shell,
+body:has(.workspace-chrome) .welcome,
+body:has(.workspace-chrome) .compare-workspace {
+  margin-left: 230px;
+  width: calc(100% - 230px);
+}
+.workspace-chrome > :nth-child(2) {
+  margin-left: 230px;
+}
 .project-bar {
   height: 29px;
   display: flex;

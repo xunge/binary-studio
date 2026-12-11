@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { searchWorkspace } from '../lib/workbench-state'
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import type { EngineId } from '../../../shared/engines'
@@ -12,6 +13,7 @@ import {
   type CIndexJob
 } from '../../../shared/search'
 const props = defineProps<{
+  workspace?: unknown
   api: SearchApi
   sessionId: string
   currentAddress?: string
@@ -19,12 +21,14 @@ const props = defineProps<{
   annotations?: SearchAnnotation[]
 }>()
 const emit = defineEmits<{ navigate: [address: string, navigation: 'virtual' | 'offset'] }>()
-const query = ref<SearchQuery>({
-    kind: 'functions',
-    text: '',
-    maxResults: 1000,
-    cScope: 'observed'
-  }),
+const query = ref<SearchQuery>(
+    searchWorkspace(props.workspace) ?? {
+      kind: 'functions',
+      text: '',
+      maxResults: 1000,
+      cScope: 'observed'
+    }
+  ),
   page = ref<SearchPage>(),
   index = ref<CIndexJob>(),
   error = ref(''),
@@ -185,6 +189,7 @@ onBeforeUnmount(() => {
   if (page.value?.state === 'running')
     void props.api.cancelSearch(props.sessionId, page.value.id).catch(() => {})
 })
+defineExpose({ exportWorkspace: (): SearchQuery => ({ ...query.value }) })
 </script>
 <template>
   <section class="search-view">

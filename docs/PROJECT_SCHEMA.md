@@ -1,5 +1,10 @@
 # Project schema version 1
 
+## Schema2 workspace extension
+
+V1 documents/readers are retained. Multi-file authority uses schemaVersion/user_version2, independent notes, versioned tabs/MRU/closed/pins and per-binary views. Before mutating an existing V1 saved/recovery database, create and verify a consistent `.before-v2-UUID.bstudio` backup, then migrate tables, payloads, version and marker atomically. Failure rolls back; readonly never migrates. Old readers reject user_version>1. Tests cover failed migration, V1 saved versus V2 recovery separation, idempotence and reopen.
+
+
 The executable DDL is in `resources/project/database.worker.mjs`. `src/shared/project.ts` defines the document contract; `project-schema.ts` validates documents at the Main boundary. `PRAGMA application_id` is `0x42535455` and `PRAGMA user_version` is `1`. Existing files with an unrecognized application ID, zero version or newer version are rejected, including when requested read-only. There is no implemented migration from an older public project format.
 
 ## Tables

@@ -4,6 +4,8 @@ import type {
   ProjectIndexResult,
   ProjectIndexStatus
 } from '../../shared/project-index.ts'
+import type { ProjectSearchResult } from '../../shared/project-search.ts'
+import type { ProjectIndexCategory } from '../../shared/project-index.ts'
 import { resourceBudget } from '../analysis/ResourceBudget.ts'
 import { Worker } from 'node:worker_threads'
 import { existsSync } from 'node:fs'
@@ -158,6 +160,23 @@ export class ProjectDatabase {
       id: string
       text: string
     }>
+  }
+  async searchWorkspaceIndex(
+    text: string,
+    binaryIds: string[],
+    kinds?: ProjectIndexCategory[]
+  ): Promise<{
+    results: ProjectSearchResult[]
+    truncated: boolean
+    warnings: string[]
+    version: string
+  }> {
+    return (await this.request('workspaceSearch', { text, binaryIds, kinds })) as Awaited<
+      ReturnType<ProjectDatabase['searchWorkspaceIndex']>
+    >
+  }
+  async workspaceIndexVersion(): Promise<string> {
+    return (await this.request('workspaceSearchVersion')) as string
   }
   resourceUsage(): Promise<{
     categories: {

@@ -1,5 +1,10 @@
 # Binary Studio project database
 
+## Multi-file authority — V0.4.0
+
+Schema2 adds project_notes, binary_workspaces and workspace_manifest; binary/run/cache/annotation identities remain explicit. Scoped index search selects permitted Binary IDs before its result cap. See [schema](PROJECT_SCHEMA.md) and [workspace](MULTI_BINARY_WORKSPACE.md).
+
+
 Binary Studio stores public project data in a `.bstudio` SQLite database. This is distinct from a running analysis engine's native Project, Program, Knowledge Base or command session. Every saved analysis run currently declares `Reanalysis Required` for native state. Reading a saved result does not restore a native engine session.
 
 ## Implementation boundary

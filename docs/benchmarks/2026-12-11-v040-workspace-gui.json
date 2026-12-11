@@ -1,0 +1,10 @@
+{
+  "mainRssBytes": 316915712,
+  "rendererRssBytes": 321863680,
+  "analysisTreeRssBytes": 38223872,
+  "workerRssBytes": null,
+  "tabSwitchAndVisibleAssemblyMs": 319.95233400000006,
+  "liveBinaries": 2,
+  "processCount": 2,
+  "methodology": "One warm actual Electron tab switch and observed assembly; ps RSS in bytes. SQLite Worker shares the Main process RSS."
+}

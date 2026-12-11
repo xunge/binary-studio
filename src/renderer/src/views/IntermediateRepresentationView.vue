@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { irWorkspace } from '../lib/workbench-state'
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import type { AnalysisApi, BinaryFunction, Instruction } from '../../../shared/types'
@@ -17,6 +18,7 @@ import {
 } from '../lib/ir-format'
 
 const props = defineProps<{
+  workspace?: unknown
   api: AnalysisApi
   sessionId: string
   fn: BinaryFunction | null
@@ -404,11 +406,25 @@ watch([() => props.engineId, () => props.fn?.address], () => {
   selectedBlock.value = ''
   knownBlocks.value = []
   scope.value = 'function'
+  const saved = irWorkspace(props.workspace)
+  if (saved && saved.engineId === props.engineId && saved.functionAddress === props.fn?.address) {
+    language.value = saved.language
+    level.value = saved.level
+    scope.value = saved.scope
+    selectedBlock.value = saved.selectedBlock
+    presentation.value = saved.presentation
+    query.value = saved.query
+    groupBlocks.value = saved.groupBlocks
+  }
 })
 watch(
   [key, () => props.enabled, () => props.api],
   () => {
-    level.value = 'instruction'
+    const saved = irWorkspace(props.workspace)
+    level.value =
+      saved && saved.engineId === props.engineId && saved.functionAddress === props.fn?.address
+        ? saved.level
+        : 'instruction'
     void refresh()
   },
   { immediate: true }
@@ -422,7 +438,20 @@ watch(
 onUnmounted(() => {
   generation++
 })
-defineExpose({ refresh })
+defineExpose({
+  refresh,
+  exportWorkspace: () => ({
+    engineId: props.engineId,
+    functionAddress: props.fn?.address,
+    language: language.value,
+    level: level.value,
+    scope: scope.value,
+    selectedBlock: selectedBlock.value,
+    presentation: presentation.value,
+    query: query.value,
+    groupBlocks: groupBlocks.value
+  })
+})
 </script>
 
 <template>

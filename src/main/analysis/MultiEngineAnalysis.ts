@@ -9,6 +9,7 @@ import type {
 } from '../../shared/comparison-api.ts'
 import { LruCache } from '../../shared/lru-cache.ts'
 interface Job {
+  sourceSha256: string
   id: string
   owner: string
   path: string
@@ -23,9 +24,27 @@ export class MultiEngineAnalysis {
   private readonly jobs = new Map<string, Job>()
   private readonly observations = new Map<string, LruCache<string, ComparisonFunctionData>>()
   private readonly queries = new LruCache<string, Promise<ComparisonFunctionData>>(64)
+  private readonly observed?: (
+    owner: string,
+    sid: string,
+    method: string,
+    args: unknown[],
+    value: unknown
+  ) => Promise<void>
   private readonly manager: EngineManager
   private readonly own: (owner: string, session: string) => void
-  constructor(manager: EngineManager, own: (owner: string, session: string) => void = () => {}) {
+  constructor(
+    manager: EngineManager,
+    own: (owner: string, session: string) => void = () => {},
+    observed?: (
+      owner: string,
+      sid: string,
+      method: string,
+      args: unknown[],
+      value: unknown
+    ) => Promise<void>
+  ) {
+    this.observed = observed
     this.manager = manager
     this.own = own
   }
@@ -47,6 +66,7 @@ export class MultiEngineAnalysis {
     await this.manager.verifySession(sourceSession)
     const path = this.manager.getSession(sourceSession).path
     const job: Job = {
+      sourceSha256: this.manager.getIdentity(sourceSession).binarySha256,
       id: randomUUID(),
       owner,
       path,
@@ -121,6 +141,8 @@ export class MultiEngineAnalysis {
         () => job.closed || job.cancelled.has(task.engineId)
       )
       task.sessionId = opened.sessionId
+      if (this.manager.getIdentity(opened.sessionId).binarySha256 !== job.sourceSha256)
+        throw Error('Comparison source changed on disk')
       this.own(job.owner, opened.sessionId)
       if (job.closed || job.cancelled.has(task.engineId))
         throw new Error('Comparison task cancelled')
@@ -136,6 +158,8 @@ export class MultiEngineAnalysis {
       ] as const)
       const segments = optional[0]!.status === 'fulfilled' ? optional[0]!.value : []
       const provenance = await this.manager.getProvenance(opened.sessionId)
+      if (job.closed || provenance.binarySha256 !== job.sourceSha256)
+        throw Error('Comparison source changed or closed')
       const fieldStatus: Record<
         'functions' | 'segments' | 'strings' | 'symbols',
         AnalysisFieldState
@@ -168,6 +192,14 @@ export class MultiEngineAnalysis {
       await this.manager.verifySession(opened.sessionId)
       if (job.closed || job.cancelled.has(task.engineId))
         throw new Error('Comparison task cancelled')
+      await this.observed?.(job.owner, opened.sessionId, 'getBinaryInfo', [], opened.info)
+      await this.observed?.(job.owner, opened.sessionId, 'getFunctions', [], functions)
+      for (const [index, method] of ['getSegments', 'getStrings', 'getSymbols'].entries()) {
+        const observation = optional[index]
+        if (observation.status === 'fulfilled')
+          await this.observed?.(job.owner, opened.sessionId, method, [], observation.value)
+      }
+      if (job.closed) throw Error('Comparison closed during observation')
       task.result = {
         engineId: task.engineId,
         sessionId: opened.sessionId,
@@ -274,6 +306,7 @@ export class MultiEngineAnalysis {
           queryType: fields.join(',')
         }
       }
+      this.job(owner, id)
       this.remember(id, engineId, address, hit, fields)
       return hit
     }
@@ -336,6 +369,16 @@ export class MultiEngineAnalysis {
         )
           ? 'unsupported'
           : 'failed'
+      this.job(owner, id)
+      for (const [field, method] of [
+        ['instructions', 'getDisassembly'],
+        ['graph', 'getControlFlowGraph'],
+        ['decompile', 'decompileFunction'],
+        ['ir', 'getIntermediateRepresentation']
+      ] as const)
+        if (value[field] !== undefined)
+          await this.observed?.(owner, result.sessionId, method, [address], value[field])
+      this.job(owner, id)
       this.remember(id, engineId, address, value, fields)
       return value
     })()
@@ -389,6 +432,13 @@ export class MultiEngineAnalysis {
     }
     await Promise.allSettled(job.running.values())
     this.queries.clear()
+  }
+  async closeBinaryIdentity(owner: string, sha256: string): Promise<void> {
+    await Promise.all(
+      [...this.jobs.values()]
+        .filter((job) => job.owner === owner && job.sourceSha256 === sha256)
+        .map((job) => this.close(owner, job.id))
+    )
   }
   async closeWindow(owner: string): Promise<void> {
     await Promise.all(

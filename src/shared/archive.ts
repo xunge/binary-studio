@@ -11,7 +11,7 @@ export interface ArchiveManifest {
   version: 1
   compression: 'none'
   projectId: string
-  projectSchemaVersion: 1
+  projectSchemaVersion: 1 | 2
   binaries: Array<{
     id: string
     sha256: string
@@ -34,6 +34,8 @@ export interface ArchiveManifest {
 }
 export interface ArchiveOptions {
   includeOriginalBinary?: boolean
+  binaryIds?: string[]
+  skipMissingBinaries?: boolean
   includeEngineResources?: boolean
   /** Main-process resource provider only. Never accept these paths from Renderer. */
   engineResources?: Array<{ path: string; runId: string }>

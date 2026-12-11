@@ -9,6 +9,7 @@ import type {
   ProjectExportTask
 } from '../../../shared/project'
 const props = defineProps<{
+  binaryId?: string | null
   project: ProjectHandle
   offline: boolean
   api: ProjectApi
@@ -44,6 +45,31 @@ function clearSelected(): void {
     budgetBytes: cacheBudget.value ? Math.floor(Number(cacheBudget.value) * 1048576) : undefined
   })
 }
+const recordBinaryId = ref(
+  props.binaryId ??
+    (props.project.document.schemaVersion === 1 && props.project.document.binaries.length === 1
+      ? props.project.document.binaries[0].id
+      : '')
+)
+watch(
+  () => [
+    props.binaryId,
+    props.project.document.schemaVersion,
+    props.project.document.binaries.map((row) => row.id).join(',')
+  ],
+  () => {
+    const legacy =
+      props.project.document.schemaVersion === 1 && props.project.document.binaries.length === 1
+        ? props.project.document.binaries[0].id
+        : ''
+    if (props.binaryId || legacy) recordBinaryId.value = props.binaryId ?? legacy
+    else if (!props.project.document.binaries.some((row) => row.id === recordBinaryId.value))
+      recordBinaryId.value = ''
+  }
+)
+const selectedBinary = computed(() =>
+  props.project.document.binaries.find((binary) => binary.id === props.binaryId)
+)
 const text = ref(''),
   group = ref(''),
   query = ref('')
@@ -142,7 +168,7 @@ async function searchSaved(): Promise<void> {
   }
 }
 function add(): void {
-  const binary = props.project.document.binaries[0]
+  const binary = props.project.document.binaries.find((row) => row.id === recordBinaryId.value)
   if (!binary || !text.value.trim()) return
   const now = new Date().toISOString()
   emit('annotations', [
@@ -199,6 +225,25 @@ function edit(item: ProjectAnnotation): void {
         {{ project.document.binaries.length }} binaries ·
         {{ project.document.runs.length }} analysis runs
       </p>
+      <dl v-if="selectedBinary" class="binary-properties">
+        <dt>Binary</dt>
+        <dd>{{ selectedBinary.displayName ?? selectedBinary.info.name }}</dd>
+        <dt>Path</dt>
+        <dd>{{ selectedBinary.originalPath }}</dd>
+        <dt>Identity</dt>
+        <dd>{{ selectedBinary.id }}</dd>
+        <dt>SHA256</dt>
+        <dd>{{ selectedBinary.sha256 }}</dd>
+        <dt>Format / Architecture</dt>
+        <dd>
+          {{ selectedBinary.info.format }} · {{ selectedBinary.info.arch }} ·
+          {{ selectedBinary.info.bits }}-bit
+        </dd>
+        <dt>Size</dt>
+        <dd>{{ selectedBinary.size }} bytes</dd>
+        <dt>Status</dt>
+        <dd>{{ project.binaryStates?.[selectedBinary.id]?.status ?? 'unchecked' }}</dd>
+      </dl>
       <p>Native engine state: Reanalysis Required. Original binaries remain external references.</p>
       <div class="project-actions">
         <button :disabled="project.readOnly" @click="emit('save')">Save Project</button
@@ -328,6 +373,12 @@ function edit(item: ProjectAnnotation): void {
         </button>
       </article>
       <div v-if="!project.readOnly" class="project-actions">
+        <select v-model="recordBinaryId" aria-label="User record binary">
+          <option value="" disabled>Select a binary</option>
+          <option v-for="binary in project.document.binaries" :key="binary.id" :value="binary.id">
+            {{ binary.displayName ?? binary.info.name }}
+          </option>
+        </select>
         <select v-model="kind">
           <option value="note">Analysis Note</option>
           <option value="tag">Tag</option>
@@ -335,7 +386,7 @@ function edit(item: ProjectAnnotation): void {
         ><input v-model="group" placeholder="Group" /><textarea
           v-model="text"
           placeholder="User analysis record"
-        /><button @click="add">Add record</button>
+        /><button :disabled="!recordBinaryId || !text.trim()" @click="add">Add record</button>
       </div>
       <h3>Cache retention</h3>
       <div class="project-actions">
@@ -433,5 +484,18 @@ function edit(item: ProjectAnnotation): void {
 }
 .project-panel h3 {
   color: #d08056;
+}
+</style>
+
+<style scoped>
+.binary-properties {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 5px 10px;
+}
+.binary-properties dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: monospace;
 }
 </style>

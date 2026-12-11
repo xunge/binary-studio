@@ -1,3 +1,9 @@
+import type {
+  WorkspaceState,
+  BinaryWorkspaceState,
+  ProjectBinaryState,
+  ProjectNote
+} from './workspace'
 import type { ProjectToolsApi } from './project-tools'
 import type { BinaryInfo, BinaryFunction, JsonValue } from './types'
 import type { AnalysisProvenance, EngineId } from './engines'
@@ -17,7 +23,10 @@ export interface ProjectBinary {
   size: string
   originalPath: string
   relativePath?: string
-  info: BinaryInfo
+  originalFilename?: string
+  displayName?: string
+  aliases?: string[]
+  info: Omit<BinaryInfo, 'entry'> & { entry?: string; metadataWarnings?: string[] }
   importedAt: string
 }
 export interface ProjectCacheEntry {
@@ -44,6 +53,9 @@ export interface ProjectAnnotation {
   kind: 'function-comment' | 'instruction-comment' | 'function-name' | 'bookmark' | 'note' | 'tag'
   address?: string
   addressSpace?: string
+  runId?: string
+  instructionMode?: string
+  architectureSlice?: string
   fileOffset?: string
   functionAddress?: string
   content: string
@@ -53,7 +65,7 @@ export interface ProjectAnnotation {
 }
 export interface ProjectDocument {
   format: 'Binary Studio'
-  schemaVersion: 1
+  schemaVersion: 1 | 2
   id: string
   name: string
   createdAt: string
@@ -64,8 +76,13 @@ export interface ProjectDocument {
   comparisons: JsonValue[]
   workspace: Record<string, JsonValue>
   migrationIds: string[]
+  tabs?: WorkspaceState
+  binaryWorkspaces?: BinaryWorkspaceState[]
+  notes?: ProjectNote[]
 }
 export interface ProjectHandle {
+  projectEpoch?: number
+  binaryStates?: Record<string, ProjectBinaryState>
   resolvedBinaryPath?: string
   path: string
   state: ProjectState

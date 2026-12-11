@@ -1,0 +1,167 @@
+[
+  {
+    "command": "npm run test:worker",
+    "exitCode": 0,
+    "elapsedSeconds": 26.67,
+    "log": "/tmp/bstudio-v040-final-test-worker.log"
+  },
+  {
+    "command": "npm run test:electron",
+    "exitCode": 0,
+    "elapsedSeconds": 53.26,
+    "log": "/tmp/bstudio-v040-closeout-electron.log",
+    "note": "Successful complete rerun after the relevant fixes."
+  },
+  {
+    "command": "npm run test:identity",
+    "exitCode": 0,
+    "elapsedSeconds": 7.03,
+    "log": "/tmp/bstudio-v040-final-test-identity.log"
+  },
+  {
+    "command": "npm run test:project:sqlite",
+    "exitCode": 0,
+    "elapsedSeconds": 0.36,
+    "log": "/tmp/bstudio-v040-final-test-project-sqlite.log"
+  },
+  {
+    "command": "npm run test:project:index",
+    "exitCode": 0,
+    "elapsedSeconds": 1.52,
+    "log": "/tmp/bstudio-v040-final-test-project-index.log"
+  },
+  {
+    "command": "npm run test:project:archive",
+    "exitCode": 0,
+    "elapsedSeconds": 0.98,
+    "log": "/tmp/bstudio-v040-final-test-project-archive.log"
+  },
+  {
+    "command": "npm run test:project:crash",
+    "exitCode": 0,
+    "elapsedSeconds": 3.98,
+    "log": "/tmp/bstudio-v040-final-test-project-crash.log"
+  },
+  {
+    "command": "npm run test:project:crash:electron",
+    "exitCode": 0,
+    "elapsedSeconds": 5.94,
+    "log": "/tmp/bstudio-v040-final-test-project-crash-electron.log"
+  },
+  {
+    "command": "npm run test:project:disk-full",
+    "exitCode": 0,
+    "elapsedSeconds": 1.51,
+    "log": "/tmp/bstudio-v040-final-test-project-disk-full.log"
+  },
+  {
+    "command": "npm run test:project:tools",
+    "exitCode": 0,
+    "elapsedSeconds": 13.27,
+    "log": "/tmp/bstudio-v040-final-test-project-tools.log"
+  },
+  {
+    "command": "npm run test:workspace",
+    "exitCode": 0,
+    "elapsedSeconds": 0.97,
+    "log": "/tmp/bstudio-v040-final-test-workspace.log"
+  },
+  {
+    "command": "npm run test:workspace:sqlite",
+    "exitCode": 0,
+    "elapsedSeconds": 0.41,
+    "log": "/tmp/bstudio-v040-final-test-workspace-sqlite.log"
+  },
+  {
+    "command": "npm run test:workspace:electron",
+    "exitCode": 0,
+    "elapsedSeconds": 30.57,
+    "log": "/tmp/bstudio-v040-review-workspace.log",
+    "note": "Successful complete rerun after the relevant fixes."
+  },
+  {
+    "command": "npm run test:workspace:tools",
+    "exitCode": 0,
+    "elapsedSeconds": 8.06,
+    "log": "/tmp/bstudio-v040-review-tools.log",
+    "note": "Successful complete rerun after the relevant fixes."
+  },
+  {
+    "command": "npm run benchmark:workspace",
+    "exitCode": 0,
+    "elapsedSeconds": 1.2,
+    "log": "/tmp/bstudio-v040-final-benchmark-workspace.log"
+  },
+  {
+    "command": "npm run build",
+    "exitCode": 0,
+    "elapsedSeconds": 5.52,
+    "log": "/tmp/bstudio-v040-done-build.log",
+    "note": "Successful complete rerun after the relevant fixes."
+  },
+  {
+    "command": "npm run typecheck",
+    "exitCode": 0,
+    "elapsedSeconds": 3.97,
+    "log": "/tmp/bstudio-v040-done-typecheck.log",
+    "note": "Successful complete rerun after the relevant fixes."
+  },
+  {
+    "command": "npm run lint -- --max-warnings=0",
+    "exitCode": 0,
+    "elapsedSeconds": 4.92,
+    "log": "/tmp/bstudio-v040-done-lint.log",
+    "note": "Successful complete rerun after the relevant fixes."
+  },
+  {
+    "command": "npm test",
+    "exitCode": 0,
+    "elapsedSeconds": 3.42,
+    "log": "/tmp/bstudio-v040-done-unit.log",
+    "note": "Successful complete rerun after the relevant fixes."
+  },
+  {
+    "command": "npm run test:workspace:components",
+    "exitCode": 0,
+    "elapsedSeconds": 0.97,
+    "log": "/tmp/bstudio-v040-verified-test-workspace-components.log"
+  },
+  {
+    "command": "npm run test:project:electron",
+    "exitCode": 0,
+    "log": "/tmp/bstudio-v040-legacy-gui-fixed.log",
+    "note": "Successful complete two-process rerun after scope initialization fix."
+  },
+  {
+    "command": "npm run test:integration",
+    "exitCode": 0,
+    "tests": 112,
+    "passed": 112,
+    "skipped": 0,
+    "log": "/tmp/bstudio-v040-release-integration.log"
+  },
+  {
+    "check": "unpacked-build",
+    "exitCode": 0,
+    "elapsedSeconds": 6.56,
+    "log": "/tmp/bstudio-v040-release-unpacked-build.log"
+  },
+  {
+    "check": "unpacked-check",
+    "exitCode": 0,
+    "elapsedSeconds": 16.91,
+    "log": "/tmp/bstudio-v040-release-unpacked-check.log"
+  },
+  {
+    "check": "dmg-build",
+    "exitCode": 0,
+    "elapsedSeconds": 14.05,
+    "log": "/tmp/bstudio-v040-release-dmg-build.log"
+  },
+  {
+    "check": "mounted-check",
+    "exitCode": 0,
+    "elapsedSeconds": 16.48,
+    "log": "/tmp/bstudio-v040-release-mounted-check.log"
+  }
+]

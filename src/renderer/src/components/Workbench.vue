@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { hexWorkspace } from '../lib/workbench-state'
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { DockviewVue, themeDark, type DockviewApi, type DockviewReadyEvent } from 'dockview-vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
@@ -87,9 +88,14 @@ const emit = defineEmits<{
   workspaceChanged: []
 }>()
 const navigation = useNavigationStore()
-const disassemblyMode = ref<'function' | 'linear'>('function')
+const searchRef = shallowRef<InstanceType<typeof SearchView>>()
+const decompilerRef = shallowRef<InstanceType<typeof DecompilerView>>()
+const irViewerRef = shallowRef<InstanceType<typeof IntermediateRepresentationView>>()
+const disassemblyMode = ref<'function' | 'linear'>(
+  props.projectWorkspace?.disassemblyMode === 'linear' ? 'linear' : 'function'
+)
 const hexTarget = ref<{ address: string; mode: 'virtual' | 'offset'; revision: number } | null>(
-  null
+  hexWorkspace(props.projectWorkspace?.hexTarget)
 )
 const searchAnnotations = computed<SearchAnnotation[]>(() => {
   const entries = new Map<string, SearchAnnotation>()
@@ -144,13 +150,23 @@ const nav = ref('Functions'),
   xrefs = shallowRef<CrossReference[]>([]),
   xrefsLoading = ref(false),
   xrefsError = ref(''),
-  query = ref(''),
+  query = ref(
+    typeof props.projectWorkspace?.functionQuery === 'string'
+      ? props.projectWorkspace.functionQuery
+      : ''
+  ),
   table = shallowRef<unknown[]>([]),
   tableLoading = ref(false),
   tableError = ref(''),
   dockApi = shallowRef<DockviewApi>(),
   activePanelId = ref('disassembly'),
-  functionSort = ref<'address' | 'name' | 'size'>('address'),
+  functionSort = ref<'address' | 'name' | 'size'>(
+    props.projectWorkspace?.functionSort === 'name'
+      ? 'name'
+      : props.projectWorkspace?.functionSort === 'size'
+        ? 'size'
+        : 'address'
+  ),
   bookmarks = ref<Bookmark[]>([]),
   annotations = shallowRef<ProjectAnnotations>(emptyProjectAnnotations()),
   functionViewport = ref<HTMLElement | null>(null),
@@ -614,7 +630,9 @@ function addDefaultPanels(api: DockviewApi): void {
       position: { referencePanel: 'disassembly', direction: 'below' },
       initialHeight: 160
     })
-  api.getPanel('functions')?.api.setSize({ width: 275 })
+  const width = Math.max(900, api.width)
+  api.getPanel('functions')?.api.setSize({ width: props.projectMode ? 220 : 275 })
+  api.getPanel('decompiler')?.api.setSize({ width: Math.round(width * 0.32) })
   api.getPanel('disassembly')?.api.setActive()
 }
 async function saveIR(data: unknown): Promise<void> {
@@ -633,6 +651,7 @@ function resetLayout(): void {
   if (dockApi.value) addDefaultPanels(dockApi.value)
 }
 defineExpose({
+  navigateSearch,
   importLegacy: () => {
     if (
       props.projectReadOnly ||
@@ -680,6 +699,13 @@ defineExpose({
     bookmarks.value = marks
   },
   exportWorkspace: () => ({
+    disassemblyMode: disassemblyMode.value,
+    hexTarget: hexTarget.value,
+    functionQuery: query.value,
+    functionSort: functionSort.value,
+    decompiler: decompilerRef.value?.exportWorkspace() ?? props.projectWorkspace?.decompiler,
+    search: searchRef.value?.exportWorkspace() ?? props.projectWorkspace?.search,
+    ir: irViewerRef.value?.exportWorkspace() ?? props.projectWorkspace?.ir,
     annotations: annotations.value,
     bookmarks: bookmarks.value,
     layout: dockApi.value?.toJSON() ?? props.projectWorkspace?.layout ?? null
@@ -711,6 +737,10 @@ defineExpose({
           :disabled="!engines?.length"
           @change="emit('engineChange', ($event.target as HTMLSelectElement).value as EngineId)"
         >
+          <option v-if="!engines?.some((item) => item.id === engineId)" :value="engineId">
+            {{ builtinEngines.find((item) => item.id === engineId)?.name ?? engineId }} ·
+            {{ info.engineVersion }}
+          </option>
           <option
             v-for="item in engines"
             :key="item.id"
@@ -963,6 +993,8 @@ defineExpose({
         </template>
         <template #panel-search
           ><SearchView
+            ref="searchRef"
+            :workspace="projectWorkspace?.search"
             :api="api"
             :session-id="sessionId"
             :engine-id="engineId"
@@ -1015,6 +1047,8 @@ defineExpose({
         /></template>
         <template #panel-decompiler
           ><DecompilerView
+            ref="decompilerRef"
+            :workspace="projectWorkspace?.decompiler"
             :engine-id="engineId"
             :api="api"
             :session-id="sessionId"
@@ -1028,6 +1062,8 @@ defineExpose({
         /></template>
         <template #panel-ir>
           <IntermediateRepresentationView
+            ref="irViewerRef"
+            :workspace="projectWorkspace?.ir"
             :api="api"
             :session-id="sessionId"
             :fn="selected"
@@ -1135,6 +1171,8 @@ defineExpose({
 }
 
 .workbench-shell {
+  min-width: 0;
+  overflow: hidden;
   height: 100%;
   display: flex;
   flex-direction: column;
